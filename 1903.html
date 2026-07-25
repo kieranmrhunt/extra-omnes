@@ -2,7 +2,9 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111821">
+<meta name="color-scheme" content="dark">
 <title>Extra Omnes — 1903: The Last Veto</title>
 <meta name="description" content="A historically grounded simulation of the 1903 papal conclave: Rampolla, Gotti, Sarto and the last imperial veto.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -486,6 +488,11 @@ button.sounding-row:active{transform:none}
 }
 @media(max-width:420px){.actions{grid-template-columns:1fr}.actions button.primary{grid-column:auto}#meters{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}.smoke-puff{animation:none!important;opacity:.68;transform:translate(-50%,-28px)}.smoke-puff.p2{transform:translate(-50%,-48px)}.smoke-puff.p3{transform:translate(-50%,-68px)}.smoke-puff.p4{transform:translate(-50%,-88px)}}
+</style>
+<style>
+html{min-height:100%;background:#111821;color-scheme:dark}
+body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(max-width:760px){body{background-attachment:scroll}}
 </style>
 </head>
 <body>

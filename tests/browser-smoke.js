@@ -90,11 +90,28 @@ async function pageGeometry(page) {
 	}));
 }
 
+async function assertMobileSafeArea(page, file) {
+	const safeArea = await page.evaluate(() => ({
+		theme: document.querySelector('meta[name="theme-color"]')?.content || "",
+		viewport: document.querySelector('meta[name="viewport"]')?.content || "",
+		scheme: document.querySelector('meta[name="color-scheme"]')?.content || "",
+		htmlBackground: getComputedStyle(document.documentElement).backgroundColor,
+		bodyHeight: document.body.getBoundingClientRect().height,
+		viewportHeight: window.innerHeight,
+	}));
+	assert(/^#[0-9a-f]{6}$/i.test(safeArea.theme), `${file}: mobile browser theme colour is missing or invalid`);
+	assert(safeArea.viewport.includes("viewport-fit=cover"), `${file}: mobile viewport does not cover the safe area`);
+	assert(safeArea.scheme === "dark", `${file}: mobile browser colour scheme is not dark`);
+	assert(safeArea.htmlBackground !== "rgba(0, 0, 0, 0)", `${file}: root background can expose a white mobile safe area`);
+	assert(safeArea.bodyHeight >= safeArea.viewportHeight, `${file}: body does not cover the dynamic mobile viewport`);
+}
+
 async function smokeSelection(browser, baseUrl, file) {
 	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
 	try {
 		const response = await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
 		assert(response && response.ok(), `${file}: returned HTTP ${response && response.status()}`);
+		await assertMobileSafeArea(page, file);
 		const fixedRole = file === "in-nomine-domini-1061.html";
 		if (fixedRole) await page.locator("#startBtn").waitFor();
 		else await page.waitForFunction(() => document.querySelectorAll("#selgrid > *").length > 0);
@@ -512,6 +529,7 @@ async function checkIndexGeometry(browser, baseUrl, viewport) {
 	try {
 		await page.goto(`${baseUrl}/index.html`, { waitUntil: "domcontentloaded" });
 		assert(await page.locator("a.card").count() === VARIANTS.length, "index.html: directory card count is wrong");
+		if (viewport.width <= 600) await assertMobileSafeArea(page, "index.html");
 		const geometry = await pageGeometry(page);
 		assert(geometry.scrollWidth <= geometry.innerWidth + 2, `index.html: ${viewport.width}px layout overflows horizontally`);
 		assert(pageErrors.length === 0, `index.html: browser error: ${pageErrors.join("; ")}`);

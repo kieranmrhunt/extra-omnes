@@ -2,7 +2,9 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="color-scheme" content="dark">
 <title>Extra Omnes — Venice 1800</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -269,6 +271,11 @@ button.position-meter:active{transform:none}
 @media(max-width:1050px){#screen-game{display:flex;flex-direction:column}#screen-game header{order:0}#centercol{order:1}#rightcol{order:2}#leftcol{order:3}.col{border-right:0;border-bottom:1px solid var(--line)}.roster{max-height:380px}.actions{grid-template-columns:1fr 1fr}.selbar{grid-template-columns:1fr 1fr}#log{max-height:36vh}#meters{grid-template-columns:repeat(3,1fr)}#pressureSummary{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}.network-card{margin:0}}
 @media(max-width:580px){.grid-cards{grid-template-columns:1fr}.selbar{grid-template-columns:1fr}.actions{grid-template-columns:1fr 1fr}.actions button.primary{grid-column:1/-1}#screen-game header{display:grid;grid-template-columns:auto 1fr auto auto;padding:.7rem}#screen-game header h1{font-size:1.05rem}#screen-game header .date{grid-column:1/-1;width:100%;text-align:left;margin-left:0}.col{padding:.78rem}#log{max-height:34vh}.phase-label{line-height:1.35}.selection-identity{grid-template-columns:62px minmax(0,1fr)}#meters{grid-template-columns:1fr 1fr}#pressureSummary{grid-template-columns:1fr 1fr}.meter .help,.network-card .dim{display:none}.racerow,.racehead{grid-template-columns:74px 1fr 34px 34px;gap:.32rem}.identity-row{grid-template-columns:58px minmax(0,1fr)}.axis{grid-template-columns:92px 1fr;gap:.3rem}.axis>span:last-child{grid-column:1/-1;text-align:left;padding-left:95px;color:var(--paper-dim)}.support-candidate{flex:1 1 calc(50% - .38rem)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto}}
+</style>
+<style>
+html{min-height:100%;background:#0b0f14;color-scheme:dark}
+body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(max-width:760px){body{background-attachment:scroll}}
 </style>
 </head>
 <body>

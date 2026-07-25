@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#161009"/>
+<meta name="color-scheme" content="dark"/>
 <title>Extra Omnes — 1061: In Nomine Domini</title>
 <meta name="description" content="Play Hildebrand through the disputed papal election of 1061, the schism between Alexander II and Honorius II, and the settlement at Mantua."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -43,11 +45,19 @@
 }
 
 *{box-sizing:border-box}
-html{ -webkit-text-size-adjust:100% }
+html{
+  min-height:100%;
+  background:#161009;
+  color-scheme:dark;
+  -webkit-text-size-adjust:100%;
+}
 body{
   margin:0;
+  min-height:100%;
+  min-height:100dvh;
   background:
     radial-gradient(120% 80% at 50% -10%, #211a12 0%, var(--ground) 60%, #100b07 100%);
+  background-color:var(--ground);
   background-attachment:fixed;
   color:var(--parchment);
   font-family:var(--serif);
@@ -56,7 +66,11 @@ body{
   letter-spacing:0;
   -webkit-font-smoothing:antialiased;
 }
-#app{ min-height:100vh }
+#app{
+  min-height:100vh;
+  min-height:100dvh;
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+}
 
 /* faint vellum grain, very quiet */
 body::before{
@@ -65,6 +79,12 @@ body::before{
   background-image:radial-gradient(rgba(233,220,190,.020) 1px, transparent 1px);
   background-size:3px 3px;
   mix-blend-mode:screen;
+}
+body::after{
+  content:"";
+  position:fixed; left:0; right:0; bottom:0; z-index:0; pointer-events:none;
+  height:env(safe-area-inset-bottom, 0px);
+  background:var(--ground);
 }
 #app,#app *{ position:relative; z-index:1 }
 
@@ -500,7 +520,7 @@ button{ font-family:inherit; color:inherit; cursor:pointer }
   .arches{ max-width:520px }
 }
 @media (max-width:560px){
-  body{ font-size:16.5px }
+  body{ font-size:16.5px; background-attachment:scroll }
   .board{ padding:16px 13px 70px; gap:14px }
   .cands{ grid-template-columns:1fr }
   .actions{ grid-template-columns:1fr }

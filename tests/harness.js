@@ -322,7 +322,8 @@ function runTargetedChecks(variant, api) {
 		assert(!/fresh providence stream|The election is the easy part|thin, partisan and glorious|this machine exists to price/.test(source), "1061: obsolete save copy or conspicuously synthetic prose remains");
 		assert(!/tagMark|class="tag tag-|chronicleFilter|class="series-line"|class="act-tag"/.test(source), "1061: provenance badges, filters, or decorative eyebrow headings returned");
 		assert(/<p class="act-sub">\$\{actName\}<\/p>/.test(source), "1061: the act context is not presented as a subtitle");
-		return ["fixed-role-api", "historical-procedure", "pending-save", "deterministic-reload", "save-guard", "campaign-determinism", "bounded-metrics", "mantua-date", "manuscript-type", "prose-pass", "clean-provenance-ui", "subtitle-hierarchy"];
+		assert(/viewport-fit=cover/.test(source) && /name="theme-color" content="#161009"/.test(source) && /safe-area-inset-bottom/.test(source) && /min-height:100dvh/.test(source), "1061: mobile browser safe-area coverage is incomplete");
+		return ["fixed-role-api", "historical-procedure", "pending-save", "deterministic-reload", "save-guard", "campaign-determinism", "bounded-metrics", "mantua-date", "manuscript-type", "prose-pass", "clean-provenance-ui", "subtitle-hierarchy", "mobile-safe-area"];
 	}
 	if (variant.label === "1492") {
 		assert(typeof api.initState === "function" && typeof api.beginScrutiny === "function", "1492: validation API is not exported");
@@ -1303,6 +1304,14 @@ function checkStaticFiles() {
 	assert(/checkConstanceChooserReturn/.test(browserSmoke) && /checkStickyChooser/.test(browserSmoke) && /checkCarafaStart/.test(browserSmoke), "project: browser suite lacks chooser-return, portrait-stacking, or mobile-start coverage");
 	assert(/browser-smoke:/.test(workflow) && /weekly-all-player:/.test(workflow) && /schedule:/.test(workflow), "project: CI lacks browser or scheduled all-player gates");
 	const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+	const assertSafeAreaSource = (file, html) => {
+		assert(/viewport-fit=cover/.test(html), `${file}: viewport does not cover the mobile safe area`);
+		assert(/name="theme-color" content="#[0-9a-f]{6}"/i.test(html), `${file}: dark mobile browser theme colour is missing`);
+		assert(/name="color-scheme" content="dark"/.test(html), `${file}: dark browser colour scheme is missing`);
+		assert(/safe-area-inset-bottom/.test(html) && /100dvh/.test(html), `${file}: dynamic viewport or safe-area padding is missing`);
+		assert(/html\s*\{[^}]*background:/s.test(html), `${file}: root background can expose white browser chrome`);
+	};
+	assertSafeAreaSource("index.html", index);
 	const hrefs = [...new Set([...index.matchAll(/href="\.\/([^"#?]+\.html)"/g)].map((match) => match[1]))];
 	for (const href of hrefs) assert(fs.existsSync(path.join(ROOT, href)), `index links to missing file ${href}`);
 	for (const variant of VARIANTS) assert(hrefs.includes(variant.file), `index does not link to ${variant.file}`);
@@ -1311,6 +1320,7 @@ function checkStaticFiles() {
 		assert(/index\.html/.test(html), `${variant.label}: no link back to the directory`);
 		assert(/aria-live=/.test(html), `${variant.label}: toast/status announcements are not exposed to assistive technology`);
 		assert(/prefers-reduced-motion/.test(html), `${variant.label}: no reduced-motion support`);
+		assertSafeAreaSource(variant.file, html);
 	}
 	const romanDates = {1061:"MLXI",1268:"MCCLXVIII",1378:"MCCCLXXVIII",1417:"MCDXVII",1458:"MCDLVIII",1492:"MCDXCII",1559:"MDLIX",1800:"MDCCC",1903:"MCMIII",1978:"MCMLXXVIII",2025:"MMXXV"};
 	for (const [year, roman] of Object.entries(romanDates)) assert(index.includes(`<span class="year">${year}</span><span class="roman">${roman}</span>`), `index: missing Roman date ${roman} for ${year}`);
