@@ -320,7 +320,9 @@ function runTargetedChecks(variant, api) {
 		assert(/Pentecost 1064/.test(source) && !/Pentecost,\s*31 May 1064/.test(source), "1061: disputed Mantua civil date is presented as exact");
 		assert(/Uncial\+Antiqua/.test(source) && /Alegreya/.test(source), "1061: era-specific manuscript typography is missing");
 		assert(!/fresh providence stream|The election is the easy part|thin, partisan and glorious|this machine exists to price/.test(source), "1061: obsolete save copy or conspicuously synthetic prose remains");
-		return ["fixed-role-api", "historical-procedure", "pending-save", "deterministic-reload", "save-guard", "campaign-determinism", "bounded-metrics", "mantua-date", "manuscript-type", "prose-pass"];
+		assert(!/tagMark|class="tag tag-|chronicleFilter|class="series-line"|class="act-tag"/.test(source), "1061: provenance badges, filters, or decorative eyebrow headings returned");
+		assert(/<p class="act-sub">\$\{actName\}<\/p>/.test(source), "1061: the act context is not presented as a subtitle");
+		return ["fixed-role-api", "historical-procedure", "pending-save", "deterministic-reload", "save-guard", "campaign-determinism", "bounded-metrics", "mantua-date", "manuscript-type", "prose-pass", "clean-provenance-ui", "subtitle-hierarchy"];
 	}
 	if (variant.label === "1492") {
 		assert(typeof api.initState === "function" && typeof api.beginScrutiny === "function", "1492: validation API is not exported");

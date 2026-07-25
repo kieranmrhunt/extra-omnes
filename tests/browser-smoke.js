@@ -145,6 +145,7 @@ async function check1061FixedRole(browser, baseUrl) {
 	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
 	try {
 		await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
+		assert(await page.locator(".series-line, .tag, .chron-f, .act-tag").count() === 0, `${file}: provenance markers or eyebrow headings remain on the opening screen`);
 		await page.locator("#startBtn").click();
 		await page.locator(".board").waitFor();
 		const started = await page.evaluate(() => {
@@ -156,11 +157,15 @@ async function check1061FixedRole(browser, baseUrl) {
 				innerWidth: window.innerWidth,
 				centreTop: centre.top,
 				leftTop: left.top,
+				actSubtitle: document.querySelector(".date-h + .act-sub")?.textContent || "",
+				removedUiCount: document.querySelectorAll(".series-line, .tag, .chron-f, .act-tag").length,
 			};
 		});
 		assert(started.scrollY <= 2, `${file}: fixed-role start did not return to the top on mobile`);
 		assert(started.scrollWidth <= started.innerWidth + 2, `${file}: mobile campaign overflows horizontally`);
 		assert(started.centreTop <= started.leftTop, `${file}: actions and current event are not first on mobile`);
+		assert(/^Act I:/.test(started.actSubtitle), `${file}: act context is not a subtitle below the title`);
+		assert(started.removedUiCount === 0, `${file}: provenance markers or eyebrow headings remain in play`);
 		const pillar = page.locator('[data-pillar="decree"]');
 		await pillar.click();
 		await page.locator('#modal:not(.hidden)[role="dialog"]').waitFor();

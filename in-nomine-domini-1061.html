@@ -77,16 +77,6 @@ em{ font-style:italic }
 button{ font-family:inherit; color:inherit; cursor:pointer }
 ::selection{ background:rgba(201,159,69,.30); color:#fff }
 
-/* ---------- provenance marks ---------- */
-.tag{
-  display:inline-block; font-family:var(--mono); font-size:10px; font-weight:500;
-  line-height:1; padding:3px 5px; border-radius:2px; vertical-align:middle;
-  border:1px solid transparent; letter-spacing:.5px; transform:translateY(-1px);
-}
-.tag-D{ color:#d7e6d7; background:rgba(94,144,121,.20); border-color:rgba(94,144,121,.55) }
-.tag-R{ color:#f0dcae; background:rgba(201,159,69,.16); border-color:rgba(201,159,69,.55) }
-.tag-M{ color:#e6cfe9; background:rgba(145,105,179,.18); border-color:rgba(145,105,179,.55) }
-
 /* ============================================================
    TITLE
    ============================================================ */
@@ -107,10 +97,6 @@ button{ font-family:inherit; color:inherit; cursor:pointer }
   color:var(--porphyry); border:1px solid var(--porph-deep); padding:3px 9px; border-radius:2px;
 }
 
-.series-line{
-  font-family:var(--mono); font-size:12px; letter-spacing:3px; text-transform:uppercase;
-  color:var(--gold); margin:0 0 18px;
-}
 .game-title{
   font-size:clamp(48px,9vw,92px); line-height:1.02; font-weight:400;
   letter-spacing:0; margin:0 0 20px;
@@ -229,12 +215,12 @@ button{ font-family:inherit; color:inherit; cursor:pointer }
   position:sticky; top:0; z-index:20; backdrop-filter:blur(6px);
 }
 .topmid{ text-align:center; flex:1; min-width:0 }
-.act-tag{
-  font-family:var(--mono); font-size:10px; letter-spacing:3px; color:var(--gold);
-  display:block; margin-bottom:3px;
-}
 .date-h{ font-size:clamp(18px,2.4vw,25px); font-weight:500; letter-spacing:0 }
 .date-h em{ color:var(--candle); font-style:italic; font-weight:400 }
+.act-sub{
+  margin:3px 0 0; color:var(--dim); font-size:13px; line-height:1.2;
+  font-style:italic;
+}
 
 .board{
   max-width:var(--maxw); margin:0 auto; padding:22px 20px 80px;
@@ -420,16 +406,9 @@ button{ font-family:inherit; color:inherit; cursor:pointer }
 
 /* ---------- chronicle ---------- */
 .chron .panel-h{ margin-bottom:8px }
-.chron-f{ display:inline-flex; gap:4px }
-.ff{
-  background:none; border:1px solid var(--line); border-radius:2px; color:var(--dim);
-  font-family:var(--mono); font-size:10px; padding:2px 7px; letter-spacing:.5px;
-}
-.ff:hover{ color:var(--parchment); border-color:var(--line-2) }
-.ff.on{ background:var(--gold); color:#1a1206; border-color:var(--gold) }
 .chron-scroll{ max-height:260px; overflow-y:auto; padding-right:4px }
 .chron-row{
-  display:grid; grid-template-columns:auto auto 1fr; gap:8px; align-items:baseline;
+  display:grid; grid-template-columns:auto 1fr; gap:10px; align-items:baseline;
   padding:8px 0; border-bottom:1px solid var(--line);
 }
 .chron-row:last-child{ border-bottom:0 }
@@ -2001,7 +1980,6 @@ const UI = (() => {
   const app = () => $("#app");
   const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   let dossierOpen = null;
-  let chronicleFilter = "all";
   let modalReturnFocus = null;
 
   const SAVE_KEY = "inomine1061.save.v2";
@@ -2018,7 +1996,6 @@ const UI = (() => {
         <a class="back" href="index.html">&larr; Extra Omnes — all years</a>
         <span class="stage-tag">alpha</span>
       </header>
-      <p class="series-line">Extra Omnes &middot; Anno Domini MLXI</p>
       <h1 class="game-title">In <em>Nomine</em> Domini</h1>
       <p class="place-line">Rome &middot; Basel &middot; the meadows of Nero &middot; 1061&ndash;1064</p>
       <p class="intro">Nicholas II is dead at Florence. His election decree of 1059 now faces its first contested vacancy: the cardinal-bishops must confer first, then call in the cardinal clerics, with the assent of the remaining clergy and Roman people. The German regency court and Roman nobles are preparing a rival course, while the reform party depends on armed Norman support. You are Hildebrand, archdeacon of the Roman Church. Secure a candidate, conduct a defensible election, and carry the claim through Cadalus's challenge to the council of Mantua.</p>
@@ -2046,7 +2023,7 @@ const UI = (() => {
         <button class="big" id="startBtn">Open the vacancy</button>
       </div>
       ${notice?`<p class="foot-note" role="status">${esc(notice)}</p>`:""}
-      <p class="foot-note">D marks documented facts, R a reconstruction or disputed report, and M modelled play. The cardinal-bishop attendance and individual positions are not preserved.</p>
+      <p class="foot-note">The cardinal-bishop roster is reconstructed from modern scholarship; individual attendance and positions are not preserved.</p>
     </div>
     <div id="liveStatus" class="sr-only" aria-live="polite"></div>
     <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-hidden="true"></div>`;
@@ -2058,7 +2035,7 @@ const UI = (() => {
       document.querySelectorAll("#modeSeg button").forEach(x=>{ x.classList.toggle("on", x===b); x.setAttribute("aria-pressed",String(x===b)); });
       $("#modeNote").textContent = mode==="historical"
         ? "Historical course: documented turning points still occur; your choices alter preparation, legitimacy and the final judgement."
-        : "Open counterfactual: preparation can avert Basel, alter the fighting outside Rome and prevent the coup at Kaiserswerth. These departures are marked as modelled.";
+        : "Open counterfactual: preparation can avert Basel, alter the fighting outside Rome and prevent the coup at Kaiserswerth.";
     });
     $("#startBtn").addEventListener("click", ()=>{
       clearSave();
@@ -2111,12 +2088,11 @@ const UI = (() => {
       <h2>Rules &amp; mechanics</h2>
       <p><strong>You are Hildebrand.</strong> Three acts: the vacancy (July&ndash;September 1061), the two popes (October 1061&ndash;May 1062), the reckoning (to Pentecost 1064). Each turn: read what the week brings, spend <strong>two actions</strong>, advance.</p>
       <p><strong>The four pillars</strong> run from 0 to 100. <em>Decree</em> measures procedural form; <em>Rome</em> civic and clerical support; <em>Sword</em> military protection; <em>Crown</em> standing at the German court. Select any pillar in play for its full explanation.</p>
-      <p><strong>Historical course</strong> fixes well-attested turning points such as Basel, the defeat outside Rome and Kaiserswerth. <strong>Open counterfactual</strong> allows preparation to change them. Both modes use the same documented baseline and label departures M.</p>
+      <p><strong>Historical course</strong> fixes well-attested turning points such as Basel, the defeat outside Rome and Kaiserswerth. <strong>Open counterfactual</strong> allows preparation to change them. Both modes begin from the same historical baseline.</p>
       <p><strong>Soundings</strong> report uncertain ranges. A private colloquy narrows one cardinal-bishop's range and may increase his readiness. The six names and offices are reconstructed from modern scholarship; individual attendance and votes are not preserved.</p>
       <p><strong>The election procedure</strong> follows the order in In nomine Domini: cardinal-bishops confer first, cardinal clerics are then summoned, and the remaining clergy and Roman people assent. Requiring four cardinal-bishops in play is a readiness constraint, not a claimed medieval quorum.</p>
       <p><strong>Checks</strong> compare a visible target with a seeded d100. Rendering, opening dossiers and reading the ledger do not consume randomness. Saved games replay the exact command history from the seed, including games saved during a decision.</p>
-      <p><strong>The record</strong> preserves actions a later inquiry could regard as clean or compromising. Burchard's investigation and the council at Mantua weigh that record, the election's form and your wider political position.</p>
-      <p><strong>Marks:</strong> <span class="tag tag-D">D</span> documented; <span class="tag tag-R">R</span> reconstructed or disputed; <span class="tag tag-M">M</span> modelled.</p>`);
+      <p><strong>The record</strong> preserves actions a later inquiry could regard as clean or compromising. Burchard's investigation and the council at Mantua weigh that record, the election's form and your wider political position.</p>`);
   }
   function showSources(){
     const li = a => a.map(x=>`<li>${esc(x)}</li>`).join("");
@@ -2159,7 +2135,6 @@ const UI = (() => {
       <span class="mini-track"><span class="mini-fill ${cls||""}" style="width:${w}%"></span></span>
       <span class="mini-v mono">${Math.round(val)}</span></div>`;
   }
-  function tagMark(t){ return `<span class="tag tag-${t}">${t}</span>`; }
   function positionBand(value, kind){
     if(kind==="sanctity"){
       if(value<30) return "weak reform standing";
@@ -2209,7 +2184,7 @@ const UI = (() => {
     if(v.ended){ trySave(); return ending(v); }
     trySave();
     const c = v.cal;
-    const actName = c.act===1?"ACT I · THE VACANCY":c.act===2?"ACT II · THE TWO POPES":"ACT III · THE RECKONING";
+    const actName = c.act===1?"Act I: The vacancy":c.act===2?"Act II: The two popes":"Act III: The reckoning";
 
     /* left rail */
     const electorsPanel = c.act===1 && !v.elected ? `
@@ -2220,7 +2195,7 @@ const UI = (() => {
             <span class="el-name">${esc(d.name)}</span><span class="el-see">${esc(d.see)}</span>
             <span class="el-state">${esc(electorIntel(v,e))}</span></button>`;
         }).join("")}
-        <p class="panel-foot">For play, secure four before proceeding. This is not a historical quorum. ${tagMark("R")} roster and attendance reconstructed.</p>
+        <p class="panel-foot">For play, secure four before proceeding. This is not a historical quorum. The roster and attendance are reconstructed.</p>
       </div>`:"";
 
     const warPanel = (c.act===1 ? `
@@ -2251,9 +2226,9 @@ const UI = (() => {
       const p = v.pending;
       const q = p.quote && DATA.quotes[p.quote];
       centre += `<div class="card ${p.setpiece?"card-set":""}">
-        <div class="card-h">${tagMark(p.tag||"M")}<h2>${esc(p.title)}</h2></div>
+        <div class="card-h"><h2>${esc(p.title)}</h2></div>
         <p class="card-body">${p.body}</p>
-        ${q? `<blockquote class="q"><p>&ldquo;${esc(q.text)}&rdquo;</p><cite>${tagMark(q.tag)} ${esc(q.who)}</cite></blockquote>`:""}
+        ${q? `<blockquote class="q"><p>&ldquo;${esc(q.text)}&rdquo;</p><cite>${esc(q.who)}</cite></blockquote>`:""}
         <div class="choices">${p.choices.map(ch=>`
           <button class="choice" data-choice="${ch.id}">
             <span class="ch-l">${esc(ch.label)}</span>
@@ -2263,13 +2238,13 @@ const UI = (() => {
     } else {
       if(c.act===1 && v.tractatioOpen && !v.elected){
         const selected=v.candidate?DATA.candidates[v.candidate]:null;
-        centre += `<div class="card"><div class="card-h">${tagMark("M")}<h2>Name before the conference</h2></div>
+        centre += `<div class="card"><div class="card-h"><h2>Name before the conference</h2></div>
           <p class="card-body">${selected?`Current proposal: <strong>${esc(selected.name)}</strong>. You may review or change it until the election begins.`:"Choose the name Hildebrand will recommend. These private positions are modelled; the sources preserve the historical choice, not a comparative shortlist."}</p>
           <details class="candidate-review" ${selected?"":"open"}><summary>${selected?"Review the four names":"Candidate profiles"}</summary>
           <div class="cands">${Object.values(DATA.candidates).map(cd=>`
             <button class="cand ${v.candidate===cd.id?"selected":""}" type="button" data-cand="${cd.id}" aria-pressed="${v.candidate===cd.id}">
               <span class="cand-top"><strong>${esc(cd.name)}</strong> <em>${esc(cd.tag)}</em></span>
-              <span class="cand-see">${esc(cd.see)} ${tagMark(cd.fact)}</span>
+              <span class="cand-see">${esc(cd.see)}</span>
               <span class="cand-pitch">${esc(cd.pitch)}</span>
               <span class="cand-stats">${esc(candidatePositions(cd))}</span>
               ${cd.note?`<span class="cand-note">${esc(cd.note)}</span>`:""}
@@ -2291,12 +2266,9 @@ const UI = (() => {
 
     /* chronicle */
     const chronRows = v.chronicle.slice().reverse()
-      .filter(r=> chronicleFilter==="all" || r.tag===chronicleFilter)
-      .map(r=>`<div class="chron-row"><span class="chron-date mono">${esc(r.date)}</span>${tagMark(r.tag)}<p>${r.text}</p></div>`).join("");
+      .map(r=>`<div class="chron-row"><span class="chron-date mono">${esc(r.date)}</span><p>${r.text}</p></div>`).join("");
     centre += `<div class="panel chron">
-      <div class="panel-h">Chronicle
-        <span class="chron-f">${["all","D","R","M"].map(f=>`<button class="ff ${chronicleFilter===f?"on":""}" data-cf="${f}">${f}</button>`).join("")}</span>
-      </div>
+      <div class="panel-h">Chronicle</div>
       <div class="chron-scroll">${chronRows}</div></div>`;
 
     /* right rail */
@@ -2330,7 +2302,7 @@ const UI = (() => {
     app().innerHTML = `
       <header class="topbar">
         <a class="back" href="index.html">&larr; all years</a>
-        <div class="topmid"><span class="act-tag mono">${actName}</span><h1 class="date-h">${esc(c.date)} &middot; <em>${esc(c.label)}</em></h1></div>
+        <div class="topmid"><h1 class="date-h">${esc(c.date)} &middot; <em>${esc(c.label)}</em></h1><p class="act-sub">${actName}</p></div>
         <span class="stage-tag">alpha</span>
       </header>
       <main class="board">
@@ -2351,14 +2323,14 @@ const UI = (() => {
       if(!d) return "";
       const v=ENGINE.view();
       const state=v.electors.find(e=>e.id===d.id);
-      return `<div class="doss"><h3>${esc(d.name)} ${tagMark(d.fact)}</h3>
+      return `<div class="doss"><h3>${esc(d.name)}</h3>
         <p class="doss-meta mono">Cardinal bishop of ${esc(d.see)} &middot; elevated ${esc(d.since)}${d.origin&&d.origin!=="—"?` &middot; ${esc(d.origin)}`:""}</p>
         <p>${esc(d.line)}</p>
         <p><strong>Current intelligence:</strong> ${esc(electorIntel(v,state))}</p>
         ${d.factNote?`<p class="doss-note">${esc(d.factNote)}</p>`:""}</div>`;
     }
     const r = DATA.roster.find(x=>x.id===id); if(!r) return "";
-    return `<div class="doss"><h3>${esc(r.name)} ${tagMark(r.fact)}</h3>
+    return `<div class="doss"><h3>${esc(r.name)}</h3>
       <p class="doss-meta mono">${esc(r.role)}</p><p>${esc(r.body)}</p>
       ${r.factNote?`<p class="doss-note">${esc(r.factNote)}</p>`:""}</div>`;
   }
@@ -2373,7 +2345,6 @@ const UI = (() => {
     if(t.dataset.act){ ENGINE.act(t.dataset.act); render(); return; }
     if(t.dataset.cand){ ENGINE.chooseCandidate(t.dataset.cand); render(); return; }
     if(t.dataset.doss){ dossierOpen=t.dataset.doss; modal(dossierHtml(dossierOpen)); return; }
-    if(t.dataset.cf){ chronicleFilter = t.dataset.cf; render(); return; }
   }
 
   /* ---------- ending ---------- */
@@ -2383,18 +2354,17 @@ const UI = (() => {
     const q = DATA.quotes.epitaph;
     app().innerHTML = `
       <div class="end-wrap">
-        <p class="series-line">Extra Omnes &middot; the reckoning</p>
         <h1 class="end-h ${bannerCls}">${heads[v.ending]||"FINIS"}</h1>
         ${typeof v.finalScore==="number"? `<p class="mono end-score">series score ${v.finalScore}/100 &middot; seed ${esc(v.seed)} &middot; ${v.mode}</p>`:`<p class="mono end-score">seed ${esc(v.seed)} &middot; ${v.mode}</p>`}
         <p class="end-text">${esc(v.endingText)}</p>
-        <blockquote class="q"><p>&ldquo;${esc(q.text)}&rdquo;</p><cite>${tagMark(q.tag)} ${esc(q.who)}</cite></blockquote>
+        <blockquote class="q"><p>&ldquo;${esc(q.text)}&rdquo;</p><cite>${esc(q.who)}</cite></blockquote>
         <div class="end-btns">
           <button class="big ghost" id="expBtn">Export the chronicle</button>
           <button class="big ghost" id="replayBtn">Replay this seed</button>
           <button class="big" id="newBtn">Another vacancy</button>
         </div>
         <div class="panel chron end-chron"><div class="panel-h">Chronicle</div>
-          <div class="chron-scroll">${v.chronicle.slice().reverse().map(r=>`<div class="chron-row"><span class="chron-date mono">${esc(r.date)}</span><span class="tag tag-${r.tag}">${r.tag}</span><p>${r.text}</p></div>`).join("")}</div></div>
+          <div class="chron-scroll">${v.chronicle.slice().reverse().map(r=>`<div class="chron-row"><span class="chron-date mono">${esc(r.date)}</span><p>${r.text}</p></div>`).join("")}</div></div>
       </div>
       <div id="liveStatus" class="sr-only" aria-live="polite">The game has ended. ${esc(heads[v.ending]||"Finis")}.</div>
       <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-hidden="true"></div>`;
@@ -2402,7 +2372,7 @@ const UI = (() => {
     $("#replayBtn").addEventListener("click", ()=>{ clearSave(); ENGINE.newGame({mode:v.mode, seed:v.seed}); render(); });
     $("#expBtn").addEventListener("click", ()=>{
       const lines = ["IN NOMINE DOMINI — 1061 · chronicle of the cause","seed "+v.seed+" · mode "+v.mode,""];
-      v.chronicle.forEach(r=> lines.push("["+r.date+"] ("+r.tag+") "+r.text));
+      v.chronicle.forEach(r=> lines.push("["+r.date+"] "+r.text));
       lines.push("", "ENDING: "+(heads[v.ending]||v.ending), v.endingText);
       const blob = new Blob([lines.join("\n")], {type:"text/plain"});
       const a = document.createElement("a");
