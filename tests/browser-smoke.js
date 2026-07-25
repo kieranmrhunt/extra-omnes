@@ -18,6 +18,7 @@ try {
 
 const ROOT = path.resolve(__dirname, "..");
 const VARIANTS = [
+	"in-nomine-domini-1061.html",
 	"viterbo-1268.html",
 	"april-1378.html",
 	"constance-1417.html",
@@ -94,12 +95,14 @@ async function smokeSelection(browser, baseUrl, file) {
 	try {
 		const response = await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
 		assert(response && response.ok(), `${file}: returned HTTP ${response && response.status()}`);
-		await page.waitForFunction(() => document.querySelectorAll("#selgrid > *").length > 0);
-		const cardCount = await page.locator("#selgrid > *").count();
-		assert(cardCount > 0, `${file}: selection screen rendered no electors`);
+		const fixedRole = file === "in-nomine-domini-1061.html";
+		if (fixedRole) await page.locator("#startBtn").waitFor();
+		else await page.waitForFunction(() => document.querySelectorAll("#selgrid > *").length > 0);
+		const cardCount = fixedRole ? 1 : await page.locator("#selgrid > *").count();
+		assert(cardCount > 0, `${file}: selection screen rendered no electors or fixed role`);
 		assert(await page.locator('a[href*="index.html"]').count(), `${file}: no directory link is available`);
 		const unlabelledControls = await page.evaluate(() => {
-			const root = document.querySelector("#screen-select") || document.querySelector("#cover");
+			const root = document.querySelector("#screen-select") || document.querySelector("#cover") || document.querySelector(".title-wrap");
 			return [...(root ? root.querySelectorAll("input, select, textarea") : [])].filter((control) => {
 			if (control.type === "hidden") return false;
 			return !(control.labels && control.labels.length) && !control.getAttribute("aria-label") && !control.getAttribute("aria-labelledby") && !control.getAttribute("title");
@@ -132,6 +135,40 @@ async function checkDialogFocus(browser, baseUrl, file, opener) {
 		const restored = await page.evaluate((selector) => document.activeElement === document.querySelector(selector), opener);
 		assert(restored, `${file}: closing the dialog did not restore focus to its opener`);
 		assert(pageErrors.length === 0, `${file}: browser error during dialog check: ${pageErrors.join("; ")}`);
+	} finally {
+		await context.close();
+	}
+}
+
+async function check1061FixedRole(browser, baseUrl) {
+	const file = "in-nomine-domini-1061.html";
+	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
+	try {
+		await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
+		await page.locator("#startBtn").click();
+		await page.locator(".board").waitFor();
+		const started = await page.evaluate(() => {
+			const centre = document.querySelector(".col-c").getBoundingClientRect();
+			const left = document.querySelector(".col-l").getBoundingClientRect();
+			return {
+				scrollY: window.scrollY,
+				scrollWidth: document.documentElement.scrollWidth,
+				innerWidth: window.innerWidth,
+				centreTop: centre.top,
+				leftTop: left.top,
+			};
+		});
+		assert(started.scrollY <= 2, `${file}: fixed-role start did not return to the top on mobile`);
+		assert(started.scrollWidth <= started.innerWidth + 2, `${file}: mobile campaign overflows horizontally`);
+		assert(started.centreTop <= started.leftTop, `${file}: actions and current event are not first on mobile`);
+		const pillar = page.locator('[data-pillar="decree"]');
+		await pillar.click();
+		await page.locator('#modal:not(.hidden)[role="dialog"]').waitFor();
+		await page.waitForFunction(() => document.getElementById("modal").contains(document.activeElement));
+		await page.keyboard.press("Escape");
+		await page.waitForFunction(() => document.getElementById("modal").classList.contains("hidden"));
+		assert(await page.evaluate(() => document.activeElement === document.querySelector('[data-pillar="decree"]')), `${file}: pillar dialog did not restore focus`);
+		assert(pageErrors.length === 0, `${file}: browser error during fixed-role start: ${pageErrors.join("; ")}`);
 	} finally {
 		await context.close();
 	}
@@ -492,6 +529,7 @@ async function main() {
 		for (const file of VARIANTS) selections.push(await smokeSelection(browser, baseUrl, file));
 		await checkDialogFocus(browser, baseUrl, "april-1378.html", "#rulesBtn");
 		await checkDialogFocus(browser, baseUrl, "constance-1417.html", "#helpSelect");
+		await check1061FixedRole(browser, baseUrl);
 		await checkCarafaStart(browser, baseUrl);
 		await checkCarafaDesktopSoundings(browser, baseUrl);
 		await checkCarafaMoroneOpening(browser, baseUrl);
@@ -501,7 +539,7 @@ async function main() {
 		await checkStickyChooser(browser, baseUrl, "1903.html");
 		await checkStickyChooser(browser, baseUrl, "october-1978.html");
 		await checkMay2025Start(browser, baseUrl);
-		console.log(JSON.stringify({ variants: selections, checks: ["mobile-and-desktop-geometry", "dialog-focus", "chooser-return", "sticky-portrait-stacking", "carafa-start-and-play-loop", "carafa-desktop-persistent-soundings", "carafa-morone-opening", "carafa-tournon-feast-ending", "1458-filter-strip", "2025-mobile-start-and-dossier"] }, null, 2));
+		console.log(JSON.stringify({ variants: selections, checks: ["mobile-and-desktop-geometry", "dialog-focus", "1061-fixed-role-start", "chooser-return", "sticky-portrait-stacking", "carafa-start-and-play-loop", "carafa-desktop-persistent-soundings", "carafa-morone-opening", "carafa-tournon-feast-ending", "1458-filter-strip", "2025-mobile-start-and-dossier"] }, null, 2));
 	} finally {
 		if (browser) await browser.close();
 		await new Promise((resolve) => server.close(resolve));

@@ -33,6 +33,7 @@ const BLANK_PICK_IDS = new Set(["_blank", "blank"]);
 
 const VARIANTS = [
 	{ file: "1492.html", label: "1492", modeLabel: "open simulation", players: ["borgia", "giuliano", "sforza"], quickPlayer: "borgia", maxPicks: () => 3, threshold: (n) => Math.ceil(n * 2 / 3) },
+	{ file: "in-nomine-domini-1061.html", label: "in-nomine-domini-1061", modeLabel: "historical-course strategy campaign", players: ["hildebrand"], quickPlayer: "hildebrand", strategy: true },
 	{ file: "viterbo-1268.html", label: "viterbo-1268", modeLabel: "counterfactual with historical gravity", players: ["orsini", "annibale", "paltanieri"], quickPlayer: "orsini", maxPicks: (ballot) => ballot.turn <= 3 ? 3 : 2, threshold: (n) => Math.ceil(n * 2 / 3) },
 	{ file: "carafa-winter-1559.html", label: "carafa-winter-1559", modeLabel: "historical-pressure simulation", players: ["ccarafa", "medici", "morone"], quickPlayer: "medici", maxPicks: () => 3, threshold: (n) => Math.ceil(n * 2 / 3) },
 	{ file: "venice-1800.html", label: "venice-1800", modeLabel: "historical-pressure simulation", players: ["bellisomi", "mattei", "chiaramonti"], quickPlayer: "chiaramonti", maxPicks: () => 1, threshold: (n) => Math.ceil(n * 2 / 3) },
@@ -173,8 +174,10 @@ function loadVariant(file) {
 	for (const callback of readyCallbacks) callback();
 	const selectionGrid = elements.get("#selgrid") || elements.get("#pickgrid");
 	const renderedCards = selectionGrid ? Math.max(selectionGrid.children.length, (selectionGrid.innerHTML.match(/<(?:button|article|div)\b/gi) || []).length) : 0;
-	if (!renderedCards) throw new Error(`${file}: UI bootstrap rendered no selection cards`);
-	return Object.assign({ __uiBooted: true, __uiCardsRendered: renderedCards }, context.__EO_TEST_EXPORTS__, moduleObject.exports || {}, context.__om1903 || {}, context.window.__om || {});
+	const exported = Object.assign({}, context.__EO_TEST_EXPORTS__, moduleObject.exports || {}, context.__om1903 || {}, context.window.__om || {});
+	const fixedRoleBoot = exported.FIXED_ROLE && /Open the vacancy/.test((elements.get("#app") || {}).innerHTML || "");
+	if (!renderedCards && !fixedRoleBoot) throw new Error(`${file}: UI bootstrap rendered no selection cards or fixed-role opening`);
+	return Object.assign({ __uiBooted: true, __uiCardsRendered: renderedCards || (fixedRoleBoot ? 1 : 0) }, exported);
 }
 
 function loadEngineWithoutDom(file) {
@@ -284,6 +287,41 @@ function expectRejected(label, fn) {
 }
 
 function runTargetedChecks(variant, api) {
+	if (variant.label === "in-nomine-domini-1061") {
+		assert(api.FIXED_ROLE && typeof api.newGame === "function" && typeof api.applyAction === "function" && typeof api.choose === "function" && typeof api.runHeadless === "function", "1061: fixed-role engine API is incomplete");
+		assert(api.validateData().length === 0 && api.DATA.electors.length === 6 && Object.keys(api.OUTSIDERS).length === 4, "1061: reconstructed roster or candidate catalogue is invalid");
+		api.newGame({ seed: "1061-pending-save", mode: "historical" });
+		const pendingSave = api.serializeGame();
+		assert(api.restoreGame(pendingSave) && api.getState().pending[0].id === "opening", "1061: a save made during a decision cannot be restored");
+		api.choose("begin");
+		api.applyAction("steadyDamian");
+		const save = api.serializeGame();
+		api.applyAction("soundings");
+		api.choose("close");
+		const uninterrupted = JSON.stringify(api.getState());
+		assert(api.restoreGame(save), "1061: valid event-sourced save was rejected");
+		api.applyAction("soundings");
+		api.choose("close");
+		assert(JSON.stringify(api.getState()) === uninterrupted, "1061: save/reload changed the subsequent campaign");
+		const parsedSave = JSON.parse(save);
+		assert(api.validateSavedState(parsedSave), "1061: valid save shape was rejected");
+		parsedSave.commands.push({ type: "choose", value: "not-a-real-choice" });
+		assert(api.validateSavedState(parsedSave) && !api.restoreGame(parsedSave), "1061: a procedurally impossible saved command was accepted");
+		const historical = api.runHeadless("1061-targeted-historical", "hildebrand", "historical");
+		const historicalAgain = api.runHeadless("1061-targeted-historical", "hildebrand", "historical");
+		const open = api.runHeadless("1061-targeted-open", "hildebrand", "open");
+		assert(JSON.stringify(historical) === JSON.stringify(historicalAgain) && historical.ended && open.ended, "1061: campaign runner is non-deterministic or unresolved");
+		assert([historical, open].every(result => api.OUTSIDERS[result.winner] && Number.isInteger(result.score) && result.score >= 0 && result.score <= 100), "1061: winner or series score is invalid");
+		const finalState = api.getState();
+		assert(Object.values(finalState.pillars).every(value => value >= 0 && value <= 100) && finalState.integrity >= 0 && finalState.integrity <= 100, "1061: bounded campaign metrics escaped 0–100");
+		const source = fs.readFileSync(path.join(ROOT, variant.file), "utf8");
+		assert(/cardinal-bishops are to confer first[\s\S]*cardinal clerics[\s\S]*Roman people/i.test(source), "1061: the 1059 decree is still described as a closed six-bishop electorate");
+		assert(/not a historical quorum|not a claimed medieval quorum/i.test(source) && !/Four must be present to proceed/.test(source), "1061: the four-person gameplay rule is presented as historical law");
+		assert(/Pentecost 1064/.test(source) && !/Pentecost,\s*31 May 1064/.test(source), "1061: disputed Mantua civil date is presented as exact");
+		assert(/Uncial\+Antiqua/.test(source) && /Alegreya/.test(source), "1061: era-specific manuscript typography is missing");
+		assert(!/fresh providence stream|The election is the easy part|thin, partisan and glorious|this machine exists to price/.test(source), "1061: obsolete save copy or conspicuously synthetic prose remains");
+		return ["fixed-role-api", "historical-procedure", "pending-save", "deterministic-reload", "save-guard", "campaign-determinism", "bounded-metrics", "mantua-date", "manuscript-type", "prose-pass"];
+	}
 	if (variant.label === "1492") {
 		assert(typeof api.initState === "function" && typeof api.beginScrutiny === "function", "1492: validation API is not exported");
 		const nodeEngine = loadEngineWithoutDom("1492.html");
@@ -1148,7 +1186,52 @@ function runTargetedChecks(variant, api) {
 	return [];
 }
 
+function runStrategyChecks(variant, api) {
+	const runner = api.runHeadless || api.windowOm && api.windowOm.runHeadless;
+	assert(typeof runner === "function", `${variant.label}: no strategy runner export`);
+	assert(api.__uiBooted, `${variant.label}: browser UI bootstrap did not run`);
+	const cards = cardList(api);
+	assertUniqueIds(variant.label, cards);
+	const cardIds = new Set(cards.map(card => card.id));
+	for (const player of variant.players) assert(cardIds.has(player), `${variant.label}: configured role ${player} does not exist`);
+	const players = full ? cards.map(card => card.id) : quick ? [variant.quickPlayer] : variant.players;
+	const winners = new Map();
+	const turns = [];
+	for (let seedIndex = 0; seedIndex < seedCount; seedIndex++) {
+		for (const player of players) {
+			const seed = `${variant.label}-${player}-${seedIndex}`;
+			let first;
+			let second;
+			try {
+				first = runner(seed, player, "historical");
+				second = runner(seed, player, "historical");
+			} catch (error) {
+				fail(`${variant.label}: runtime error for seed=${seed}, role=${player}: ${error && error.stack || error}`);
+			}
+			assert(JSON.stringify(first) === JSON.stringify(second), `${variant.label}: non-deterministic campaign for seed=${seed}, role=${player}`);
+			assert(first && first.ended && first.winner, `${variant.label}: unresolved campaign for seed=${seed}, role=${player}`);
+			assert(knownCandidateIds(api).has(first.winner), `${variant.label}: unknown winner ${first.winner}`);
+			assert(Number.isInteger(first.score) && first.score >= 0 && first.score <= 100, `${variant.label}: invalid series score`);
+			assert(Number.isInteger(first.turns) && first.turns > 0, `${variant.label}: invalid represented-turn count`);
+			winners.set(first.winner, (winners.get(first.winner) || 0) + 1);
+			turns.push(first.turns);
+		}
+	}
+	turns.sort((a, b) => a - b);
+	return {
+		mode: variant.modeLabel,
+		runs: turns.length,
+		players: players.length,
+		playersTested: players,
+		medianTurns: turns[Math.floor(turns.length / 2)] || 0,
+		maxTurns: Math.max(...turns),
+		winners: Object.fromEntries([...winners.entries()].sort((a, b) => b[1] - a[1])),
+		targeted: runTargetedChecks(variant, api),
+	};
+}
+
 function runHeadlessChecks(variant, api) {
+	if (variant.strategy) return runStrategyChecks(variant, api);
 	const runner = api.runHeadless || api.windowOm && api.windowOm.runHeadless;
 	assert(typeof runner === "function", `${variant.label}: no runHeadless export`);
 	assert(api.__uiBooted, `${variant.label}: browser UI bootstrap did not run`);
@@ -1227,12 +1310,12 @@ function checkStaticFiles() {
 		assert(/aria-live=/.test(html), `${variant.label}: toast/status announcements are not exposed to assistive technology`);
 		assert(/prefers-reduced-motion/.test(html), `${variant.label}: no reduced-motion support`);
 	}
-	const romanDates = {1268:"MCCLXVIII",1378:"MCCCLXXVIII",1417:"MCDXVII",1458:"MCDLVIII",1492:"MCDXCII",1559:"MDLIX",1800:"MDCCC",1903:"MCMIII",1978:"MCMLXXVIII",2025:"MMXXV"};
+	const romanDates = {1061:"MLXI",1268:"MCCLXVIII",1378:"MCCCLXXVIII",1417:"MCDXVII",1458:"MCDLVIII",1492:"MCDXCII",1559:"MDLIX",1800:"MDCCC",1903:"MCMIII",1978:"MCMLXXVIII",2025:"MMXXV"};
 	for (const [year, roman] of Object.entries(romanDates)) assert(index.includes(`<span class="year">${year}</span><span class="roman">${roman}</span>`), `index: missing Roman date ${roman} for ${year}`);
 	assert(index.includes("The Keys of Heaven"), "index: 1492 still lacks its distinctive title");
 	assert(/class="card beta" href="\.\/constance-1417\.html"[\s\S]*?<span class="status">Beta<\/span>/.test(index), "index: Constance 1417 is not promoted to beta");
 	assert(/aria-labelledby="complete-heading"[\s\S]*?class="card" href="\.\/carafa-winter-1559\.html"[\s\S]*?<span class="status">Complete<\/span>/.test(index), "index: Carafa Winter 1559 is not promoted to complete");
-	for (const [status, expected] of Object.entries({ complete: 2, beta: 2, alpha: 6 })) {
+	for (const [status, expected] of Object.entries({ complete: 2, beta: 2, alpha: 7 })) {
 		const section = index.match(new RegExp(`<section class="status-group" aria-labelledby="${status}-heading">([\\s\\S]*?)<\\/section>`));
 		assert(section, `index: ${status} status section is missing`);
 		const cards = (section[1].match(/<a class="card(?: [^"]*)?"/g) || []).length;
