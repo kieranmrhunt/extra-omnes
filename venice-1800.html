@@ -7,34 +7,38 @@
 <meta name="color-scheme" content="dark">
 <title>Extra Omnes — Venice 1800</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600;6..96,700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-	--void:#0b0f14;
-	--void2:#111821;
-	--surface:#17212c;
-	--surface2:#1d2a36;
-	--raised:#243341;
-	--paper:#efe5cf;
-	--paper-dim:#c9bea5;
-	--paper-faint:#8f8776;
+	--void:#0c1210;
+	--void2:#14201c;
+	--surface:#192822;
+	--surface2:#21332c;
+	--raised:#2b4037;
+	--paper:#f0e6cc;
+	--paper-dim:#cfc2a2;
+	--paper-faint:#918772;
 	--line:rgba(239,229,207,.13);
 	--line2:rgba(239,229,207,.22);
-	--scarlet:#8c1d2b;
-	--scarlet2:#c64c58;
-	--gold:#caa55a;
-	--gold2:#efd08a;
-	--lagoon:#6f9fb3;
-	--green:#6a9b72;
+	--scarlet:#871f2e;
+	--scarlet2:#c34d5b;
+	--gold:#c39a4a;
+	--gold2:#edce82;
+	--lagoon:#6ca6a0;
+	--green:#7ca071;
 	--bad:#c35a4d;
 	--amber:#b07b31;
 	--violet:#6b5a8d;
 	--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
-	--serif:"EB Garamond",Georgia,"Times New Roman",serif;
-	--display:"Fraunces","EB Garamond",Georgia,serif;
+	--serif:"Libre Caslon Text",Georgia,"Times New Roman",serif;
+	--display:"Bodoni Moda","Didot","Times New Roman",serif;
 	--sans:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}
+*{scrollbar-width:thin;scrollbar-color:rgba(195,154,74,.65) rgba(12,18,16,.72)}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-track{background:rgba(12,18,16,.72)}
+*::-webkit-scrollbar-thumb{background:rgba(195,154,74,.58);border:2px solid rgba(12,18,16,.72);border-radius:8px}
 html{background:var(--void);scroll-behavior:smooth}
 body{
 	margin:0;
@@ -44,9 +48,9 @@ body{
 	font-size:16px;
 	line-height:1.5;
 	background:
-		radial-gradient(1200px 620px at 70% -10%,rgba(111,159,179,.18),transparent 60%),
-		radial-gradient(900px 540px at 5% 2%,rgba(202,165,90,.08),transparent 55%),
-		linear-gradient(165deg,var(--void),var(--void2) 58%,#0d1218);
+		repeating-linear-gradient(90deg,rgba(240,230,204,.012) 0 1px,transparent 1px 22px),
+		repeating-linear-gradient(0deg,rgba(240,230,204,.01) 0 1px,transparent 1px 22px),
+		linear-gradient(160deg,var(--void),var(--void2) 58%,#101915);
 	background-attachment:fixed;
 }
 button,input,select{font:inherit}
@@ -98,7 +102,7 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 #screen-select{max-width:1260px;margin:0 auto;padding:0 1rem 4rem}
 .selbar{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:.6rem;position:sticky;top:0;background:linear-gradient(var(--void2),rgba(17,24,33,.88));padding:.82rem 0;z-index:10;backdrop-filter:blur(7px)}
 .grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(264px,1fr));gap:.82rem;padding-bottom:.8rem}
-.ccard{position:relative;background:linear-gradient(165deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:12px;padding:.95rem;cursor:pointer;min-height:186px;transition:border-color .18s ease,box-shadow .18s ease,transform .12s ease}
+.ccard{position:relative;background:linear-gradient(165deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:8px;padding:.95rem;cursor:pointer;min-height:186px;transition:border-color .18s ease,box-shadow .18s ease,transform .12s ease}
 .ccard:hover{transform:translateY(-2px);border-color:rgba(202,165,90,.45);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .ccard.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 30px rgba(140,29,43,.24)}
 .ccard .nm{font-family:var(--display);font-weight:600;font-size:1.12rem;color:#fff;margin:.14rem 0 .1rem;line-height:1.15}
@@ -158,6 +162,11 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 .support-candidate:first-child{border-color:var(--lagoon)}
 .support-candidate b{font-family:var(--serif);font-size:.9rem;color:var(--paper)}
 .support-candidate small{font-family:var(--mono);font-size:.57rem;color:var(--paper-faint);margin-top:.08rem}
+.intelligence-ledger{border-left:3px solid var(--lagoon);background:rgba(108,166,160,.08);padding:.48rem .62rem;margin:0 0 .72rem;font-family:var(--serif);font-size:.88rem;color:var(--paper-dim)}
+.intelligence-ledger b{color:var(--paper);font-family:var(--sans);font-size:.76rem}
+.intel-list{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.3rem}
+.intel-list button{padding:.25rem .4rem;min-height:0;background:rgba(12,18,16,.5);font-family:var(--mono);font-size:.61rem}
+.debt-mark{display:inline-block;border:1px solid rgba(195,154,74,.5);color:var(--gold2);padding:.1rem .35rem;margin:.1rem .15rem .1rem 0;font-family:var(--mono);font-size:.58rem;text-transform:uppercase;letter-spacing:.05em}
 .action-contrast{margin:.55rem 0 -.25rem;font-family:var(--mono);font-size:.67rem;line-height:1.45;color:var(--paper-faint)}
 .action-contrast b{color:var(--gold2);font-weight:500}
 .actions{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.8rem;display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
@@ -215,7 +224,7 @@ button.position-meter:active{transform:none}
 .board-note{font-family:var(--serif);font-size:.92rem;color:var(--paper-dim);line-height:1.35;margin:.35rem 0 .55rem}
 .rollbtn{width:100%;margin-top:.55rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;color:var(--paper-dim)}
 .overlay{position:fixed;inset:0;background:rgba(6,8,11,.82);z-index:90;display:flex;align-items:center;justify-content:center;padding:1rem;backdrop-filter:blur(4px);animation:fade .18s ease}
-.modal{background:linear-gradient(165deg,var(--surface2),var(--surface));border:1px solid rgba(202,165,90,.52);border-radius:14px;width:min(780px,100%);max-height:90vh;overflow:auto;padding:1.3rem;box-shadow:0 30px 90px rgba(0,0,0,.6);animation:rise .22s cubic-bezier(.2,.7,.2,1)}
+.modal{background:linear-gradient(165deg,var(--surface2),var(--surface));border:1px solid rgba(202,165,90,.52);border-radius:8px;width:min(780px,100%);max-height:90vh;overflow:auto;padding:1.3rem;box-shadow:0 30px 90px rgba(0,0,0,.6);animation:rise .22s cubic-bezier(.2,.7,.2,1)}
 .modal.wide{width:min(1040px,100%)}
 .modal h3{font-family:var(--display);font-weight:600;color:var(--gold2);font-size:1.5rem;margin:.1rem 0 .8rem;letter-spacing:-.01em}
 .modal h4{font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;font-size:.7rem;color:var(--gold);margin:1.1rem 0 .4rem}
@@ -227,6 +236,9 @@ button.position-meter:active{transform:none}
 .pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.5rem;max-height:54vh;overflow:auto;padding:.1rem}
 .pickgrid button{min-height:50px;text-align:left;font-family:var(--serif);font-size:1.02rem}
 .pickgrid button small{display:block;font-family:var(--mono);font-size:.68rem;color:var(--paper-dim);margin-top:.15rem}
+.picker-tools{display:grid;grid-template-columns:2fr 1fr;gap:.45rem;margin:.45rem 0 .65rem}
+.pickgrid button.player-choice{border-color:var(--scarlet2);background:rgba(135,31,46,.18)}
+.pickgrid button.met{border-color:rgba(108,166,160,.5)}
 .exact-roll{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:.55rem}
 .exact-roll table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.76rem}
 .exact-roll td,.exact-roll th{border-bottom:1px solid var(--line);padding:.3rem .38rem;text-align:left}
@@ -269,7 +281,7 @@ button.position-meter:active{transform:none}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:1050px){#screen-game{display:flex;flex-direction:column}#screen-game header{order:0}#centercol{order:1}#rightcol{order:2}#leftcol{order:3}.col{border-right:0;border-bottom:1px solid var(--line)}.roster{max-height:380px}.actions{grid-template-columns:1fr 1fr}.selbar{grid-template-columns:1fr 1fr}#log{max-height:36vh}#meters{grid-template-columns:repeat(3,1fr)}#pressureSummary{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}.network-card{margin:0}}
-@media(max-width:580px){.grid-cards{grid-template-columns:1fr}.selbar{grid-template-columns:1fr}.actions{grid-template-columns:1fr 1fr}.actions button.primary{grid-column:1/-1}#screen-game header{display:grid;grid-template-columns:auto 1fr auto auto;padding:.7rem}#screen-game header h1{font-size:1.05rem}#screen-game header .date{grid-column:1/-1;width:100%;text-align:left;margin-left:0}.col{padding:.78rem}#log{max-height:34vh}.phase-label{line-height:1.35}.selection-identity{grid-template-columns:62px minmax(0,1fr)}#meters{grid-template-columns:1fr 1fr}#pressureSummary{grid-template-columns:1fr 1fr}.meter .help,.network-card .dim{display:none}.racerow,.racehead{grid-template-columns:74px 1fr 34px 34px;gap:.32rem}.identity-row{grid-template-columns:58px minmax(0,1fr)}.axis{grid-template-columns:92px 1fr;gap:.3rem}.axis>span:last-child{grid-column:1/-1;text-align:left;padding-left:95px;color:var(--paper-dim)}.support-candidate{flex:1 1 calc(50% - .38rem)}}
+@media(max-width:580px){.grid-cards{grid-template-columns:1fr}.selbar,.picker-tools{grid-template-columns:1fr}.actions{grid-template-columns:1fr 1fr}.actions button.primary{grid-column:1/-1}#screen-game header{display:grid;grid-template-columns:auto 1fr auto auto;padding:.7rem}#screen-game header h1{font-size:1.05rem}#screen-game header .date{grid-column:1/-1;width:100%;text-align:left;margin-left:0}.col{padding:.78rem}#log{max-height:34vh}.phase-label{line-height:1.35}.selection-identity{grid-template-columns:62px minmax(0,1fr)}#meters{grid-template-columns:1fr 1fr}#pressureSummary{grid-template-columns:1fr 1fr}.meter .help,.network-card .dim{display:none}.racerow,.racehead{grid-template-columns:74px 1fr 34px 34px;gap:.32rem}.identity-row{grid-template-columns:58px minmax(0,1fr)}.axis{grid-template-columns:92px 1fr;gap:.3rem}.axis>span:last-child{grid-column:1/-1;text-align:left;padding-left:95px;color:var(--paper-dim)}.support-candidate{flex:1 1 calc(50% - .38rem)}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto}}
 </style>
 <style>
@@ -283,8 +295,8 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <section id="screen-select">
 	<div class="titleblock">
 		<p><a class="backlink" href="index.html">&larr; All conclaves</a></p>
-		<div class="over">VENICE · SAN GIORGIO · MDCCC</div>
-		<h1>EXTRA <em>OMNES</em></h1>
+		<div class="over">EXTRA OMNES · VENICE · MDCCC</div>
+		<h1>THE ISLAND <em>CONCLAVE</em></h1>
 		<div class="sub">The last conclave outside Rome. Pius VI has died a prisoner at Valence; thirty-five cardinals gather under Austrian roofs, with France, Spain and Naples listening for smoke across the lagoon.</div>
 	</div>
 	<div class="selbar">
@@ -318,12 +330,15 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div class="colhead"><span>San Giorgio Maggiore</span><span id="apwrap"></span></div>
 		<div class="phase-label" id="phaseLabel"></div>
 		<div id="supportBrief" class="support-brief"></div>
+		<div id="intelBrief" class="intelligence-ledger hidden"></div>
 		<div id="log"></div>
-		<div class="action-contrast"><b>Network promotion</b> builds immediate support through access and fit. <b>Compromise</b> tests a consensus name and grows stronger with deadlock.</div>
+		<div class="action-contrast"><b>Three hours before scrutiny.</b> Learn a mind, carry a name, spend your office, or keep your hands clean.</div>
 		<div class="actions">
 			<button id="actSound">Soundings</button>
+			<button id="actColloquy">Seek a colloquy<small>One elector · better intelligence or direct pressure</small></button>
 			<button id="actNetwork">Promote through networks<small>Immediate support · depends on access</small></button>
 			<button id="actCompromise">Broker a compromise<small>Consensus · stronger in deadlock</small></button>
+			<button id="actLeverage">Use your office<small id="leverageHint">A personal advantage · once per conclave</small></button>
 			<button id="actHerzan">Treat with Herzan</button>
 			<button id="actConsalvi">Consult Consalvi</button>
 			<button id="actSupplies">Petition the monastery</button>
@@ -353,7 +368,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 	<div class="ach" id="achievements"></div>
 	<div class="endbar"><button id="again" class="primary">Another conclave</button><button id="endRolls">Open sealed scrutiny books</button><button id="exportLog">Export chronicle</button></div>
 	<p style="text-align:center"><a class="backlink" href="index.html">&larr; All conclaves</a></p>
-	<div class="source-note">Historically, Barnaba Chiaramonti was elected Pius VII at Venice on 14 March 1800. This beta models known factions and pressures, but the displayed ballots are generated by the game, not a claim to recover secret scrutinies.</div>
+	<div class="source-note">Historically, Barnaba Chiaramonti was elected Pius VII at Venice on 14 March 1800. This edition models known factions and pressures, but the displayed ballots are generated by the game, not a claim to recover secret scrutinies.</div>
 </section>
 <script>
 "use strict";
@@ -504,8 +519,8 @@ const FORECAST_TEMPERATURE = 1.8;
 const BALLOT_TEMPERATURE = 1.8;
 const CHOICE_POOL = 10;
 const BALLOT_DATES = ["2 December 1799","17 December 1799","28 December 1799","4 January 1800","21 January 1800","15 February 1800","1 March 1800","12 March 1800","14 March 1800","15 March 1800 · alternate continuation","16 March 1800 · alternate continuation"];
-const SAVE_KEY = "extra-omnes-venice-1800-v3";
-const SAVE_SCHEMA = 3;
+const SAVE_KEY = "extra-omnes-venice-1800-v4";
+const SAVE_SCHEMA = 4;
 const PAPAL_NAMES_1800 = ["Pius VII","Leo XII","Clement XV","Gregory XVI","Benedict XV","Innocent XIV","Adrian VII","Urban IX","Nicholas VI"];
 const PAPAL_NAME_FLAVOR_1800 = {
 	"Pius VII":"continuity with Pius VI, the prisoner of Valence: endurance, legitimacy and refusal to concede that revolution has ended the papacy.",
@@ -588,6 +603,10 @@ function log(msg,cls="",stamp=null){
 function modMetric(k,n){S.metrics[k]=clamp((S.metrics[k]||0)+n,0,100)}
 function modSupport(id,n){S.support[id]=clamp((S.support[id]||0)+n,-6,12)}
 function modMomentum(id,n){S.momentum[id]=clamp((S.momentum[id]||0)+n,-6,14)}
+function modRelationship(a,b,n){
+	if(!S.relationships[a]||!Number.isFinite(S.relationships[a][b]))return;
+	S.relationships[a][b]=clamp(S.relationships[a][b]+n,-1.8,2.8);
+}
 function profileScore(voter,candidate){let s=0;for(const k of Object.keys(candidate.profile)){s += (voter.profile[k]||0)*(candidate.profile[k]||0)*.34}return s}
 function profileSimilarity(a,b){
 	const keys=Object.keys(a.profile);
@@ -637,17 +656,24 @@ function portraitMarkup(id,variant=""){
 	return `<span class="portrait-unit ${esc(variant)}"><span class="cardinal-thumb"><a class="portrait-link" href="${esc(portrait.wikipedia)}" target="_blank" rel="noopener" title="Portrait and biography of ${esc(e.name)}"><img src="${esc(portrait.src)}" alt="Portrait of ${esc(e.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="portrait-fallback" style="display:none" aria-hidden="true">${esc(portraitInitials(e))}</span></a></span></span>`;
 }
 function phaseForState(state=S){
-	const ballot=state?state.ballotNo:0;
-	if(ballot<=1)return {id:"opening",label:"Opening majority",text:"Bellisomi has the broadest early coalition, but Vienna is organising a ceiling."};
-	if(ballot<=4)return {id:"blockade",label:"Imperial blockade",text:"Bellisomi and Mattei divide the College while Herzan turns preference into pressure."};
-	if(ballot<=6)return {id:"alternatives",label:"Search for alternatives",text:"Gerdil, Valenti and quieter committee names are tested against both courts."};
-	return {id:"settlement",label:"The late settlement",text:"Factional candidates have shown their limits; compromise and governing capacity now matter most."};
+	if(!state)return {id:"opening",label:"Opening majority",text:"Bellisomi has the broadest early coalition, but Vienna is organising a ceiling."};
+	if(!state.flags.imperialBloc)return {id:"opening",label:"Opening majority",text:"Bellisomi has breadth. Whether that becomes an election or alarms the imperial party now depends on the College."};
+	if(!state.flags.committeeTalk)return {id:"blockade",label:"The two ceilings",text:"Bellisomi and Mattei divide the College; personal undertakings matter more than public arithmetic."};
+	if(!state.flags.consalviPlan)return {id:"alternatives",label:"Names in the margins",text:"The principal candidacies have stalled. Brokers are testing men who did not enter Venice as favourites."};
+	return {id:"settlement",label:"A governable settlement",text:"The question is no longer who began with a party, but who can leave the island owing the fewest courts."};
 }
 function historicalPhaseBias(candidateId,ballotNo=S.ballotNo){
-	if(ballotNo<=1)return candidateId==="bellisomi"?2.6:candidateId==="mattei"?.55:candidateId==="chiaramonti"?-1.35:0;
-	if(ballotNo<=4)return candidateId==="bellisomi"?1.25:candidateId==="mattei"?1.25:candidateId==="chiaramonti"?-.9:["gerdil","valenti"].includes(candidateId)?.3:0;
-	if(ballotNo<=6)return ["gerdil","valenti","calcagnini","honorati","borgia","archetti"].includes(candidateId)?1.25:["bellisomi","mattei"].includes(candidateId)?.25:candidateId==="chiaramonti"?-.3:0;
-	return candidateId==="chiaramonti"?3.15:["bellisomi","mattei"].includes(candidateId)?-1.05:["gerdil","valenti","calcagnini","honorati","borgia","dugnani"].includes(candidateId)?.35:0;
+	const phase=phaseForState();
+	let bias=0;
+	if(phase.id==="opening")bias=candidateId==="bellisomi"?1.8:candidateId==="mattei"?.45:candidateId==="chiaramonti"?-.75:0;
+	else if(phase.id==="blockade"){
+		if(candidateId==="bellisomi"||candidateId==="mattei")bias=.9;
+		else if(["gerdil","valenti"].includes(candidateId))bias=.2;
+	}
+	else if(phase.id==="alternatives")bias=["gerdil","valenti","calcagnini","honorati","borgia","archetti","dugnani"].includes(candidateId)?.85:["bellisomi","mattei"].includes(candidateId)?.15:0;
+	else bias=candidateId==="chiaramonti"?1.45:["bellisomi","mattei"].includes(candidateId)?-.55:hasTag(ID[candidateId],"Compromise")?.45:0;
+	if(ballotNo>=9&&hasTag(ID[candidateId],"Compromise"))bias+=.25;
+	return bias;
 }
 function playerNetworks(state=S){
 	const player=ID[state.playerId];
@@ -685,6 +711,107 @@ function resolveNetworkAction(state,network,candidateId){
 	state.networkActions.push(result);
 	return result;
 }
+function privateIntention(electorId,state=S){
+	const elector=ID[electorId];
+	if(!state||!elector||!hasArrived(electorId))return null;
+	const choices=candidateLikelihoods(elector,true).slice(0,3);
+	const lead=choices[0],second=choices[1];
+	const gap=(lead?.probability||0)-(second?.probability||0);
+	return {
+		electorId,
+		preferredId:lead.candidate.id,
+		alternateId:second?.candidate.id||null,
+		confidence:gap>.16?"firm":gap>.07?"leaning":"unsettled",
+		ballot:state.ballotNo+1
+	};
+}
+function resolveColloquy(state,electorId,mode,candidateId=null){
+	if(state!==S)throw new Error("Colloquies must resolve against the active conclave");
+	if(!ID[electorId]||electorId===state.playerId||!hasArrived(electorId))throw new Error("Invalid colloquy partner");
+	if(!["sound","press","promise"].includes(mode))throw new Error("Invalid colloquy purpose");
+	if(mode!=="sound"&&!ID[candidateId])throw new Error("Invalid colloquy candidate");
+	const elector=ID[electorId],player=ID[state.playerId];
+	const intention=privateIntention(electorId,state);
+	const relation=state.relationships[player.id][elector.id];
+	const sequence=state.colloquies.length;
+	let result={electorId,mode,candidateId,ballot:state.ballotNo+1,success:true,roll:null,chance:null,intention};
+	if(mode==="sound"){
+		state.intel[electorId]={...intention,heardAt:state.ballotNo};
+		modRelationship(player.id,elector.id,.08);
+		modMetric("trust",1);
+		modMetric("exposure",1);
+	}else{
+		const preference=candidateLikelihoods(elector,true).find(choice=>choice.candidate.id===candidateId);
+		const candidateFit=preference?.probability||.015;
+		const promiseBoost=mode==="promise"?.24:0;
+		const chance=clamp(.2+candidateFit*1.65+(relation+.2)*.1+(state.metrics.stature-40)/300+(state.metrics.trust-45)/420-state.metrics.exposure/520+promiseBoost,.08,.9);
+		const roll=unitFrom(`${state.seed}|colloquy|${state.ballotNo}|${electorId}|${candidateId}|${mode}|${sequence}`);
+		const success=roll<chance;
+		result={...result,success,roll,chance};
+		if(success){
+			modRelationship(electorId,candidateId,mode==="promise"?.95:.58);
+			modRelationship(player.id,electorId,.18);
+			modSupport(candidateId,mode==="promise"?.75:.42);
+			modMetric("trust",mode==="promise"?1:2);
+		}else{
+			modRelationship(player.id,electorId,mode==="promise"?-.22:-.1);
+			modMetric("trust",-1);
+		}
+		modMetric("exposure",mode==="promise"?7:3);
+		if(mode==="promise"){
+			modMetric("secrecy",-5);
+			state.obligations.push({toId:electorId,candidateId,madeAt:state.ballotNo,status:"open"});
+		}
+	}
+	state.colloquies.push(result);
+	return result;
+}
+function leverageFor(e=ID[S?.playerId]){
+	if(!e)return null;
+	if(e.id==="albani")return {kind:"dean",label:"Claim the dean's floor",small:"Defend the College's liberty in exile"};
+	if(e.id==="herzan")return {kind:"imperial",label:"Open Vienna's instructions",small:"Interpret the imperial mandate yourself"};
+	if(e.id==="braschi")return {kind:"camerlengo",label:"Use the Camerlengo's purse",small:"Turn administration into gratitude"};
+	if(hasTag(e,"Monastic"))return {kind:"monastic",label:"Set the monastic table",small:"Break a factional fast without speeches"};
+	if(hasTag(e,"Crown")||hasTag(e,"Bourbon")||hasTag(e,"French"))return {kind:"court",label:"Send a ciphered dispatch",small:"Make one outside court less dangerous"};
+	if(hasTag(e,"Broker")||hasTag(e,"Diplomat"))return {kind:"broker",label:"Draft a formula of honour",small:"Give a third name language both parties can use"};
+	if(hasTag(e,"Curia")||hasTag(e,"Roman"))return {kind:"curia",label:"Open the curial memoranda",small:"Know which refusals are real"};
+	if(hasTag(e,"Pastor")||hasTag(e,"Accommodation"))return {kind:"pastoral",label:"Speak for the dioceses",small:"Put lived government before court theory"};
+	return {kind:"restoration",label:"Bind the restoration bench",small:"Turn shared alarm into a disciplined cause"};
+}
+function resolveLeverage(state,choice="default",candidateId=null){
+	if(state!==S||state.leverageUsed)throw new Error("Personal leverage is unavailable");
+	const leverage=leverageFor(ID[state.playerId]);
+	if(!leverage)throw new Error("No personal leverage");
+	if(candidateId!==null&&!ID[candidateId])throw new Error("Invalid leverage candidate");
+	state.leverageUsed=true;
+	const beneficiary=candidateId||state.player.endorsedId||state.playerId;
+	if(leverage.kind==="dean"){
+		modMetric("austrianGrip",-14);modMetric("stature",8);modMetric("trust",5);modMetric("secrecy",3);
+		state.flags.herzanForbearance=true;
+	}else if(leverage.kind==="imperial"){
+		if(choice==="forbearance"){modMetric("austrianGrip",-16);modMetric("trust",7);modMetric("secrecy",5);state.flags.herzanForbearance=true}
+		else{modMetric("austrianGrip",13);modMetric("temporal",8);modSupport("mattei",1.4);modMetric("exposure",5)}
+	}else if(leverage.kind==="camerlengo"){
+		modMetric("fatigue",-16);modMetric("trust",8);modMetric("stature",4);modSupport(beneficiary,.45);
+	}else if(leverage.kind==="monastic"){
+		modMetric("fatigue",-12);modMetric("compromise",10);modMetric("trust",6);modSupport(beneficiary,.65);
+	}else if(leverage.kind==="court"){
+		if(choice==="vienna"){modMetric("austrianGrip",-10);modMetric("frenchAlarm",4)}
+		else{modMetric("frenchAlarm",-12);modMetric("austrianGrip",3)}
+		modMetric("secrecy",-3);modMetric("stature",4);
+	}else if(leverage.kind==="broker"){
+		modMetric("compromise",12);modMetric("deadlock",-5);modMetric("trust",5);modSupport(beneficiary,1.05);
+	}else if(leverage.kind==="curia"){
+		const targets=activeElectors().filter(e=>e.id!==state.playerId).sort((a,b)=>candidateLikelihoods(a,true)[0].probability-candidateLikelihoods(b,true)[0].probability).slice(0,3);
+		targets.forEach(e=>state.intel[e.id]={...privateIntention(e.id,state),heardAt:state.ballotNo});
+		modMetric("trust",4);modMetric("stature",4);modMetric("exposure",2);
+	}else if(leverage.kind==="pastoral"){
+		modMetric("adaptation",11);modMetric("trust",6);modSupport(beneficiary,.8);
+	}else{
+		modMetric("temporal",10);modMetric("trust",4);modSupport(beneficiary,.85);
+	}
+	return {kind:leverage.kind,choice,beneficiary};
+}
 function objectiveFor(e){
 	if(e.id==="chiaramonti")return {title:"A monk without a faction",text:"Become the compromise only after Bellisomi and Mattei have spent themselves.",kind:"win_late"};
 	if(e.id==="bellisomi")return {title:"Break the virtual veto",text:"Win before Vienna can freeze your ceiling, or hand the settlement to a humane compromise.",kind:"bellisomi"};
@@ -700,7 +827,8 @@ function initState(playerId,seed,opts={}){
 	const rng = mulberry32(hashSeed(seed));
 	const destiny = {};
 	ELECTORS.forEach(a=>{destiny[a.id]={};ELECTORS.forEach(b=>{destiny[a.id][b.id]=rng()-.5})});
-	S = {schemaVersion:SAVE_SCHEMA,version:"venice-1800-v3",seed:String(seed),rng,rngState:rng.state,playerId,headless:!!opts.headless,ballotNo:0,ap:3,over:false,electedId:null,papalName:null,log:[],history:[],lastCounts:{},lastRoll:null,lastSounding:null,soundingStale:false,networkActions:[],support:{},momentum:{},flags:{herzanArrived:false},destiny,relationships:{},
+	const contingencies=Object.fromEntries(ELECTORS.map(e=>[e.id,(unitFrom(`${seed}|venice-temper|${e.id}`)-.5)*2.4]));
+	S = {schemaVersion:SAVE_SCHEMA,version:"venice-1800-v4",seed:String(seed),rng,rngState:rng.state,playerId,headless:!!opts.headless,ballotNo:0,ap:3,over:false,electedId:null,papalName:null,log:[],history:[],lastCounts:{},lastRoll:null,lastSounding:null,soundingStale:false,networkActions:[],colloquies:[],intel:{},obligations:[],leverageUsed:false,pendingApproach:null,approachSeen:[],support:{},momentum:{},flags:{herzanArrived:false,imperialBloc:false,committeeTalk:false,spanishWarning:false,consalviPlan:false},destiny,contingencies,relationships:{},
 		metrics:{stature:42,trust:52,secrecy:68,exposure:8,fatigue:16,austrianGrip:62,frenchAlarm:34,temporal:58,adaptation:42,compromise:18,deadlock:10},
 		player:{objective:objectiveFor(ID[playerId]),endorsedId:null}
 	};
@@ -718,14 +846,15 @@ function scoreCandidate(voter,candidate,forecast=false){
 	if(voter.id===candidate.id)return -1e9;
 	let score = candidate.papabile*.72 + (S.support[candidate.id]||0) + (S.momentum[candidate.id]||0)*.55 + S.relationships[voter.id][candidate.id] + profileScore(voter,candidate);
 	score += historicalPhaseBias(candidate.id);
+	score += S.contingencies?.[candidate.id]||0;
 	score += (S.destiny[voter.id]?.[candidate.id]||0)*.72;
 	if(candidate.id===S.playerId)score += (S.metrics.stature-42)/12 + (S.metrics.trust-52)/18 - Math.max(0,S.metrics.exposure-45)/28;
 	if(candidate.id==="bellisomi")score += 1.9 + S.metrics.adaptation/28 - S.metrics.austrianGrip/36 - Math.max(0,S.metrics.deadlock-45)/28;
 	if(candidate.id==="mattei")score += .75 + S.metrics.austrianGrip/38 + S.metrics.temporal/46 - S.metrics.frenchAlarm/34 - S.metrics.adaptation/54;
-	if(candidate.id==="chiaramonti")score += -.4 + S.metrics.compromise/14 + Math.max(0,S.metrics.deadlock-28)/10 + S.metrics.adaptation/45 + (S.ballotNo>=5?1.45:0) + (S.flags.consalviPlan?1.35:0);
+	if(candidate.id==="chiaramonti")score += -.4 + S.metrics.compromise/14 + Math.max(0,S.metrics.deadlock-28)/10 + S.metrics.adaptation/45 + (S.flags.consalviPlan?2.35:0);
 	if(candidate.id==="gerdil")score += S.metrics.temporal/34 - S.metrics.fatigue/24 - (S.metrics.austrianGrip>64?1.0:0);
-	if(candidate.id==="valenti")score += S.metrics.austrianGrip/34 + (S.ballotNo>=4?.55:0) - S.metrics.fatigue/30;
-	if(candidate.id==="calcagnini"||candidate.id==="honorati"||candidate.id==="borgia"||candidate.id==="dugnani")score += S.metrics.compromise/26 + (S.ballotNo>=5?.55:0);
+	if(candidate.id==="valenti")score += S.metrics.austrianGrip/34 + (S.flags.committeeTalk?.55:0) - S.metrics.fatigue/30;
+	if(candidate.id==="calcagnini"||candidate.id==="honorati"||candidate.id==="borgia"||candidate.id==="dugnani")score += S.metrics.compromise/26 + (S.flags.committeeTalk?.55:0);
 	if(candidate.id==="caprara"&&S.metrics.austrianGrip>52)score -= 1.15;
 	if(candidate.id==="maury"&&S.metrics.frenchAlarm>42)score -= 1.3;
 	if(hasTag(candidate,"Infirm"))score -= Math.max(0,S.metrics.fatigue-30)/26;
@@ -742,7 +871,8 @@ function candidateLikelihoods(voter,forecast=false){
 		.sort((a,b)=>b.score-a.score)
 		.slice(0,CHOICE_POOL);
 	const best = scored[0].score;
-	const temperature = forecast ? FORECAST_TEMPERATURE : BALLOT_TEMPERATURE;
+	const lateConvergence=clamp(Math.max(0,S.metrics.deadlock-45)/150+Math.max(0,S.ballotNo-8)*.055,0,.85);
+	const temperature = forecast ? FORECAST_TEMPERATURE : Math.max(.72,BALLOT_TEMPERATURE-lateConvergence);
 	const weighted = scored.map(x=>({candidate:x.candidate,weight:Math.exp((x.score-best)/temperature)}));
 	const total = weighted.reduce((sum,x)=>sum+x.weight,0);
 	return weighted.map(x=>({candidate:x.candidate,probability:x.weight/total}));
@@ -906,7 +1036,7 @@ function conductBallot(playerVote){
 	S.ap=3;
 	updateAfterFailedBallot(leader,second);
 	if(S.headless)return hist;
-	showVeniceScrutiny(hist,render);
+	showVeniceScrutiny(hist,afterScrutinyUI);
 	return hist;
 }
 function veniceScrutinyRows(record,counts,showDelta){
@@ -951,13 +1081,11 @@ function openPlayerBallot(){
 		return;
 	}
 	const candidates=ELECTORS.filter(c=>legalCandidateFor(S.playerId,c.id)).sort((a,b)=>b.papabile-a.papabile||a.rank-b.rank);
-	showModal("Choose your scrutiny ballot",`<p>Choose one legally eligible candidate. Your own name is excluded. You will review the choice before the scrutiny is resolved.</p><div class="pickgrid" id="ballotPickGrid"></div>`,[],"wide");
-	const grid=document.querySelector("#ballotPickGrid");
-	candidates.forEach(c=>{
+	openFilteredCardinalPicker("Choose your scrutiny ballot","Choose one legally eligible candidate. Your own name is excluded. You will review the choice before the scrutiny is resolved.",candidates,c=>reviewPlayerBallot(c.id),c=>{
 		const alignment=alignmentWithPlayer(c.id);
 		const shared=alignment.sharedTags.length?alignment.sharedTags.map(displayLabel).join(" · "):"no principal network shared";
-		grid.appendChild(el("button",{onclick:()=>reviewPlayerBallot(c.id)},c.name,el("small",null,`${alignment.score}% ${alignment.label} · ${shared}`)));
-	});
+		return `${alignment.score}% ${alignment.label} · ${shared}`;
+	},{focusSearch:true});
 }
 function reviewPlayerBallot(candidateId){
 	if(!S||S.over||!legalCandidateFor(S.playerId,candidateId))return;
@@ -973,6 +1101,142 @@ function reviewPlayerBallot(candidateId){
 			{label:"Choose another cardinal",small:"Return to the candidate list without recording a vote.",fn:openPlayerBallot}
 		]);
 }
+function applyPoliticalTriggers(leader,second){
+	const counts=S.lastCounts;
+	if(!S.flags.bellisomiAlarm&&(leader.id==="bellisomi"||(counts.bellisomi||0)>=12)){
+		S.flags.bellisomiAlarm=true;
+		modMetric("deadlock",4);
+		log(`Bellisomi's breadth is no longer a rumour. His friends count a path to election; his opponents begin counting exactly where to close it.`,"event");
+	}
+	if(!S.flags.imperialBloc&&S.flags.herzanArrived&&(S.flags.bellisomiAlarm||S.metrics.austrianGrip>=68||S.ballotNo>=3)){
+		S.flags.imperialBloc=true;
+		modSupport("mattei",.75);
+		modMetric("austrianGrip",5);
+		log(`Herzan's rooms become the centre of a disciplined imperial resistance. Mattei is no longer merely Vienna's preference; he is the instrument by which Bellisomi can be stopped.`,"event");
+	}
+	if(!S.flags.committeeTalk&&(S.metrics.deadlock>=38||(S.flags.imperialBloc&&S.ballotNo>=4))){
+		S.flags.committeeTalk=true;
+		modMetric("compromise",9);
+		["gerdil","valenti","calcagnini","honorati","borgia","archetti"].forEach(id=>modSupport(id,.3));
+		log(`A paper without signatures begins circulating: Gerdil, Valenti, Calcagnini, Honorati, Borgia, Archetti. The list is not a coalition. It is an admission that the two great causes may both have failed.`,"event");
+	}
+	if(!S.flags.spanishWarning&&((counts.mattei||0)>=17||(S.flags.committeeTalk&&S.metrics.frenchAlarm>=42)||S.ballotNo>=6)){
+		S.flags.spanishWarning=true;
+		modMetric("frenchAlarm",8);
+		modSupport("gerdil",.45);
+		modSupport("valenti",.45);
+		log(`Lorenzana receives a sharper Spanish instruction. A Mattei election now carries the risk of a Bourbon answer to Vienna's pressure, and even his friends begin testing alternatives.`,"event");
+	}
+	if(!S.flags.consalviPlan&&S.flags.committeeTalk&&(S.metrics.compromise>=57||S.metrics.deadlock>=60||S.ballotNo>=7)){
+		S.flags.consalviPlan=true;
+		modSupport("chiaramonti",1.25);
+		modMetric("compromise",9);
+		log(`Consalvi and Dugnani stop asking which faction deserves victory. They ask which bishop could govern after both factions have been disappointed. The answer from Imola is spoken softly: <b>Chiaramonti</b>.`,"deal");
+	}
+	if(S.ballotNo>=9){
+		modMetric("compromise",3);
+		if(!S.flags.settlementCandidateId){
+			const forecast=forecastCounts();
+			const settlement=sortedCounts(forecast).find(row=>hasTag(row.e,"Compromise")||hasTag(row.e,"Monastic")||hasTag(row.e,"Broker"));
+			S.flags.settlementCandidateId=settlement?.id||"chiaramonti";
+		}
+		const settlementId=S.flags.settlementCandidateId;
+		modSupport(settlementId,.75+Math.max(0,S.ballotNo-11)*.18);
+		modMomentum(settlementId,.5);
+		if(!S.flags.alternateVenice){
+			S.flags.alternateVenice=true;
+			log(`The documented date of settlement has passed. From here the lagoon reflects an alternate Venice. Quiet adhesions begin gathering around <b>${esc(ID[settlementId].short)}</b>, the surviving name with the broadest path to government.`,"event");
+		}
+	}
+}
+function queueIncomingApproach(){
+	if(S.pendingApproach||S.over)return null;
+	const seen=new Set(S.approachSeen);
+	let approach=null;
+	if(S.flags.imperialBloc&&!seen.has("bellisomi")){
+		approach={type:"bellisomi",visitorId:"caprara"};
+	}else if(S.flags.spanishWarning&&!seen.has("mattei")){
+		approach={type:"mattei",visitorId:"antonelli"};
+	}else if(S.flags.committeeTalk&&!seen.has("third-name")){
+		approach={type:"third-name",visitorId:"dugnani"};
+	}else if(unitFrom(`${S.seed}|incoming|${S.ballotNo}`)<.7){
+		const candidates=activeElectors().filter(e=>e.id!==S.playerId).sort((a,b)=>{
+			const ar=S.relationships[S.playerId][a.id]+profileSimilarity(ID[S.playerId],a);
+			const br=S.relationships[S.playerId][b.id]+profileSimilarity(ID[S.playerId],b);
+			return br-ar||a.rank-b.rank;
+		});
+		const visitor=candidates[Math.floor(unitFrom(`${S.seed}|visitor|${S.ballotNo}`)*Math.min(6,candidates.length))];
+		if(visitor&&!seen.has(`personal:${visitor.id}`))approach={type:"personal",visitorId:visitor.id};
+	}
+	if(approach){
+		const key=approach.type==="personal"?`personal:${approach.visitorId}`:approach.type;
+		S.approachSeen.push(key);
+		S.pendingApproach=approach;
+	}
+	return approach;
+}
+function resolveIncomingApproach(choice,candidateId=null){
+	const approach=S.pendingApproach;
+	if(!approach)return null;
+	const visitor=ID[approach.visitorId];
+	let result={...approach,choice,candidateId};
+	if(approach.type==="bellisomi"){
+		if(choice==="commit"){modSupport("bellisomi",.9);modMetric("adaptation",5);modRelationship(S.playerId,"caprara",.25);S.player.endorsedId="bellisomi"}
+		else if(choice==="succession"){S.flags.bellisomiSuccession=true;modSupport("chiaramonti",.55);modMetric("compromise",7);modRelationship(S.playerId,"caprara",.12)}
+		else{modMetric("secrecy",2);modRelationship(S.playerId,"caprara",-.08)}
+	}else if(approach.type==="mattei"){
+		if(choice==="commit"){modSupport("mattei",.9);modMetric("temporal",6);modRelationship(S.playerId,"antonelli",.22);S.player.endorsedId="mattei"}
+		else if(choice==="independence"){modMetric("austrianGrip",-7);modMetric("stature",4);modRelationship(S.playerId,"antonelli",-.12)}
+		else{modMetric("secrecy",2)}
+	}else if(approach.type==="third-name"){
+		if(candidateId&&ID[candidateId]){modSupport(candidateId,.8);modMetric("compromise",7);modRelationship(S.playerId,"dugnani",.2);S.player.endorsedId=candidateId}
+		else{modMetric("secrecy",3);modMetric("trust",2)}
+	}else if(approach.type==="personal"){
+		if(choice==="sound")result.colloquy=resolveColloquy(S,visitor.id,"sound");
+		else if(choice==="press"){
+			const beneficiary=candidateId||S.player.endorsedId||S.playerId;
+			result.colloquy=resolveColloquy(S,visitor.id,"press",beneficiary);
+		}else{modMetric("trust",3);modMetric("secrecy",2);modRelationship(S.playerId,visitor.id,.15)}
+	}
+	S.pendingApproach=null;
+	return result;
+}
+function presentIncomingApproach(){
+	const approach=S.pendingApproach;
+	if(!approach){render();return}
+	const visitor=ID[approach.visitorId];
+	if(approach.type==="bellisomi"){
+		showModal(`${visitor.short} asks for an answer`,`<p>Caprara comes after compline without Bellisomi. The arithmetic is plain: Vienna is building a ceiling, and silence will soon count as a choice.</p>`,[
+			{label:"Stand by Bellisomi",small:"Carry his name and strengthen the accommodation cause.",fn:()=>{resolveIncomingApproach("commit");log(`You tell Caprara that Bellisomi may count on your name. The promise travels before breakfast.`,"deal");render()}},
+			{label:"Prepare an honourable succession",small:"If Bellisomi is blocked, turn his cause toward Chiaramonti.",fn:()=>{resolveIncomingApproach("succession");log(`You ask Caprara to think beyond Bellisomi without betraying him. Chiaramonti becomes a possible heir to the cause.`,"deal");render()}},
+			{label:"Give no undertaking",small:"Preserve freedom and secrecy; disappoint Bellisomi's room.",fn:()=>{resolveIncomingApproach("decline");log(`You give Caprara courtesy and no name. He leaves knowing exactly what that omission means.`,"event");render()}}
+		],"",{mandatory:true});
+	}else if(approach.type==="mattei"){
+		showModal(`${visitor.short} brings the restoration case`,`<p>Antonelli does not mention a veto. He speaks of Rome, the humiliation of Valence, and the danger of electing a pope who has already learned to live with revolution.</p>`,[
+			{label:"Commit to Mattei",small:"Strengthen restoration and accept some imperial dependence.",fn:()=>{resolveIncomingApproach("commit");log(`You give Antonelli a private undertaking for Mattei. The restoration bench closes ranks.`,"deal");render()}},
+			{label:"Defend the College's liberty",small:"Resist the idea that Austrian hospitality purchases obedience.",fn:()=>{resolveIncomingApproach("independence");log(`You tell Antonelli that exile has not made the Sacred College an Austrian congregation. The rebuke is repeated.`,"event");render()}},
+			{label:"Hear him without answer",small:"Keep the conversation sealed and incur no commitment.",fn:()=>{resolveIncomingApproach("decline");log(`Antonelli leaves with neither a promise nor a public quarrel.`,"event");render()}}
+		],"",{mandatory:true});
+	}else if(approach.type==="third-name"){
+		showModal("Dugnani unfolds a small paper",`<p>It carries two names and no signatures. Dugnani asks which one could be offered as a settlement without looking like another factional manoeuvre.</p>`,[
+			{label:"Test Chiaramonti",small:"A monastic bishop formed by revolutionary Italy.",fn:()=>{resolveIncomingApproach("name","chiaramonti");log(`You circle <b>Chiaramonti</b>. Dugnani folds the paper smaller and takes it to Consalvi.`,"deal");render()}},
+			{label:"Test Borgia",small:"A curial scholar with administrative breadth.",fn:()=>{resolveIncomingApproach("name","borgia");log(`You circle <b>Borgia</b>. The third-name committee gains a serious curial option.`,"deal");render()}},
+			{label:"Keep both names under cloth",small:"Gain trust and avoid creating another premature candidacy.",fn:()=>{resolveIncomingApproach("wait");log(`You return the paper unmarked. Dugnani seems almost pleased by the discipline.`,"holy");render()}}
+		],"",{mandatory:true});
+	}else{
+		const intention=privateIntention(visitor.id);
+		const beneficiary=S.player.endorsedId||S.playerId;
+		showModal(`${visitor.short} comes to your cell`,`<p>${esc(visitor.role)} Tonight he has come without a secretary and waits to see whether you will ask a question, make a request, or simply keep confidence.</p>`,[
+			{label:"Ask where his vote is moving",small:"Gain a fresh private reading without spending an action.",fn:()=>{resolveIncomingApproach("sound");log(`<b>${esc(visitor.short)}</b> speaks more plainly than he would in a general sounding: his present inclination is toward <b>${esc(ID[intention.preferredId].short)}</b>.`,"deal");render()}},
+			{label:`Ask him to carry ${ID[beneficiary].short}`,small:"A direct request; success depends on fit, trust and your relationship.",fn:()=>{const result=resolveIncomingApproach("press",beneficiary);log(result.colloquy.success?`<b>${esc(visitor.short)}</b> agrees to carry <b>${esc(ID[beneficiary].short)}</b> into one more conversation.`:`<b>${esc(visitor.short)}</b> will not carry <b>${esc(ID[beneficiary].short)}</b>; the request was too far from his present course.`,"deal");render()}},
+			{label:"Receive him without a bargain",small:"Build trust and keep the visit entirely private.",fn:()=>{resolveIncomingApproach("confidence");log(`You exchange no promises with <b>${esc(visitor.short)}</b>. The restraint itself becomes a small bond.`,"holy");render()}}
+		],"",{mandatory:true});
+	}
+}
+function afterScrutinyUI(){
+	if(S.pendingApproach)presentIncomingApproach();
+	else render();
+}
 function updateAfterFailedBallot(leader,second){
 	const gap=leader.n-second.n;
 	modMetric("fatigue",4+Math.max(0,S.ballotNo-3));
@@ -981,13 +1245,14 @@ function updateAfterFailedBallot(leader,second){
 	modMetric("exposure",-3);
 	Object.keys(S.momentum).forEach(k=>S.momentum[k]*=.82);
 	modMomentum(leader.id,1.0);
-	if(S.ballotNo===1){modSupport("bellisomi",.7);log(`Bellisomi's opening breadth is now undeniable. It is close enough to alarm Vienna and not close enough to end the matter.`,"event")}
-	if(S.ballotNo===2){modSupport("mattei",.8);modMetric("austrianGrip",5);log(`Bellisomi reaches his documented high-water mark in the historical struggle, but the missing votes do not move. The imperial party organises around Mattei.`,"event")}
-	if(S.ballotNo===3){modMetric("austrianGrip",4);log(`Herzan waits on clearer instructions from Vienna. Silence itself becomes pressure: no elector knows which accommodation the host will tolerate.`,"event")}
-	if(S.ballotNo===5){S.flags.commissionTalk=true;modMetric("compromise",10);log(`A committee begins testing names beyond the two principal blocs: Gerdil, Valenti, Calcagnini, Honorati and Borgia. No list yet commands a majority.`,"event")}
-	if(S.ballotNo===6){S.flags.spanishWarning=true;modMetric("frenchAlarm",9);modSupport("gerdil",.55);modSupport("valenti",.55);log(`Gerdil and Valenti are sounded as alternatives while Lorenzana receives sharper Spanish instructions. Mattei now carries both Vienna and the risk of a counter-veto.`,"event")}
-	if(S.ballotNo===7 && !S.flags.consalviPlan){S.flags.consalviPlan=true;modSupport("chiaramonti",1.8);modMetric("compromise",12);log(`Dugnani and Consalvi bring Chiaramonti of Imola into serious calculation: a bishop who can resist revolution without pretending it never happened.`,"deal")}
-	if(S.ballotNo>=9){modMetric("compromise",5);modSupport("chiaramonti",.5);log(`The historical settlement has slipped past its date. Every further represented round belongs to an alternate Venice, under mounting pressure to accept a governable compromise.`,"event")}
+	applyPoliticalTriggers(leader,second);
+	queueIncomingApproach();
+	if(S.headless&&S.pendingApproach){
+		const approach=S.pendingApproach;
+		if(approach.type==="third-name")resolveIncomingApproach("name",S.playerId==="chiaramonti"?"chiaramonti":"borgia");
+		else if(approach.type==="personal")resolveIncomingApproach("confidence");
+		else resolveIncomingApproach("decline");
+	}
 }
 function markSoundingStale(){if(S&&S.lastSounding)S.soundingStale=true}
 function spendAP(){
@@ -997,6 +1262,120 @@ function spendAP(){
 	markSoundingStale();
 	S.ap--;
 	return true;
+}
+function openFilteredCardinalPicker(title,intro,candidates,onPick,smallText,options={}){
+	const unique=[...new Map(candidates.map(candidate=>[candidate.id,candidate])).values()];
+	const factionOptions=FACTIONS.filter(f=>f!=="All"&&unique.some(e=>e.tags.includes(f)));
+	const overlay=showModal(title,`<p>${intro}</p><div class="picker-tools"><label><span class="sr-only">Search this list</span><input class="picker-search" aria-label="Search this list" placeholder="Search names, offices, factions"></label><label><span class="sr-only">Filter this list by faction</span><select class="picker-faction" aria-label="Filter this list by faction"><option value="">All circles</option>${factionOptions.map(f=>`<option value="${esc(f)}">${esc(displayLabel(f))}</option>`).join("")}</select></label></div><div class="pickgrid"></div>`,[],"wide");
+	const grid=overlay.querySelector(".pickgrid"),search=overlay.querySelector(".picker-search"),filter=overlay.querySelector(".picker-faction");
+	function paint(){
+		const q=search.value.trim().toLowerCase(),f=filter.value;
+		const visible=unique.filter(e=>(!f||e.tags.includes(f))&&(!q||[e.name,e.short,e.office,e.country,e.tags.map(displayLabel).join(" ")].join(" ").toLowerCase().includes(q)));
+		grid.innerHTML="";
+		visible.sort((a,b)=>(a.id===S.playerId?-1:b.id===S.playerId?1:0)||a.rank-b.rank).forEach(candidate=>{
+			const classes=[candidate.id===S.playerId?"player-choice":"",S.intel[candidate.id]?"met":""].filter(Boolean).join(" ");
+			grid.appendChild(el("button",{type:"button",class:classes,onclick:()=>{closeModal();onPick(candidate)}},
+				candidate.name,
+				el("small",null,smallText(candidate))
+			));
+		});
+		if(!visible.length)grid.appendChild(el("p",{class:"dim"},"No cardinal matches this filter."));
+	}
+	search.addEventListener("input",paint);filter.addEventListener("change",paint);paint();
+	if(options.focusSearch)requestAnimationFrame(()=>search.focus());
+	return overlay;
+}
+function appealFitLabel(electorId,candidateId){
+	const choices=candidateLikelihoods(ID[electorId],true);
+	const rank=choices.findIndex(choice=>choice.candidate.id===candidateId);
+	if(rank===0)return "his present first course";
+	if(rank<3&&rank>=0)return "a natural alternative";
+	if(rank<7&&rank>=0)return "arguable";
+	return "a difficult request";
+}
+function actionColloquy(){
+	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
+	const candidates=activeElectors().filter(e=>e.id!==S.playerId);
+	openFilteredCardinalPicker("Seek a private colloquy","Choose one elector. A private meeting can sharpen intelligence, press a named cause, or purchase stronger help at the cost of a future obligation.",candidates,openColloquyWith,candidate=>{
+		const alignment=alignmentWithPlayer(candidate.id);
+		return `${alignment.score}% aligned with you · ${displayLabel(candidate.tags[0])}${S.intel[candidate.id]?" · already met":""}`;
+	},{focusSearch:true});
+}
+function openColloquyWith(elector){
+	const alignment=alignmentWithPlayer(elector.id);
+	const shared=alignment.sharedTags.length?alignment.sharedTags.map(displayLabel).join(" · "):"no principal circle shared";
+	const reading=S.intel[elector.id];
+	const readingText=reading?`Your last private reading put him with <b>${esc(ID[reading.preferredId].short)}</b> for scrutiny ${toRoman(reading.ballot)}.`:"You have no private reading of his present vote.";
+	showModal(`A cell-door conversation with ${elector.short}`,`<div class="manual"><div class="identity-row">${portraitMarkup(elector.id,"dossier-portrait")}<div><p><b>${esc(elector.name)}</b><br>${esc(elector.office)}</p><p class="dim">${alignment.score}% ${esc(alignment.label)} · ${esc(shared)}</p></div></div><p>${esc(elector.role)}</p><div class="callout">${readingText}</div></div>`,[
+		{label:"Ask where his vote is moving",small:"The clearest intelligence on one elector; no demand is made.",fn:()=>conductPrivateSounding(elector.id)},
+		{label:"Press a named cause",small:"Ask him to carry or support one candidate. Fit and trust decide the answer.",fn:()=>openPrivateAppealTargets(elector.id,"press")},
+		{label:"Promise him a voice in the settlement",small:"A stronger request that leaves a recorded debt and costs secrecy.",fn:()=>openPrivateAppealTargets(elector.id,"promise")}
+	]);
+}
+function conductPrivateSounding(electorId){
+	if(!spendAP())return;
+	const result=resolveColloquy(S,electorId,"sound"),elector=ID[electorId];
+	log(`<b>${esc(elector.short)}</b> speaks more plainly in his cell than on the benches. For now he inclines toward <b>${esc(ID[result.intention.preferredId].short)}</b>${result.intention.alternateId?`, with <b>${esc(ID[result.intention.alternateId].short)}</b> still in reserve`:""}.`,"deal");
+	render();
+	showModal(`${elector.short}'s present intention`,`<p>This is a private political reading, not access to his sealed paper.</p><div class="callout"><b>${esc(ID[result.intention.preferredId].name)}</b><br><span class="dim">${esc(displayLabel(result.intention.confidence))} · fresh for represented scrutiny ${toRoman(result.intention.ballot)}</span></div>${result.intention.alternateId?`<p>Alternative course: <b>${esc(ID[result.intention.alternateId].name)}</b>.</p>`:""}`,[]);
+}
+function openPrivateAppealTargets(electorId,mode){
+	const elector=ID[electorId],candidates=ELECTORS.filter(c=>c.id!==electorId);
+	openFilteredCardinalPicker(mode==="promise"?`What will you ask of ${elector.short}?`:`Whose cause will you press with ${elector.short}?`,
+		mode==="promise"?"The promise is deliberately broad: influence in the first government of the new pontificate. It may win help, but the debt will survive the scrutiny.":"Choose the name you want him to carry. You may press your own candidacy or another cardinal's.",
+		candidates,candidate=>{
+			if(!spendAP())return;
+			const result=resolveColloquy(S,electorId,mode,candidate.id);
+			S.player.endorsedId=candidate.id;
+			log(result.success
+				?`In private, <b>${esc(elector.short)}</b> agrees to help <b>${esc(candidate.short)}</b>${mode==="promise"?" after you promise him a voice in the settlement":""}.`
+				:`<b>${esc(elector.short)}</b> refuses the request for <b>${esc(candidate.short)}</b>. ${mode==="promise"?"Even the offered place does not bridge the distance.":"He asks you not to repeat the conversation."}`,"deal");
+			render();
+			showModal(result.success?"An undertaking":"A courteous refusal",`<p>${result.success?`${esc(elector.name)} will carry ${esc(candidate.name)} into his next conversations.`:`${esc(elector.name)} will not move for ${esc(candidate.name)} on present terms.`}</p><div class="callout"><b>${Math.round(result.chance*100)}% chance</b> · ${esc(appealFitLabel(electorId,candidate.id))}${mode==="promise"?" · obligation recorded":""}</div>`,[]);
+		},candidate=>`${alignmentWithPlayer(candidate.id).score}% aligned with you · ${appealFitLabel(electorId,candidate.id)}`,{focusSearch:true});
+}
+function actionLeverage(){
+	const leverage=leverageFor();
+	if(!leverage)return;
+	if(S.leverageUsed){toast("You have already spent this personal advantage.");return}
+	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
+	if(leverage.kind==="imperial"){
+		showModal(leverage.label,`<p>Only Herzan can decide how the emperor's instructions are translated into conduct inside the cloister.</p>`,[
+			{label:"Counsel forbearance",small:"Loosen Vienna's grip and gain trust as a guardian of canonical freedom.",fn:()=>finishLeverage("forbearance")},
+			{label:"Harden the Mattei line",small:"Use the imperial mandate openly enough to create votes and enemies.",fn:()=>finishLeverage("pressure")}
+		]);return;
+	}
+	if(leverage.kind==="court"){
+		showModal(leverage.label,`<p>Your court connections cannot command an elector, but one carefully phrased dispatch can make a dangerous outcome look less dangerous.</p>`,[
+			{label:"Quiet Vienna",small:"Reduce Austrian pressure, at the risk of raising French suspicion.",fn:()=>finishLeverage("vienna")},
+			{label:"Quiet the Bourbon courts",small:"Reduce French and Spanish alarm, while conceding something to the host.",fn:()=>finishLeverage("bourbon")}
+		]);return;
+	}
+	if(["dean","curia"].includes(leverage.kind)){
+		showModal(leverage.label,`<p>${leverage.small}. This authority can be spent only once.</p>`,[
+			{label:leverage.label,small:"Spend one action and exercise your personal office.",fn:()=>finishLeverage("default")}
+		]);return;
+	}
+	const candidates=ELECTORS.filter(e=>e.papabile>=3||e.id===S.playerId);
+	openFilteredCardinalPicker(leverage.label,`${leverage.small}. Choose the cause that will benefit from this one-use advantage.`,candidates,candidate=>finishLeverage("default",candidate.id),candidate=>`${alignmentWithPlayer(candidate.id).score}% aligned with you · ${displayLabel(candidate.tags[0])}`,{focusSearch:true});
+}
+function finishLeverage(choice,candidateId=null){
+	if(!spendAP())return;
+	const leverage=leverageFor(),result=resolveLeverage(S,choice,candidateId);
+	const beneficiary=ID[result.beneficiary];
+	const lines={
+		dean:`As dean, you state that Austrian shelter creates no Austrian right over the keys. The rebuke gives less courageous men permission to resist.`,
+		imperial:choice==="forbearance"?`Herzan tells his circle that Vienna seeks a defensible pope, not a puppet. The imperial ceiling becomes negotiable.`:`Herzan reads the hard edge of his instructions. Mattei's friends know the host is behind them.`,
+		camerlengo:`Braschi uses the Camerlengo's purse and registers to solve three petty humiliations before dinner. Gratitude begins doing political work.`,
+		monastic:`A table is laid without a caucus name. Hunger, prayer and Benedictine courtesy make <b>${esc(beneficiary.short)}</b> easier to imagine without making him the subject of a speech.`,
+		court:choice==="vienna"?`A ciphered dispatch gives Vienna a dignified route away from coercion.`:`A ciphered dispatch lowers the temperature in the Bourbon courts.`,
+		broker:`You draft a formula in which neither principal party must admit defeat. <b>${esc(beneficiary.short)}</b> now has words in which to become possible.`,
+		curia:`The curial memoranda reveal where three apparent loyalties are habit rather than conviction. Your private ledger sharpens.`,
+		pastoral:`You speak of dioceses already living under revolutionary governments. <b>${esc(beneficiary.short)}</b> gains from the turn toward practical government.`,
+		restoration:`You bind the restoration bench to a concrete name, <b>${esc(beneficiary.short)}</b>, rather than a general lament for Rome.`
+	};
+	log(lines[leverage.kind],"holy");
+	render();
 }
 function actionSoundings(){
 	if(!spendAP())return;
@@ -1023,58 +1402,84 @@ function actionNetwork(){
 }
 function openNetworkTargets(network){
 	const candidates=ELECTORS.slice().sort((a,b)=>networkFit(S,network,b.id)-networkFit(S,network,a.id)||b.papabile-a.papabile||a.rank-b.rank);
-	showModal(`${displayLabel(network)} network`,`<p>Whose name will you test? A poor fit can still gain a little notice, but it is likelier to expose the attempt.</p><div class="pickgrid" id="networkTargetGrid"></div>`,[],"wide");
-	const grid=document.querySelector("#networkTargetGrid");
-	candidates.forEach(candidate=>{
+	openFilteredCardinalPicker(`${displayLabel(network)} network`,"Whose name will you test? A poor fit can still gain a little notice, but it is likelier to expose the attempt.",candidates,candidate=>{
 		const fit=networkFit(S,network,candidate.id);
-		grid.appendChild(el("button",{onclick:()=>{
-			closeModal();
-			if(!spendAP())return;
-			const result=resolveNetworkAction(S,network,candidate.id);
-			log(result.success
-				?`Your <b>${esc(displayLabel(network))}</b> circle begins carrying <b>${esc(candidate.short)}</b> from cell to cell. The fit is credible, though no promise is binding.`
-				:`The <b>${esc(displayLabel(network))}</b> circle hears the case for <b>${esc(candidate.short)}</b>, but the approach feels premature and leaves more trace than support.`,"deal");
-			render();
-		}},candidate.name,el("small",null,`${Math.round(fit*100)}% fit · ${candidate.office}`)));
-	});
+		if(!spendAP())return;
+		const result=resolveNetworkAction(S,network,candidate.id);
+		log(result.success
+			?`Your <b>${esc(displayLabel(network))}</b> circle begins carrying <b>${esc(candidate.short)}</b> from cell to cell. The fit is credible, though no promise is binding.`
+			:`The <b>${esc(displayLabel(network))}</b> circle hears the case for <b>${esc(candidate.short)}</b>, but the approach feels premature and leaves more trace than support.`,"deal");
+		render();
+	},candidate=>`${Math.round(networkFit(S,network,candidate.id)*100)}% fit · ${candidate.office}`,{focusSearch:true});
 }
 function actionCompromise(){
 	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
 	const candidates = ELECTORS.filter(e=>e.papabile>=4 || hasTag(e,"Compromise") || hasTag(e,"Broker")).sort((a,b)=>b.papabile-a.papabile || a.rank-b.rank);
-	showModal("Broker a compromise",`<p>Test a consensus name as a remedy rather than a campaign. This does not require network access: it is modest early, grows stronger as deadlock rises, and particularly suits compromise-minded candidates.</p><div class="pickgrid"></div>`,[],"wide");
-	const grid=document.querySelector(".modal .pickgrid");
-	candidates.forEach(c=>grid.appendChild(el("button",{onclick:()=>{
-		closeModal();
+	openFilteredCardinalPicker("Broker a compromise","Test a consensus name as a remedy rather than a campaign. This does not require network access: it is modest early, grows stronger as deadlock rises, and particularly suits compromise-minded candidates.",candidates,c=>{
 		if(!spendAP())return;
 		const bonus = 1.0 + S.metrics.deadlock/70 + (hasTag(c,"Compromise")?.55:0);
 		modSupport(c.id,bonus);
 		modMetric("compromise",6);
 		modMetric("exposure",4);
-		if(c.id==="chiaramonti" && S.ballotNo>=4){S.flags.consalviPlan=true;modSupport("chiaramonti",.9)}
+		if(c.id==="chiaramonti" && S.flags.committeeTalk){S.flags.consalviPlan=true;modSupport("chiaramonti",.9)}
 		log(`You let <b>${esc(c.name)}</b> be spoken as a remedy rather than a faction. ${c.id==="chiaramonti"?"The word Imola travels with unusual quietness.":"The name enters the second layer of conversation."}`,"deal");
 		render();
-	}},c.name,el("small",null,`${displayLabel(c.tags[0])} · ${c.office}`))));
+	},c=>`${displayLabel(c.tags[0])} · ${c.office}`,{focusSearch:true});
+}
+function resolveHerzanTreatment(state,choice){
+	if(state!==S||!hasArrived("herzan")||!["forbearance","conditions","expose"].includes(choice))throw new Error("Invalid treatment with Herzan");
+	if(choice==="forbearance"){
+		state.flags.herzanForbearance=true;modMetric("austrianGrip",-12);modMetric("trust",-3);modMetric("exposure",7);modSupport("bellisomi",.6);
+	}else if(choice==="conditions"){
+		modMetric("austrianGrip",10);modMetric("fatigue",-7);modMetric("temporal",5);modSupport("mattei",.85);
+	}else{
+		state.flags.herzanForbearance=true;modMetric("austrianGrip",-16);modMetric("secrecy",-11);modMetric("exposure",10);modMetric("frenchAlarm",8);modMetric("deadlock",6);
+	}
+	return {choice,austrianGrip:state.metrics.austrianGrip};
 }
 function actionHerzan(){
 	if(!hasArrived("herzan")){toast("Herzan has not yet been admitted to the conclave.");return}
 	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
 	showModal("Treat with Herzan",`<p>The conclave is inside Austrian-held Venice. Herzan can make Vienna's preferences feel like prudence, or like an insult.</p>`,[
-		{label:"Ask for imperial forbearance",small:"Lower the Austrian ceiling on Bellisomi and compromise names, but spend trust and risk being seen as political.",fn:()=>{if(!spendAP())return;S.flags.herzanForbearance=true;modMetric("austrianGrip",-12);modMetric("trust",-3);modMetric("exposure",7);modSupport("bellisomi",.6);log(`You press Herzan to distinguish counsel from coercion. He gives nothing away, but the word <i>veto</i> recedes by a handspan.`,"event");render()}},
-		{label:"Accept the host's conditions",small:"Strengthen Mattei and the restoration line; reduce material anxiety, increase dependence.",fn:()=>{if(!spendAP())return;modMetric("austrianGrip",10);modMetric("fatigue",-7);modMetric("temporal",5);modSupport("mattei",.85);log(`You concede that the host cannot be treated as an innkeeper. Mattei's friends call it realism; others call it captivity.`,"event");render()}},
-		{label:"Expose imperial meddling",small:"Break the Austrian grip sharply, but raise scandal, French attention and deadlock.",fn:()=>{if(!spendAP())return;modMetric("austrianGrip",-16);modMetric("secrecy",-11);modMetric("exposure",10);modMetric("frenchAlarm",8);modMetric("deadlock",6);S.flags.herzanForbearance=true;log(`You make the conclave's independence the issue. The Austrian grip loosens, but every court in Europe now hears the floorboards creak.`,"event");render()}}
+		{label:"Ask for imperial forbearance",small:"Lower the Austrian ceiling on Bellisomi and compromise names, but spend trust and risk being seen as political.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"forbearance");log(`You press Herzan to distinguish counsel from coercion. He gives nothing away, but the word <i>veto</i> recedes by a handspan.`,"event");render()}},
+		{label:"Accept the host's conditions",small:"Strengthen Mattei and the restoration line; reduce material anxiety, increase dependence.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"conditions");log(`You concede that the host cannot be treated as an innkeeper. Mattei's friends call it realism; others call it captivity.`,"event");render()}},
+		{label:"Expose imperial meddling",small:"Break the Austrian grip sharply, but raise scandal, French attention and deadlock.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"expose");log(`You make the conclave's independence the issue. The Austrian grip loosens, but every court in Europe now hears the floorboards creak.`,"event");render()}}
 	]);
 }
 function actionConsalvi(){
+	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
+	showModal("Consult Consalvi",`<p>Consalvi is secretary, not elector. He cannot give you a vote; he can tell you which refusals are real, test whether one name can govern, or draft language in which two enemies may both yield.</p>`,[
+		{label:"Map the fixed refusals",small:"Sharpen private intelligence on several pivotal electors.",fn:()=>resolveConsalviAdvice("refusals")},
+		{label:"Test a governable name",small:"Choose a candidate and ask whether a settlement can be built around him.",fn:openConsalviCandidates},
+		{label:"Draft a formula both parties can sign",small:"Raise compromise pressure without promoting a particular cardinal.",fn:()=>resolveConsalviAdvice("formula")}
+	]);
+}
+function openConsalviCandidates(){
+	const candidates=ELECTORS.filter(e=>e.papabile>=4||hasTag(e,"Compromise")||e.id===S.playerId);
+	openFilteredCardinalPicker("A name for Consalvi's memorandum","Whom should the secretary test for governing capacity? A broadly acceptable candidate benefits most, but no historical result is automatic.",candidates,candidate=>resolveConsalviAdvice("candidate",candidate.id),candidate=>`${alignmentWithPlayer(candidate.id).score}% aligned with you · ${displayLabel(candidate.tags[0])}`,{focusSearch:true});
+}
+function resolveConsalviAdvice(mode,candidateId=null){
+	if(!["refusals","formula","candidate"].includes(mode)||(mode==="candidate"&&!ID[candidateId]))throw new Error("Invalid Consalvi consultation");
 	if(!spendAP())return;
-	S.flags.consalviPlan=true;
-	const late = S.ballotNo>=4 || S.metrics.deadlock>42;
-	modMetric("compromise",late?12:7);
-	modMetric("secrecy",5);
-	modMetric("trust",4);
-	modSupport("chiaramonti",late?1.65:.7);
-	modSupport("calcagnini",.35);
-	modSupport("borgia",.25);
-	log(late?`Consalvi does not campaign. He counts failures until one name is left standing: <b>Chiaramonti</b>, neither Mattei nor Bellisomi, neither surrender nor theatre.`:`Consalvi keeps the registers, the tempers and the corridors. His arithmetic is not ripe yet, but he is learning where every refusal lives.`,"deal");
+	const late=S.metrics.deadlock>42||S.flags.committeeTalk;
+	if(mode==="refusals"){
+		const pivotal=activeElectors().filter(e=>e.id!==S.playerId).sort((a,b)=>{
+			const ap=candidateLikelihoods(a,true)[0].probability,bp=candidateLikelihoods(b,true)[0].probability;
+			return ap-bp||a.rank-b.rank;
+		}).slice(0,4);
+		pivotal.forEach(e=>S.intel[e.id]={...privateIntention(e.id),heardAt:S.ballotNo});
+		modMetric("secrecy",5);modMetric("trust",3);modMetric("stature",2);
+		log(`Consalvi marks four names in the register, not as supporters but as hinges. Your private ledger now distinguishes habit from refusal.`,"deal");
+	}else if(mode==="formula"){
+		modMetric("compromise",late?12:7);modMetric("secrecy",6);modMetric("trust",4);modMetric("deadlock",-4);
+		log(`Consalvi drafts a formula in which restoration is not revenge and accommodation is not surrender. No candidate owns it yet; that is why both rooms read it.`,"deal");
+	}else{
+		const candidate=ID[candidateId],fitness=clamp((candidate.profile.compromise||0)+1.2,0,2.8);
+		modMetric("compromise",late?9:5);modMetric("secrecy",4);modMetric("trust",3);modSupport(candidateId,.45+fitness*(late?.55:.3));
+		S.player.endorsedId=candidateId;
+		if(candidateId==="chiaramonti"&&late)S.flags.consalviPlan=true;
+		log(`Consalvi tests <b>${esc(candidate.short)}</b> against the refusals in his register. ${fitness>1.7?"The name survives the first quiet objections.":"The memorandum finds a path, though not yet a coalition."}`,"deal");
+	}
 	render();
 }
 function actionSupplies(){
@@ -1122,6 +1527,7 @@ function render(){
 	$("#apwrap").innerHTML = hasArrived(S.playerId)?`<span class="ap">AP ${Array.from({length:3},(_,i)=>`<span class="pip ${i>=S.ap?"spent":""}"></span>`).join("")}</span>`:`<span class="ap">travelling · no vote</span>`;
 	$("#phaseLabel").innerHTML=`<b>${esc(phase.label)}</b> · ${esc(phase.text)}`;
 	renderSupportBrief();
+	renderIntelBrief();
 	renderLog();
 	renderRoster();
 	renderPlayer();
@@ -1129,8 +1535,12 @@ function render(){
 	renderBoard();
 	renderPressures();
 	const canAct=!S.over&&hasArrived(S.playerId)&&S.ap>0;
-	["actSound","actNetwork","actCompromise","actConsalvi","actSupplies","actPrayer"].forEach(id=>$("#"+id).disabled=!canAct);
-	$("#actHerzan").disabled=!canAct||!hasArrived("herzan");
+	["actSound","actColloquy","actNetwork","actCompromise","actConsalvi","actSupplies","actPrayer"].forEach(id=>$("#"+id).disabled=!canAct);
+	const leverage=leverageFor();
+	$("#actLeverage").disabled=!canAct||S.leverageUsed;
+	$("#actLeverage").firstChild.textContent=S.leverageUsed?"Personal leverage spent":leverage.label;
+	$("#leverageHint").textContent=S.leverageUsed?"This advantage has already shaped the conclave":leverage.small;
+	$("#actHerzan").disabled=!canAct||!hasArrived("herzan")||S.playerId==="herzan";
 	$("#ballotBtn").disabled=S.over;
 	$("#ballotBtn").textContent=hasArrived(S.playerId)?"Proceed to represented scrutiny":"Resolve opening scrutiny while travelling";
 }
@@ -1149,8 +1559,9 @@ function renderRoster(){
 	box.innerHTML="";
 	list.forEach(e=>{
 		const travelling=!hasArrived(e.id),open=()=>showDossier(e.id),range=soundingRow(e.id);
-		const value=range?`${range.low}–${range.high}`:(S.lastCounts&&Object.keys(S.lastCounts).length?String(S.lastCounts[e.id]||0):"—");
-		const valueTitle=range?"Latest uncertain soundings":S.lastRoll?"Last modelled represented scrutiny":"No soundings yet";
+		const privateReading=S.intel[e.id];
+		const value=privateReading?`→ ${ID[privateReading.preferredId].short}`:range?`${range.low}–${range.high}`:(S.lastCounts&&Object.keys(S.lastCounts).length?String(S.lastCounts[e.id]||0):"—");
+		const valueTitle=privateReading?`Private reading for scrutiny ${toRoman(privateReading.ballot)}`:range?"Latest uncertain soundings":S.lastRoll?"Last modelled represented scrutiny":"No soundings yet";
 		box.appendChild(el("div",{class:"crow"+(e.id===S.playerId?" player":"")+(travelling?" travelling":""),role:"button",tabindex:"0","aria-label":`Open dossier for ${e.name}${travelling?", travelling":""}`,onclick:open,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open()}}},
 		el("div",{class:"vt"},String(e.rank)),
 		el("div",{class:"nm"},e.short,el("small",null,travelling?"Travelling · admitted 12 December":displayLabel(e.tags[0]))),
@@ -1172,11 +1583,27 @@ function renderSupportBrief(){
 	});
 	host.appendChild(list);
 }
+function renderIntelBrief(){
+	const host=$("#intelBrief"),readings=Object.values(S.intel).sort((a,b)=>b.heardAt-a.heardAt).slice(0,6);
+	if(!readings.length){host.classList.add("hidden");host.innerHTML="";return}
+	host.classList.remove("hidden");
+	host.innerHTML=`<b>Private ledger</b><span class="dim"> · individual intentions, not opened papers</span>`;
+	const list=el("div",{class:"intel-list"});
+	readings.forEach(reading=>{
+		const stale=reading.ballot!==S.ballotNo+1;
+		list.appendChild(el("button",{type:"button",onclick:()=>showDossier(reading.electorId),title:`Open ${ID[reading.electorId].name}`},
+			`${ID[reading.electorId].short} → ${ID[reading.preferredId].short}${stale?" · old":""}`
+		));
+	});
+	host.appendChild(list);
+}
 function renderPlayer(){
 	const p=ID[S.playerId];
 	const obj=S.player.objective;
 	const networks=playerNetworks().map(displayLabel).join(" · ");
-	$("#playerBox").innerHTML = `<div class="identity-row">${portraitMarkup(p.id,"player-portrait")}<div><b>${esc(p.name)}</b><br>${esc(p.office)}<br><span class="dim">${esc(networks||"Independent")}</span></div></div><div class="dim" style="margin-top:.55rem"><b>${esc(obj.title)}</b> — ${esc(obj.text)}</div>`;
+	const debts=S.obligations.filter(obligation=>obligation.status==="open");
+	const debtHtml=debts.length?`<div style="margin-top:.5rem"><span class="debt-mark">${debts.length} private ${debts.length===1?"undertaking":"undertakings"}</span></div>`:"";
+	$("#playerBox").innerHTML = `<div class="identity-row">${portraitMarkup(p.id,"player-portrait")}<div><b>${esc(p.name)}</b><br>${esc(p.office)}<br><span class="dim">${esc(networks||"Independent")}</span></div></div><div class="dim" style="margin-top:.55rem"><b>${esc(obj.title)}</b> — ${esc(obj.text)}</div>${debtHtml}`;
 }
 function renderMeters(){
 	const box=$("#meters");
@@ -1251,12 +1678,19 @@ function showDossier(id){
 	const range=soundingRow(id),hasLast=S.lastCounts&&Object.keys(S.lastCounts).length;
 	const supportText=range?`Latest soundings: <b>${range.low}–${range.high}</b>${S.soundingStale?" (stale)":""}`:hasLast?`Last modelled scrutiny: <b>${S.lastCounts[id]||0}</b>`:"No support estimate: take Soundings first";
 	const alignment=alignmentWithPlayer(id);
+	const privateReading=S.intel[id];
+	const privateText=privateReading?`<h4>Private intelligence</h4><p>In your last colloquy, ${esc(e.short)} inclined toward <b>${esc(ID[privateReading.preferredId].short)}</b>${privateReading.alternateId?`, with ${esc(ID[privateReading.alternateId].short)} in reserve`:""}. This reading is <b>${privateReading.ballot===S.ballotNo+1?"fresh":"older than the present manoeuvres"}</b>.</p>`:"";
+	const debts=S.obligations.filter(obligation=>obligation.toId===id&&obligation.status==="open");
+	const debtText=debts.length?`<h4>Your undertakings</h4><p>${debts.map(debt=>`<span class="debt-mark">Voice promised for support of ${esc(ID[debt.candidateId].short)}</span>`).join(" ")}</p>`:"";
 	const alignmentNote=id===S.playerId
 		?"This is your own political-theological position."
 		:alignment.sharedTags.length
 			?`Shared ground: ${alignment.sharedTags.map(displayLabel).map(esc).join(" · ")}.`
 			:"No strong network overlap; this affinity comes mainly from political and theological position.";
-	showModal(e.name,`<div class="manual"><div class="identity-row">${portraitMarkup(id,"dossier-portrait")}<div><p><b>${esc(ORDER_NAME[e.order])}</b> · age ${e.age} · ${esc(e.country)}${!hasArrived(id)?" · <b>travelling; admitted 12 December</b>":""}</p><p>${esc(e.office)}</p></div></div><p>${esc(e.role)}</p><p>${primaryTags(e).map(t=>`<span class="chip">${esc(displayLabel(t))}</span>`).join(" ")}</p><h4>Current position</h4><p>${supportText}. Papabile rating: <b>${e.papabile}/10</b>.</p><h4>Alignment with you</h4><div class="alignment-summary"><b>${esc(alignment.label)}</b><span>${alignment.score}% modelled alignment</span></div><div class="alignment-track"><span style="width:${alignment.score}%"></span></div><p class="dim">${alignmentNote}</p><h4>Political-theological profile</h4>${axisHtml}</div>`,[]);
+	const choices=!S.over&&hasArrived(S.playerId)&&hasArrived(id)&&id!==S.playerId&&S.ap>0
+		?[{label:`Seek a colloquy with ${e.short}`,small:"Spend one action only when you choose what to ask.",fn:()=>openColloquyWith(e)}]
+		:[];
+	showModal(e.name,`<div class="manual"><div class="identity-row">${portraitMarkup(id,"dossier-portrait")}<div><p><b>${esc(ORDER_NAME[e.order])}</b> · age ${e.age} · ${esc(e.country)}${!hasArrived(id)?" · <b>travelling; admitted 12 December</b>":""}</p><p>${esc(e.office)}</p></div></div><p>${esc(e.role)}</p><p>${primaryTags(e).map(t=>`<span class="chip">${esc(displayLabel(t))}</span>`).join(" ")}</p><h4>Current position</h4><p>${supportText}. Papabile rating: <b>${e.papabile}/10</b>.</p>${privateText}${debtText}<h4>Alignment with you</h4><div class="alignment-summary"><b>${esc(alignment.label)}</b><span>${alignment.score}% modelled alignment</span></div><div class="alignment-track"><span style="width:${alignment.score}%"></span></div><p class="dim">${alignmentNote}</p><h4>Political-theological profile</h4>${axisHtml}</div>`,choices);
 }
 function showExactRoll(){
 	if(!S||!S.over){toast("The identity-level simulation remains sealed until the election ends.");return}
@@ -1267,8 +1701,10 @@ function showRules(){
 	showModal("How Venice works",`<div class="manual">
 			<p>You have three actions before each represented scrutiny. The historical conclave held many more ballots than this playable chronology displays: each dated round condenses a phase of the long deadlock rather than claiming to recreate every secret vote.</p>
 			<p><b>Soundings are uncertain.</b> They give guarded ranges, not an omniscient tally, and later manoeuvres make them stale. The scrutiny book shows the modelled roll from this play-through only; it is not presented as a recovered historical ballot.</p>
+			<p><b>A colloquy is personal.</b> Ask one elector where his vote is moving, press him for a named cause, or promise him a voice in the settlement. Private readings enter your ledger. Promises are stronger, but create debts that remain visible at the ending.</p>
 			<p><b>Your networks are personal.</b> A cardinal can work only circles to which he belongs. Access reflects trust and exposure; fit reflects how plausible a candidate is to that circle. Failure still creates a little notice, but leaves a larger trace.</p>
 			<p><b>Promotion and compromise do different work.</b> Network promotion makes an immediate case for a candidate and can fail if access or fit is poor. Brokering a compromise always places a name into circulation, but it is modest before the factions deadlock and strongest for broadly acceptable candidates.</p>
+			<p><b>Your office gives you one special advantage.</b> A dean, camerlengo, crown cardinal, monk, diplomat and diocesan pastor do not enter Venice with the same instrument. You can spend that leverage once. Other cardinals may also come to your cell after a scrutiny; these encounters cost no action, because refusing to receive a prince of the Church would itself be an answer.</p>
 			<p>The conclave opened on 30 November; the first represented scrutiny is dated 2 December and needs <b>23</b> votes from 34 active electors. Herzan reached Venice on 10 December and was admitted on 12 December; later rounds need <b>24</b> from 35. If you play Herzan, you observe the opening round while travelling and begin acting after arrival.</p>
 		<h4>Venice's pressures</h4>
 		<p><b>Austrian grip</b> can create a virtual veto against Bellisomi or Gerdil. It can strengthen Mattei, but makes the College look dependent on its host.</p>
@@ -1320,16 +1756,20 @@ function savedCountsMatch(counts,roll){
 }
 function validateVeniceSave(data){
 	const ids=ELECTORS.map(e=>e.id),metricKeys=Object.keys(METRIC_LABELS);
-	if(!isRecord(data)||data.schemaVersion!==SAVE_SCHEMA||data.version!=="venice-1800-v3"||typeof data.seed!=="string"||!data.seed||!ID[data.playerId])return false;
+	if(!isRecord(data)||data.schemaVersion!==SAVE_SCHEMA||data.version!=="venice-1800-v4"||typeof data.seed!=="string"||!data.seed||!ID[data.playerId])return false;
 	if(!Number.isInteger(data.ballotNo)||data.ballotNo<0||data.ballotNo>100||!Number.isInteger(data.ap)||data.ap<0||data.ap>3||typeof data.over!=="boolean")return false;
 	if(!Number.isInteger(data.rngState)||data.rngState<0||data.rngState>0xffffffff||!Array.isArray(data.log)||!Array.isArray(data.history)||data.history.length!==data.ballotNo)return false;
 	if(!data.log.every(x=>isRecord(x)&&Number.isInteger(x.turn)&&x.turn>=0&&x.turn<=data.ballotNo&&typeof x.stamp==="string"&&typeof x.msg==="string"&&typeof x.cls==="string"))return false;
 	if(!finiteMap(data.metrics,metricKeys,[0,100])||!finiteMap(data.support,ids)||!finiteMap(data.momentum,ids))return false;
-	if(!isRecord(data.relationships)||!isRecord(data.destiny)||!ids.every(id=>finiteMap(data.relationships[id],ids)&&finiteMap(data.destiny[id],ids,[-.5,.5])))return false;
+	if(!isRecord(data.relationships)||!isRecord(data.destiny)||!finiteMap(data.contingencies,ids,[-1.2,1.2])||!ids.every(id=>finiteMap(data.relationships[id],ids)&&finiteMap(data.destiny[id],ids,[-.5,.5])))return false;
 	if(!isRecord(data.flags)||typeof data.flags.herzanArrived!=="boolean"||!isRecord(data.player)||!isRecord(data.player.objective)||typeof data.player.objective.title!=="string"||typeof data.player.objective.text!=="string"||typeof data.player.objective.kind!=="string")return false;
 	if(data.player.endorsedId!==null&&!ID[data.player.endorsedId])return false;
-	if(typeof data.soundingStale!=="boolean"||!Array.isArray(data.networkActions)||data.networkActions.length>(data.ballotNo+1)*3)return false;
+	if(typeof data.soundingStale!=="boolean"||typeof data.leverageUsed!=="boolean"||!Array.isArray(data.networkActions)||data.networkActions.length>(data.ballotNo+1)*3)return false;
 	if(!data.networkActions.every(action=>isRecord(action)&&WORKABLE_NETWORKS.includes(action.network)&&ID[action.candidateId]&&typeof action.success==="boolean"&&["access","fit","gain","roll"].every(k=>typeof action[k]==="number"&&Number.isFinite(action[k]))))return false;
+	if(!Array.isArray(data.colloquies)||data.colloquies.length>(data.ballotNo+1)*6||!data.colloquies.every(item=>isRecord(item)&&ID[item.electorId]&&item.electorId!==data.playerId&&["sound","press","promise"].includes(item.mode)&&Number.isInteger(item.ballot)&&item.ballot>=1))return false;
+	if(!isRecord(data.intel)||!Object.entries(data.intel).every(([id,item])=>ID[id]&&isRecord(item)&&item.electorId===id&&ID[item.preferredId]&&(item.alternateId===null||ID[item.alternateId])&&["firm","leaning","unsettled"].includes(item.confidence)&&Number.isInteger(item.ballot)&&Number.isInteger(item.heardAt)))return false;
+	if(!Array.isArray(data.obligations)||!data.obligations.every(item=>isRecord(item)&&ID[item.toId]&&ID[item.candidateId]&&Number.isInteger(item.madeAt)&&item.madeAt>=0&&item.status==="open"))return false;
+	if(!Array.isArray(data.approachSeen)||!data.approachSeen.every(key=>typeof key==="string")||(data.pendingApproach!==null&&(!isRecord(data.pendingApproach)||!["bellisomi","mattei","third-name","personal"].includes(data.pendingApproach.type)||!ID[data.pendingApproach.visitorId])))return false;
 	for(let i=0;i<data.history.length;i++){
 		const h=data.history[i],electors=i===0?34:35,required=Math.ceil(electors*2/3);
 		if(!isRecord(h)||h.ballot!==i+1||h.electors!==electors||h.threshold!==required||typeof h.date!=="string"||!savedVeniceRollIsValid(h.roll,h.ballot)||!savedCountsMatch(h.counts,h.roll))return false;
@@ -1399,6 +1839,8 @@ function endGame(){
 	if(S.flags.virtualVeto)ach.push("Virtual veto survived");
 	if(S.metrics.austrianGrip<38)ach.push("Independent College");
 	if(S.metrics.compromise>70)ach.push("Consalvi arithmetic");
+	if(!S.obligations.length)ach.push("No private debts");
+	if(S.colloquies.length>=3)ach.push("Cell-door diplomacy");
 	if(S.ballotNo<=4)ach.push("Swift smoke");
 	if(objective.achieved)ach.push("Private objective");
 	$("#achievements").innerHTML=ach.map(a=>`<span>${esc(a)}</span>`).join("");
@@ -1417,7 +1859,8 @@ function scoreGame(state=S){
 		{label:"Elected pope",points:state.playerId===state.electedId?200:0},
 		{label:"Private objective",points:objective.achieved?60:0},
 		{label:"Independent College",points:state.metrics.austrianGrip<50?25:0},
-		{label:"Trust, secrecy and restraint",points:Math.round((state.metrics.trust+state.metrics.secrecy-state.metrics.exposure)/5)}
+		{label:"Trust, secrecy and restraint",points:Math.round((state.metrics.trust+state.metrics.secrecy-state.metrics.exposure)/5)},
+		{label:"Promises left to honour",points:-state.obligations.length*8}
 	].filter(part=>part.points!==0);
 	const total=parts.reduce((sum,part)=>sum+part.points,0);
 	let verdict={grade:"Participant",line:"You were present, but Venice moved mostly around you."};
@@ -1489,6 +1932,10 @@ function endBody1800(winner,player,papalName){
 	else body+=`<p>The mandate is deliberately unresolved, balancing temporal restoration with the practical accommodations demanded by revolutionary Europe.</p>`;
 	if(winner.id===player.id)body += `<p>You have won the tiara yourself &mdash; but the road to Rome is still held by soldiers, treaties and winter water.</p>`;
 	else body += `<p>You played as <b>${esc(player.name)}</b>; your objective was <i>${esc(S.player.objective.title)}</i>.</p>`;
+	if(S.obligations.length){
+		const names=[...new Set(S.obligations.map(obligation=>ID[obligation.toId].short))];
+		body+=`<p>The election does not cancel private undertakings. ${esc(names.join(", "))} ${names.length===1?"expects":"expect"} a voice in the settlement, and the new pontificate begins with those debts already entered in memory.</p>`;
+	}
 	return body;
 }
 function renderRegnal1800(winner,player,initial){
@@ -1566,8 +2013,10 @@ function wire(){
 	$("#resumeBtn").addEventListener("click",resumeGame);
 	$("#rosterSearch").addEventListener("input",renderRoster);
 	$("#actSound").addEventListener("click",actionSoundings);
+	$("#actColloquy").addEventListener("click",actionColloquy);
 	$("#actNetwork").addEventListener("click",actionNetwork);
 	$("#actCompromise").addEventListener("click",actionCompromise);
+	$("#actLeverage").addEventListener("click",actionLeverage);
 	$("#actHerzan").addEventListener("click",actionHerzan);
 	$("#actConsalvi").addEventListener("click",actionConsalvi);
 	$("#actSupplies").addEventListener("click",actionSupplies);
@@ -1584,7 +2033,7 @@ function chooseHeadlessPlayerVote(){
 }
 function chooseHeadlessNetworkTarget(){
 	const player=ID[S.playerId],kind=S.player.objective.kind;
-	if(player.papabile>=6)return player.id;
+	if(S.ballotNo<4||player.papabile>=6)return player.id;
 	if(kind==="bellisomi")return "bellisomi";
 	if(kind==="mattei"||kind==="austria")return "mattei";
 	if(kind==="broker"||kind==="college")return S.ballotNo>=5?"chiaramonti":player.id;
@@ -1596,14 +2045,25 @@ function runHeadless(seed,playerId,maxBallots=20){
 	initState(playerId||"chiaramonti",seed||"test",{headless:true});
 	while(!S.over&&S.ballotNo<maxBallots){
 		if(hasArrived(S.playerId)){
-			const network=playerNetworks().sort((a,b)=>networkAccess(S,b)-networkAccess(S,a))[0];
-			if(network)resolveNetworkAction(S,network,chooseHeadlessNetworkTarget());
+			const target=chooseHeadlessNetworkTarget();
+			if(!S.leverageUsed){
+				const leverage=leverageFor(),choice=leverage.kind==="imperial"?"forbearance":leverage.kind==="court"?"vienna":"default";
+				resolveLeverage(S,choice,target);
+			}else if(S.playerId==="bellisomi"&&hasArrived("herzan")&&!S.flags.herzanForbearance&&unitFrom(`${S.seed}|bellisomi-forbearance`)>.2){
+				resolveHerzanTreatment(S,"forbearance");
+			}else if(unitFrom(`${S.seed}|headless-course|${S.ballotNo}`)<.38){
+				const visitor=activeElectors().filter(e=>e.id!==S.playerId&&e.id!==target).sort((a,b)=>alignmentWithPlayer(b.id).score-alignmentWithPlayer(a.id).score||a.rank-b.rank)[0];
+				if(visitor)resolveColloquy(S,visitor.id,"press",target);
+			}else{
+				const network=playerNetworks().sort((a,b)=>networkAccess(S,b)-networkAccess(S,a))[0];
+				if(network)resolveNetworkAction(S,network,target);
+			}
 		}
 		conductBallot(chooseHeadlessPlayerVote());
 	}
 	return {seed:S.seed,playerId:S.playerId,winner:S.electedId,papalName:S.papalName,ballots:S.ballotNo,history:S.history.map(h=>({ballot:h.ballot,date:h.date,threshold:h.threshold,electors:h.electors,counts:{...h.counts},roll:h.roll.map(v=>({...v}))})),over:S.over,score:S.over?scoreGame().total:0};
 }
-const VENICE_1800_ENGINE={ELECTORS,ID,initState,conductBallot,runHeadless,activeElectors,threshold,legalCandidateFor,validateBallotRoll,validateVeniceSave,forecastCounts,makeSounding,phaseForState,playerNetworks,networkAccess,networkFit,resolveNetworkAction,alignmentWithPlayer,supportBriefCandidates,positionMetricDetail,portraitFor,axisPosition,choosePapalName,feastName1800,papalNameOptions1800,evaluateObjective,scoreGame,seriesScoreForVerdict,getState:()=>S};
+const VENICE_1800_ENGINE={ELECTORS,ID,initState,conductBallot,runHeadless,activeElectors,threshold,legalCandidateFor,validateBallotRoll,validateVeniceSave,forecastCounts,makeSounding,phaseForState,playerNetworks,networkAccess,networkFit,resolveNetworkAction,privateIntention,resolveColloquy,leverageFor,resolveLeverage,resolveHerzanTreatment,alignmentWithPlayer,supportBriefCandidates,positionMetricDetail,portraitFor,axisPosition,choosePapalName,feastName1800,papalNameOptions1800,evaluateObjective,scoreGame,seriesScoreForVerdict,getState:()=>S};
 if(typeof module!=="undefined")module.exports=VENICE_1800_ENGINE;
 if(typeof window!=="undefined")window.__om=VENICE_1800_ENGINE;
 if(typeof document!=="undefined")wire();

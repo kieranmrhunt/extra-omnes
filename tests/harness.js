@@ -1128,7 +1128,7 @@ function runTargetedChecks(variant, api) {
 		return ["data-audit", "full-portrait-coverage", "portrait-links", "portrait-attribution", "portrait-payload-budget", "chronology", "pause-law", "player-ballot-preserved", "terminal-guard", "acceptance-before-smoke", "uncertain-soundings", "exact-save-replay", "strict-save", "unread-void", "runoff-threshold", "all-player-viability", "historical-calibration", "end-score"];
 	}
 	if (variant.label === "venice-1800") {
-		assert(typeof api.initState === "function" && typeof api.conductBallot === "function" && typeof api.getState === "function" && typeof api.activeElectors === "function" && typeof api.makeSounding === "function" && typeof api.resolveNetworkAction === "function" && typeof api.alignmentWithPlayer === "function" && typeof api.supportBriefCandidates === "function" && typeof api.positionMetricDetail === "function", "Venice: targeted-test API is not exported");
+		assert(typeof api.initState === "function" && typeof api.conductBallot === "function" && typeof api.getState === "function" && typeof api.activeElectors === "function" && typeof api.makeSounding === "function" && typeof api.resolveNetworkAction === "function" && typeof api.privateIntention === "function" && typeof api.resolveColloquy === "function" && typeof api.leverageFor === "function" && typeof api.resolveLeverage === "function" && typeof api.resolveHerzanTreatment === "function" && typeof api.alignmentWithPlayer === "function" && typeof api.supportBriefCandidates === "function" && typeof api.positionMetricDetail === "function", "Venice: targeted-test API is not exported");
 		api.initState("mattei", "venice-player-ballot", { headless: true });
 		const state = api.getState();
 		const validSave = JSON.parse(JSON.stringify(Object.assign({}, state, { rng: null, rngState: state.rng.state, savedAt: 1 })));
@@ -1178,6 +1178,54 @@ function runTargetedChecks(variant, api) {
 		api.initState("chiaramonti", "venice-presentation", { headless: true });
 		const networkResultB = JSON.stringify(api.resolveNetworkAction(api.getState(), "Monastic", "chiaramonti"));
 		assert(networkResultA === networkResultB, "Venice: identical network actions are not deterministic");
+		api.initState("chiaramonti", "venice-colloquy", { headless: true });
+		const colloquyState = api.getState();
+		const colloquyRng = colloquyState.rng.state;
+		const intentionA = JSON.stringify(api.privateIntention("dugnani"));
+		const intentionB = JSON.stringify(api.privateIntention("dugnani"));
+		assert(intentionA === intentionB && colloquyState.rng.state === colloquyRng, "Venice: private intelligence consumes simulation randomness");
+		let rejectedSelfColloquy = false;
+		try { api.resolveColloquy(colloquyState, "chiaramonti", "sound"); } catch (_) { rejectedSelfColloquy = true; }
+		assert(rejectedSelfColloquy, "Venice: the player can hold a colloquy with himself");
+		const promiseA = JSON.stringify(api.resolveColloquy(colloquyState, "dugnani", "promise", "chiaramonti"));
+		assert(colloquyState.obligations.length === 1 && colloquyState.intel && colloquyState.colloquies.length === 1, "Venice: a private promise did not leave a durable political record");
+		const colloquySave = JSON.parse(JSON.stringify(Object.assign({}, colloquyState, { rng: null, rngState: colloquyState.rng.state, savedAt: 1 })));
+		assert(api.validateVeniceSave(colloquySave), "Venice: a conclave with colloquies and obligations cannot be restored");
+		api.initState("chiaramonti", "venice-colloquy", { headless: true });
+		const promiseB = JSON.stringify(api.resolveColloquy(api.getState(), "dugnani", "promise", "chiaramonti"));
+		assert(promiseA === promiseB, "Venice: identical private negotiations do not replay deterministically");
+		api.initState("albani", "venice-leverage", { headless: true });
+		const leverageState = api.getState();
+		const gripBefore = leverageState.metrics.austrianGrip;
+		assert(api.leverageFor().kind === "dean", "Venice: Albani does not receive the dean's distinctive leverage");
+		api.resolveLeverage(leverageState);
+		assert(leverageState.leverageUsed && leverageState.metrics.austrianGrip < gripBefore, "Venice: the dean's leverage has no political effect");
+		let rejectedSecondLeverage = false;
+		try { api.resolveLeverage(leverageState); } catch (_) { rejectedSecondLeverage = true; }
+		assert(rejectedSecondLeverage, "Venice: personal leverage can be spent more than once");
+		api.initState("chiaramonti", "venice-phase-triggers", { headless: true });
+		const phaseState = api.getState();
+		phaseState.flags.imperialBloc = true;
+		assert(api.phaseForState().id === "blockade", "Venice: the imperial blockade phase is still controlled only by ballot number");
+		phaseState.flags.committeeTalk = true;
+		assert(api.phaseForState().id === "alternatives", "Venice: the alternatives phase is not trigger-driven");
+		phaseState.flags.consalviPlan = true;
+		assert(api.phaseForState().id === "settlement", "Venice: the settlement phase is not trigger-driven");
+		for (const cardinal of api.ELECTORS) {
+			api.initState(cardinal.id, `venice-viability-${cardinal.id}`, { headless: true });
+			const viabilityState = api.getState();
+			viabilityState.support[cardinal.id] = 100;
+			viabilityState.metrics.austrianGrip = 0;
+			viabilityState.metrics.frenchAlarm = 0;
+			viabilityState.flags.herzanForbearance = true;
+			viabilityState.flags.spanishWarning = false;
+			const legalVote = api.ELECTORS.find((candidate) => candidate.id !== cardinal.id).id;
+			api.conductBallot(cardinal.id === "herzan" ? null : legalVote);
+			assert(api.getState().electedId === cardinal.id, `Venice: ${cardinal.id} has no legal route to election`);
+		}
+		const calibration = ["bellisomi", "mattei", "chiaramonti"].flatMap((player) => Array.from({ length: 18 }, (_, index) => api.runHeadless(`venice-calibration-${player}-${index}`, player)));
+		const calibrationWinners = new Set(calibration.map((result) => result.winner));
+		assert(calibration.every((result) => result.over && result.ballots <= 20) && ["bellisomi", "mattei", "chiaramonti"].every((id) => calibrationWinners.has(id)), "Venice: the principal historical routes have collapsed back to a single deterministic outcome");
 		api.initState("mattei", "venice-bellisomi-route", { headless: true });
 		const alternateState = api.getState();
 		alternateState.support.bellisomi = 100;
@@ -1187,7 +1235,7 @@ function runTargetedChecks(variant, api) {
 		const score = api.scoreGame();
 		assert(Number.isFinite(score.total) && score.parts.reduce((sum, part) => sum + part.points, 0) === score.total && score.verdict && score.verdict.grade && Number.isInteger(score.seriesScore) && score.seriesScore >= 0 && score.seriesScore <= 100, "Venice: end score is invalid");
 		assert(/Austrian-aligned/.test(api.axisPosition("austria", 1.1)) && !/very high|middle/.test(api.axisPosition("austria", 1.1)), "Venice: dossiers still use abstract rather than directional labels");
-		return ["strict-save", "position-explanations", "player-ballot-preserved", "self-vote", "herzan-arrival", "alignment-guidance", "opening-support", "historical-opening", "uncertain-soundings", "portrait-lookup", "network-membership", "network-determinism", "alternate-winner", "end-score", "directional-profile"];
+		return ["strict-save", "position-explanations", "player-ballot-preserved", "self-vote", "herzan-arrival", "alignment-guidance", "opening-support", "historical-opening", "uncertain-soundings", "portrait-lookup", "network-membership", "network-determinism", "private-intelligence", "colloquy-validation", "promise-persistence", "personal-leverage", "trigger-driven-phases", "all-player-viability", "principal-route-calibration", "alternate-winner", "end-score", "directional-profile"];
 	}
 	return [];
 }
