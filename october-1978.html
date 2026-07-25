@@ -449,6 +449,52 @@ const HISTORICAL_PHASES = [
 	{siri:-.8,benelli:.1,wojtyla:8.8}
 ];
 const NETWORKS = ["All","Italian","Curia","Montinian","Doctrine","Conciliar","SufferingChurch","AntiCommunist","Ostpolitik","Germanic","America","LatinAmerica","Africa","Asia","Oceania","GlobalSouth","English","French","Bridge","Pastor","Young","Elder"];
+const SELECTION_HOOKS_1978 = {
+	darmojuwono:"You speak for a minority Asian Church shaped by mission; Rome knows your pastoral standing better than your coalition.",
+	renard:"Lyon gives you stature among the French; moderation makes you acceptable, but leaves you without an obvious camp.",
+	scherer:"You bring a veteran Brazilian hierarchy voice and doctrinal caution; turning respect into a wider coalition is the task.",
+	rosales:"Cebu gives the Philippine Church an elder voice; distance from Roman camps is both weakness and freedom.",
+	gray:"You connect Scotland's pastoral concerns with the English-speaking College; usefulness as a bridge may outrun your candidacy.",
+	bertoli:"Curial diplomacy gives you contacts and discretion; the question is whether administrators will rally around one of their own.",
+	marty:"Paris gives you visibility and pastoral authority; a broad French and conciliar coalition still has to be assembled.",
+	flahiff:"A Basilian and Canadian moderate, you can move between religious, anglophone and conciliar company without commanding any.",
+	gouyon:"Rennes gives you long pastoral standing among the French; age and a quiet profile make this a coalition-building challenge.",
+	casariego:"You carry a doctrinally cautious Central American voice; few established Roman networks begin the conclave as yours.",
+	carberry:"St Louis gives you standing among the Americans; doctrinal caution can open conservative doors but not an Italian path.",
+	cooke:"New York brings administrative weight and an American network; you must persuade Europeans that metropolitan competence travels.",
+	kim:"Seoul gives you a young Asian human-rights voice, sharpened by a divided peninsula and pressure on the Church.",
+	ribeiro:"Lisbon gives you a major see and relative youth; Portugal can introduce you, but cannot elect you.",
+	knox:"An Australian running Rome's liturgy office, you join Oceania to the Curia; that rare bridge is your strongest card.",
+	vilela:"Brazil and CELAM give you a Latin American network; moderation may broker a settlement more easily than claim it.",
+	cordeiro:"Karachi makes you a pastor of a small Asian Church; mission credibility is high, Roman electoral machinery is thin.",
+	aponte:"San Juan lets you move between Caribbean, Latin American and US circles; a bridge must still become a destination.",
+	gonzalez:"Toledo gives you Spain's primatial prestige and a doctrinally conservative base; support beyond that bench is the problem.",
+	guyot:"Toulouse gives you veteran pastoral standing; within a crowded French bench, distinction matters as much as acceptability.",
+	poletti:"As Rome's vicar you know the diocese the next pope must govern; that makes you a plausible Italian probe, not yet a settled cause.",
+	otunga:"Nairobi gives you a strong African pastoral and doctrinal voice; a winning campaign must make the world Church central.",
+	salazar:"Guadalajara brings the weight of Mexico's hierarchy; you need Latin American solidarity to become more than a regional respect vote.",
+	medeiros:"Portuguese by origin and archbishop of Boston, you can cross Lusophone and American circles; Europe remains the harder bridge.",
+	freeman:"Sydney gives Oceania an experienced metropolitan voice; distance from Roman camps leaves room for independence but little machinery.",
+	jubany:"Barcelona gives you a Catalan, conciliar and moderate profile; you can bridge Spanish divisions if others notice the opening.",
+	volk:"A German theologian-bishop from Mainz, you offer doctrinal seriousness with bridge potential; the College may prefer you as counsellor.",
+	taofinuu:"From Samoa and Tokelau you embody the mission Church at the College's farthest edge; your campaign begins by making that perspective heard.",
+	beras:"Santo Domingo gives you elder Caribbean standing; the challenge is converting pastoral respect into a wider Latin coalition.",
+	thiandoum:"Dakar gives francophone Africa a metropolitan voice; French links can carry your case into Europe if African solidarity holds.",
+	nsubuga:"Kampala gives you the authority of a Church under severe pressure; moral witness must be translated into organised votes.",
+	picachy:"A Jesuit archbishop in Calcutta, you connect education, religious life and an Asian minority Church; no single bloc owns you.",
+	delargey:"Wellington gives New Zealand and Oceania a direct voice; English-speaking ties are your route into a distant Roman contest.",
+	razafimahatratra:"A Jesuit archbishop from Madagascar, you join African, mission and religious networks; your independence is clearer than your route to 75.",
+	ekandem:"Ikot Ekpene gives Nigeria a direct voice in the College; mission and African networks must supply the coalition Rome does not.",
+	oddi:"A conservative papal diplomat, you know the Curia and its anxieties; candour may rally a wing while narrowing your ceiling.",
+	nasalli:"Long service in the papal household gives you Roman knowledge and elder standing; it offers access more readily than momentum.",
+	guerri:"Running Vatican City gives you administrative credibility inside the walls; governance is your argument, visibility your obstacle.",
+	mozzoni:"An Argentine with long curial service, you link Latin America to Roman administration; neither side automatically treats you as its candidate.",
+	palazzini:"A doctrinally conservative Roman curialist, you can speak to order and governance; your base is recognisable but narrow.",
+	sensi:"Diplomatic service and Portugal give you quiet curial links; a discreet network must do the work a public profile cannot.",
+	bafile:"At the Causes of Saints you bring seasoned curial administration; age and a low public profile make coalition work essential.",
+	schroffer:"A German educator with curial experience, you can connect intellectual and administrative circles; neither begins as a campaign.",
+	gantin:"Young, African and already entrusted with Justice and Peace, you can bridge the world Church and Rome if the College looks forward."
+};
 const DISPLAY_LABELS = {
 	SufferingChurch:"Suffering Church",AntiCommunist:"Anti-Communist",LatinAmerica:"Latin America",GlobalSouth:"Global South",NonBelievers:"Non-Believers",SiriCamp:"Siri camp",BenelliCamp:"Benelli camp",HumanRights:"Human rights",SocialTeaching:"Social teaching",CanonLaw:"Canon law",HealthRisk:"Health risk",JohnPaulContinuity:"John Paul I continuity",Pastor:"Pastoral",Curia:"Roman Curia",America:"North America / US",Germanic:"German-speaking",Montinian:"Paul VI continuity",Doctrine:"Doctrinal clarity",Conciliar:"Vatican II",Ostpolitik:"Ostpolitik",Bridge:"Bridge figure",Young:"Young elector",Elder:"Elder elector",GlobalSouth:"Global South",WorldChurch:"World Church"
 };
@@ -587,6 +633,16 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hi
 function stars(n){return "★".repeat(n)+"☆".repeat(5-n)}
 function hasTag(e,tag){return !!(e&&TAG_SETS_1978[e.id]&&TAG_SETS_1978[e.id].has(tag))}
 function primaryNetworks(e){return e.tags.filter(t=>NETWORKS.includes(t)).slice(0,5)}
+function selectionRoute1978(e){
+	if(e.papabile>=8)return "You begin in the first rank of papabili; the problem is keeping support broad enough to survive organised resistance.";
+	if(e.papabile>=6)return "Your name is credible from the opening, but only a coalition beyond your natural networks can carry it to 75.";
+	if(e.papabile>=4)return "You can become a compromise if your networks open outward and the leading candidacies stall.";
+	if(e.tags.includes("Curia"))return "You understand Rome's machinery; turning administrative respect into 75 votes is the long route.";
+	if(e.tags.includes("Italian"))return "Italian nationality makes the name legible, but this College needs more than another familiar possibility.";
+	if(e.tags.some(tag=>["GlobalSouth","Oceania","Africa","Asia","LatinAmerica"].includes(tag)))return "You embody the widening world Church; the challenge is converting that claim into a coalition with European votes.";
+	return "You enter as a long shot whose best route is patient bridge-building after the obvious names block one another.";
+}
+function selectionHook1978(e){return `${SELECTION_HOOKS_1978[e.id]||e.role} ${selectionRoute1978(e)}`}
 function playerNetworks(){return S&&ID[S.playerId]?primaryNetworks(ID[S.playerId]):[]}
 function sharedNetworks(aId,bId){if(!ID[aId]||!ID[bId])return [];const b=new Set(primaryNetworks(ID[bId]));return primaryNetworks(ID[aId]).filter(n=>b.has(n))}
 function profileAlignment(candidateId){
@@ -1052,11 +1108,11 @@ function renderSelect(){
 	function draw(){
 		const q=$("#search").value.toLowerCase(), n=nf.value, r=rf.value;
 		const grid=$("#selgrid");grid.innerHTML="";
-		ELECTORS.filter(e=>(!n||e.tags.includes(n))&&(!r||e.region===r)).filter(e=>(e.name+" "+e.short+" "+e.country+" "+e.office+" "+e.tags.join(" ")).toLowerCase().includes(q)).forEach(e=>{
+		ELECTORS.filter(e=>(!n||e.tags.includes(n))&&(!r||e.region===r)).filter(e=>(e.name+" "+e.short+" "+e.country+" "+e.office+" "+e.tags.join(" ")+" "+selectionHook1978(e)).toLowerCase().includes(q)).forEach(e=>{
 			const choose=()=>{pickedId=e.id;draw();$("#startbtn").disabled=false;$("#startbtn").textContent="Enter as "+e.short};
 			const card=el("div",{class:"ccard"+(pickedId===e.id?" sel":""),role:"button",tabindex:"0","aria-pressed":String(pickedId===e.id),"aria-label":`Play as ${e.name}`,onclick:choose,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose()}}},
 				el("div",{class:"meta"},el("span",null,"#"+e.rank+" · "+e.country),el("span",null,stars(e.difficulty))),
-				el("div",{class:"selection-identity",html:portraitMarkup(e.id,"selection")+`<div><div class="nm">${esc(e.name)}</div><div class="office">${esc(e.office)}</div></div>`}),el("div",{class:"chips"},primaryNetworks(e).map(t=>el("span",{class:"chip"},chipText(t)))),el("div",{class:"hook"},e.role));
+				el("div",{class:"selection-identity",html:portraitMarkup(e.id,"selection")+`<div><div class="nm">${esc(e.name)}</div><div class="office">${esc(e.office)}</div></div>`}),el("div",{class:"chips"},primaryNetworks(e).map(t=>el("span",{class:"chip"},chipText(t)))),el("div",{class:"hook"},selectionHook1978(e)));
 			grid.appendChild(card);
 		})
 	}
@@ -1308,7 +1364,7 @@ function runNeutralHeadless(seed,maxBallots=20){
 }
 function startGame(){if(!pickedId)return;initState(pickedId,$("#seedin").value.trim()||Math.floor(Math.random()*1e9));$("#screen-select").classList.add("hidden");$("#screen-game").classList.remove("hidden");renderAll();if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo({top:0,left:0})}
 function boot(){renderSelect();$("#startbtn").onclick=startGame;$("#resumeBtn").onclick=resumeGame;if(hasSave())$("#resumeBtn").classList.remove("hidden");$("#helpSelect").onclick=openManual;$("#manualBtn").onclick=openManual;$("#saveBtn").onclick=saveGame;$("#actSound").onclick=doSound;$("#actNetwork").onclick=doNetwork;$("#actFloat").onclick=doFloat;$("#actDiscourage").onclick=doDiscourage;$("#actRest").onclick=doRest;$("#actTransfer").onclick=doTransfer;$("#worldBtn").onclick=showWorld;$("#ballotBtn").onclick=runBallotModal;$("#rosterSearch").addEventListener("input",renderRoster);$("#again").onclick=()=>location.reload();$("#exportLog").onclick=exportChronicle;}
-const OCTOBER_1978_ENGINE={ELECTORS,ID,THRESHOLD,initState,runBallot,runHeadless,runNeutralHeadless,topPreference,voterUtility,baseUtility,ballotScore,legalCandidateFor,papalNameForState,feastName1978,validateSavedState,makeSounding,playerNetworks,sharedNetworks,profileAlignment,currentProgrammeFit,networkAccess,workNetwork,sortedCountEntries,portraitFor,scoreGame,seriesScoreForVerdict,axisPosition,activeCandidatePool1978,getState:()=>S};
+const OCTOBER_1978_ENGINE={ELECTORS,ID,THRESHOLD,initState,runBallot,runHeadless,runNeutralHeadless,topPreference,voterUtility,baseUtility,ballotScore,legalCandidateFor,papalNameForState,feastName1978,validateSavedState,makeSounding,playerNetworks,sharedNetworks,profileAlignment,currentProgrammeFit,networkAccess,workNetwork,sortedCountEntries,portraitFor,scoreGame,seriesScoreForVerdict,axisPosition,selectionHook1978,activeCandidatePool1978,getState:()=>S};
 if(typeof module!=="undefined")module.exports=OCTOBER_1978_ENGINE;
 if(typeof window!=="undefined")window.__om=OCTOBER_1978_ENGINE;
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();}

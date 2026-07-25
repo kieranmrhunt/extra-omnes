@@ -620,8 +620,11 @@ function runTargetedChecks(variant, api) {
 		return ["portrait-lookup", "stable-baseline-affinity", "current-programme-fit", "pressure-explanations", "historical-pressure-effect", "pressure-ledger", "uncertain-soundings", "action-route-copy", "network-membership", "network-determinism", "individual-colloquy", "personal-persuasion", "consent-based-support-redirection", "player-ballot-preserved", "player-candidacy-viability", "end-score", "strict-save"];
 	}
 	if (variant.label === "october-1978") {
-		assert(typeof api.initState === "function" && typeof api.runBallot === "function" && typeof api.getState === "function" && typeof api.makeSounding === "function" && typeof api.networkAccess === "function" && typeof api.workNetwork === "function" && typeof api.sortedCountEntries === "function" && typeof api.portraitFor === "function" && typeof api.scoreGame === "function", "October 1978: targeted-test API is not exported");
+		assert(typeof api.initState === "function" && typeof api.runBallot === "function" && typeof api.getState === "function" && typeof api.makeSounding === "function" && typeof api.networkAccess === "function" && typeof api.workNetwork === "function" && typeof api.sortedCountEntries === "function" && typeof api.portraitFor === "function" && typeof api.scoreGame === "function" && typeof api.selectionHook1978 === "function", "October 1978: targeted-test API is not exported");
 		assert(cardList(api).length === 111 && api.THRESHOLD === 75, "October 1978: electorate or two-thirds-plus-one threshold is wrong");
+		const selectionHooks = api.ELECTORS.map((cardinal) => api.selectionHook1978(cardinal));
+		assert(selectionHooks.every((hook) => typeof hook === "string" && hook.length >= 100 && /[.!?] .+[.!?]$/.test(hook)), "October 1978: selection cards include terse or incomplete cardinal copy");
+		assert(!/^(Africa|Asia|Europe|Oceania|North America|South America)\.\s/i.test(api.selectionHook1978(api.ID.delargey)), "October 1978: a bare regional selection placeholder remains");
 		const portraits = api.ELECTORS.map((cardinal) => ({ cardinal, portrait: api.portraitFor(cardinal.id) }));
 		const missingPortraits = portraits.filter(({ cardinal, portrait }) => !portrait || portrait.src !== `assets/portraits/1978/${cardinal.id}.webp` || !/en\.wikipedia\.org/.test(portrait.wikipedia || "") || !fs.existsSync(path.join(ROOT, portrait.src)));
 		assert(missingPortraits.length === 0, `October 1978: missing or invalid portraits for ${missingPortraits.map(({ cardinal }) => cardinal.id).join(", ")}`);
@@ -684,7 +687,7 @@ function runTargetedChecks(variant, api) {
 		const neutralA = api.runNeutralHeadless("october-neutral");
 		const neutralB = api.runNeutralHeadless("october-neutral");
 		assert(JSON.stringify(neutralA) === JSON.stringify(neutralB) && neutralA.over && neutralA.winner, "October 1978: neutral calibration mode is non-deterministic or unresolved");
-		return ["full-portrait-coverage", "portrait-links", "chooser-stacking", "merged-network-action", "faction-picker-filter", "world-copy", "complete-tally", "uncertain-soundings", "network-membership", "third-party-network-cause", "network-determinism", "player-ballot-preserved", "terminal-guard", "papal-name", "end-score", "directional-profile", "all-player-live-field", "strict-save", "neutral-calibration"];
+		return ["selection-card-copy", "full-portrait-coverage", "portrait-links", "chooser-stacking", "merged-network-action", "faction-picker-filter", "world-copy", "complete-tally", "uncertain-soundings", "network-membership", "third-party-network-cause", "network-determinism", "player-ballot-preserved", "terminal-guard", "papal-name", "end-score", "directional-profile", "all-player-live-field", "strict-save", "neutral-calibration"];
 	}
 	if (variant.label === "constance-1417") {
 		assert(typeof api.initState === "function" && typeof api.beginScrutiny === "function" && typeof api.playerAccede === "function" && typeof api.makeSounding === "function" && typeof api.actionColloquy === "function" && typeof api.colloquySnapshot === "function" && typeof api.thresholds === "function" && typeof api.electedNow === "function" && typeof api.validateData === "function" && typeof api.scoreGame === "function" && typeof api.papalNameForState === "function", "Constance: targeted-test API is not exported");
