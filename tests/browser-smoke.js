@@ -117,6 +117,10 @@ async function smokeSelection(browser, baseUrl, file) {
 		else await page.waitForFunction(() => document.querySelectorAll("#selgrid > *").length > 0);
 		const cardCount = fixedRole ? 1 : await page.locator("#selgrid > *").count();
 		assert(cardCount > 0, `${file}: selection screen rendered no electors or fixed role`);
+		if (!fixedRole) {
+			const missingAges = await page.locator("#selgrid > *").evaluateAll((cards) => cards.map((card) => (card.textContent || "").replace(/\s+/g, " ").trim()).filter((text) => !/(?:\bage(?:d)?(?:\s+c\.)?\s+\d{1,3}(?!\d)|æt\.\s*\d{1,3}(?!\d)|\bage unrecorded\b)/i.test(text)).slice(0, 3));
+			assert(missingAges.length === 0, `${file}: selection cards omit or do not label age: ${missingAges.join(" | ")}`);
+		}
 		assert(await page.locator('a[href*="index.html"]').count(), `${file}: no directory link is available`);
 		const unlabelledControls = await page.evaluate(() => {
 			const root = document.querySelector("#screen-select") || document.querySelector("#cover") || document.querySelector(".title-wrap");
@@ -562,7 +566,7 @@ async function main() {
 		await checkStickyChooser(browser, baseUrl, "1903.html");
 		await checkStickyChooser(browser, baseUrl, "october-1978.html");
 		await checkMay2025Start(browser, baseUrl);
-		console.log(JSON.stringify({ variants: selections, checks: ["mobile-and-desktop-geometry", "dialog-focus", "1061-fixed-role-start", "chooser-return", "sticky-portrait-stacking", "carafa-start-and-play-loop", "carafa-desktop-persistent-soundings", "carafa-morone-opening", "carafa-tournon-feast-ending", "1458-filter-strip", "2025-mobile-start-and-dossier"] }, null, 2));
+		console.log(JSON.stringify({ variants: selections, checks: ["mobile-and-desktop-geometry", "all-card-selection-ages", "dialog-focus", "1061-fixed-role-start", "chooser-return", "sticky-portrait-stacking", "carafa-start-and-play-loop", "carafa-desktop-persistent-soundings", "carafa-morone-opening", "carafa-tournon-feast-ending", "1458-filter-strip", "2025-mobile-start-and-dossier"] }, null, 2));
 	} finally {
 		if (browser) await browser.close();
 		await new Promise((resolve) => server.close(resolve));

@@ -2250,7 +2250,7 @@ function renderSelect(){
 		card.setAttribute("aria-pressed",UI.selPlayer===record.id ? "true" : "false");
 		if(UI.selPlayer===record.id)card.className+=" selected";
 		const objective=objectiveFor(record);
-		const meta=el("div","meta",COLLEGE_KEY[record.college].label+(record.age ? " · "+record.age : "")+" · difficulty "+difficultyStars(record.difficulty));
+		const meta=el("div","meta",COLLEGE_KEY[record.college].label+(record.age ? " · age "+record.age : " · age unrecorded")+" · difficulty "+difficultyStars(record.difficulty));
 		const name=el("div","name",record.short);
 		const office=el("div","office",record.office);
 		const chips=el("div","chips");

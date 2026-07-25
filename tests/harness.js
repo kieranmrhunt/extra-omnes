@@ -1304,7 +1304,7 @@ function checkStaticFiles() {
 	const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 	const workflow = fs.readFileSync(path.join(ROOT, ".github", "workflows", "regression.yml"), "utf8");
 	assert(packageJson.scripts && packageJson.scripts["test:browser"] === "node tests/browser-smoke.js", "project: browser regression script is not wired through package.json");
-	assert(/checkConstanceChooserReturn/.test(browserSmoke) && /checkStickyChooser/.test(browserSmoke) && /checkCarafaStart/.test(browserSmoke), "project: browser suite lacks chooser-return, portrait-stacking, or mobile-start coverage");
+	assert(/checkConstanceChooserReturn/.test(browserSmoke) && /checkStickyChooser/.test(browserSmoke) && /checkCarafaStart/.test(browserSmoke) && /all-card-selection-ages/.test(browserSmoke), "project: browser suite lacks chooser-return, portrait-stacking, mobile-start, or selection-age coverage");
 	assert(/browser-smoke:/.test(workflow) && /weekly-all-player:/.test(workflow) && /schedule:/.test(workflow), "project: CI lacks browser or scheduled all-player gates");
 	const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 	const assertSafeAreaSource = (file, html) => {

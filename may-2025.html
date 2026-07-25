@@ -1698,7 +1698,7 @@ function renderCover(){
     <button class="pick ${e.pap>=35?"star":""}" data-k="${e.key}">
       <div class="selection-copy">${portraitMarkup(e.id,"selection")}
       <span class="nm">${esc(e.name)}</span>
-      <span class="meta">${esc(e.country)} · ${e.age} · ${e.ord==="B"?"CB":e.ord==="P"?"CP":"CD"} · ${e.by==="F"?"Francis":e.by==="B"?"Benedict XVI":"John Paul II"}</span>
+      <span class="meta">${esc(e.country)} · age ${e.age} · ${e.ord==="B"?"CB":e.ord==="P"?"CP":"CD"} · ${e.by==="F"?"Francis":e.by==="B"?"Benedict XVI":"John Paul II"}</span>
       <span class="tagline">${esc(e.tagline)}</span>
       </div>
     </button>`).join("");

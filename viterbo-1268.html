@@ -2113,7 +2113,7 @@ function renderSelect(){
     card.innerHTML = "<div class='galero-wrap'>"+galero(c.her[0],c.her[1])+"</div>"+
       "<div class='nm'>"+c.name+"</div>"+
       "<div class='ttl'>"+ORDERS[c.order]+" of "+c.title+"</div>"+
-      "<div class='meta'><span>"+c.nation+" · "+c.age+"</span><span class='stars' title='papabile'>"+starsOf(c)+"</span></div>"+
+      "<div class='meta'><span>"+c.nation+" · aged c. "+c.age+"</span><span class='stars' title='papabile'>"+starsOf(c)+"</span></div>"+
       "<div class='tier "+(t[0]==="forgiving"?"forgiving":t[0]==="memento"?"memento":t[0]==="demanding"?"active":"")+"'>"+t[0].toUpperCase()+(ROLEHINT[c.id]?" · "+ROLEHINT[c.id]:"")+(t[1]?" — "+t[1]:"")+"</div>"+
       "<div class='hook'>“"+c.hook+"”"+(c.dies?"<div class='caution'>History records his death during the vacancy. This run is scored on legacy, not survival.</div>":"")+"</div>";
     function pick(){ pickedId=c.id;

@@ -1108,10 +1108,10 @@ function renderSelect(){
 	function draw(){
 		const q=$("#search").value.toLowerCase(), n=nf.value, r=rf.value;
 		const grid=$("#selgrid");grid.innerHTML="";
-		ELECTORS.filter(e=>(!n||e.tags.includes(n))&&(!r||e.region===r)).filter(e=>(e.name+" "+e.short+" "+e.country+" "+e.office+" "+e.tags.join(" ")+" "+selectionHook1978(e)).toLowerCase().includes(q)).forEach(e=>{
+		ELECTORS.filter(e=>(!n||e.tags.includes(n))&&(!r||e.region===r)).filter(e=>(e.name+" "+e.short+" "+e.country+" "+e.age+" "+e.office+" "+e.tags.join(" ")+" "+selectionHook1978(e)).toLowerCase().includes(q)).forEach(e=>{
 			const choose=()=>{pickedId=e.id;draw();$("#startbtn").disabled=false;$("#startbtn").textContent="Enter as "+e.short};
-			const card=el("div",{class:"ccard"+(pickedId===e.id?" sel":""),role:"button",tabindex:"0","aria-pressed":String(pickedId===e.id),"aria-label":`Play as ${e.name}`,onclick:choose,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose()}}},
-				el("div",{class:"meta"},el("span",null,"#"+e.rank+" · "+e.country),el("span",null,stars(e.difficulty))),
+			const card=el("div",{class:"ccard"+(pickedId===e.id?" sel":""),role:"button",tabindex:"0","aria-pressed":String(pickedId===e.id),"aria-label":`Play as ${e.name}, age ${e.age}`,onclick:choose,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose()}}},
+				el("div",{class:"meta"},el("span",null,"#"+e.rank+" · "+e.country+" · age "+e.age),el("span",null,stars(e.difficulty))),
 				el("div",{class:"selection-identity",html:portraitMarkup(e.id,"selection")+`<div><div class="nm">${esc(e.name)}</div><div class="office">${esc(e.office)}</div></div>`}),el("div",{class:"chips"},primaryNetworks(e).map(t=>el("span",{class:"chip"},chipText(t)))),el("div",{class:"hook"},selectionHook1978(e)));
 			grid.appendChild(card);
 		})
