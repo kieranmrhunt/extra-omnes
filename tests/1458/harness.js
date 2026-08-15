@@ -3,7 +3,7 @@
 const fs=require("fs"),path=require("path"),vm=require("vm");
 
 const HTML=fs.readFileSync(path.join(__dirname,"..","..","accession-1458.html"),"utf8");
-const m=HTML.match(/<script>\n([\s\S]*?)\n<\/script>/);
+const m=HTML.match(/<script>\r?\n([\s\S]*?)\r?\n<\/script>/);
 if(!m){console.error("no script block");process.exit(1)}
 const SRC=m[1];
 
@@ -33,9 +33,9 @@ check("scrutiny I documented totals",t1.piccolomini===5&&t1.calandrini===5&&t1.e
 check("scrutiny I: nemo tres superavit",Object.keys(t1).every(c=>c==="piccolomini"||c==="calandrini"||t1[c]<=3));
 const t2=tally(E.HIST_SCRUTINY_2);
 check("scrutiny II nine and six",t2.piccolomini===9&&t2.estouteville===6&&(t2.calandrini||0)+(t2.torquemada||0)===3,JSON.stringify(t2));
-const accs=E.HIST_ACCESSION.filter(b=>b.type==="accede");
+const accs=E.HIST_ACCESSION.filter(b=>b.type==="accede"||b.type==="restraint");
 check("documented accession order Borgia→Tebaldi→Colonna",accs.map(a=>a.id).join(",")==="borgia,tebaldi,colonna");
-check("documented accessions lawful",accs.every(a=>E.HIST_SCRUTINY_2[a.id]!==a.to&&t2[a.to]>0));
+check("documented accessions lawful",accs.every(a=>{const to=a.to||"piccolomini";return E.HIST_SCRUTINY_2[a.id]!==to&&t2[to]>0}));
 check("Pius II is the only Piccolomini name",E.REGNAL.piccolomini.length===1&&E.REGNAL.piccolomini[0]==="Pius II");
 
 console.log("— historical replay (observer) —");
@@ -109,10 +109,20 @@ check("every non-exhausted winner has twelve on the last record",thresholdOk);
 check("accessus law holds in every recorded ballot",legal);
 check("open mode yields more than one possible pope across seeds",(()=>{
 	const w=new Set();
-	for(const s of ["a","b","c","d","e","f","g","h","i","j","k","l"])w.add(E.runHeadless(s,"mella","open",10).electedId);
+	for(const player of E.IDS)for(const s of ["a","b","c"])w.add(E.runHeadless(s,player,"open",10).electedId);
 	return w.size>=2;
 })());
 check("the August fever ramps",feverRose);
+const pacing={runs:0,first:0,ballots:[]};
+for(const c of E.IDS){
+	for(let i=0;i<12;i++){
+		const R=E.runHeadless("pacing-"+c+"-"+i,c,"open",10);
+		pacing.runs++;pacing.ballots.push(R.ballots);if(R.ballots===1)pacing.first++;
+	}
+}
+pacing.ballots.sort((a,b)=>a-b);
+check("open mode usually reaches a second scrutiny",pacing.first<pacing.runs/3,pacing.first+"/"+pacing.runs+" ended after one");
+check("open mode has a deliberate two-to-four scrutiny centre",pacing.ballots[Math.floor(pacing.ballots.length/2)]>=2&&pacing.ballots[Math.floor(pacing.ballots.length/2)]<=4,JSON.stringify(pacing.ballots));
 
 console.log("— engine units —");
 const S=E.initState("orsini","unit","open");
@@ -137,6 +147,15 @@ const fc=E.forecastCounts(S);
 check("forecast is deterministic for a state",JSON.stringify(fc)===JSON.stringify(E.forecastCounts(S)));
 const snd=E.makeSounding(S);
 check("soundings give lawful ranges",snd.rows.length>0&&snd.rows.every(r=>r.lo<=r.hi&&r.lo>=0&&r.hi<=18));
+const datedRegnal={playerId:"barbo",electedId:"barbo",history:[{ballot:8}],finale:{}};
+check("regnal choices follow the actual election date",E.choosePlayerRegnalName(datedRegnal,"Bartholomew I")==="Bartholomew I");
+
+const rouen=E.initState("estouteville","rouen-perspective","historical");
+E.resolveDecision(rouen,"fund");
+E.beginScrutiny(rouen,["barbo"]);
+E.resolveDecision(rouen,"latrines");
+const rouenNight=E.decisionSpec(rouen);
+check("Rouen is not asked to send compliments to himself",rouenNight.title==="Eleven names, one missing"&&!rouenNight.options.some(o=>/Send Rouen/.test(o.label)));
 
 console.log("— boundary regressions —");
 const blank=E.initState("mella","blank-paper","historical");
@@ -151,10 +170,19 @@ while(selfAccede.pending)E.resolveDecision(selfAccede,E.autoChoiceFor(selfAccede
 E.beginScrutiny(selfAccede,[]);
 selfAccede.accession.phase="live";
 selfAccede.accession.leaderId="piccolomini";
-check("the ballot leader cannot accede to himself",E.accessionEligible(selfAccede,"piccolomini")===false);
-E.stageAccessionChoice(selfAccede,{act:"accede"});
+check("the ballot leader cannot accede to himself",E.accessionEligible(selfAccede,"piccolomini","piccolomini")===false);
+E.stageAccessionChoice(selfAccede,{act:"accede",target:"piccolomini"});
 E.stepAccession(selfAccede);
 check("the public accession boundary ignores an illegal self-accession",!selfAccede.history[0].accessions.some(a=>a.id==="piccolomini"));
+
+const transfer=E.initState("mella","multi-target-accession","open");
+while(transfer.pending)E.resolveDecision(transfer,E.autoChoiceFor(transfer));
+const transferRecord=E.beginScrutiny(transfer,["calandrini"]);
+const alternate=E.accessionTargets(transfer,"mella").find(id=>id!==transferRecord.leaderId);
+const alternateBefore=transferRecord.counts[alternate];
+E.stageAccessionChoice(transfer,{act:"accede",target:alternate});
+E.stepAccession(transfer);
+check("accessio can lawfully transfer to a non-leading name",alternate&&transferRecord.accessions[0]&&transferRecord.accessions[0].to===alternate&&transferRecord.counts[alternate]===alternateBefore+1);
 check("recorded accessions name both source and target",H.history.flatMap(r=>r.accessions).every(a=>a.from===a.id&&!!a.to));
 check("saved states are versioned and validated",E.validateSavedState(JSON.parse(JSON.stringify(S))).schemaVersion===E.SAVE_SCHEMA);
 let saveThrew=false;
@@ -170,6 +198,8 @@ check("page honours reduced motion",HTML.includes("prefers-reduced-motion:reduce
 check("dossier rows are keyboard-operable buttons",HTML.includes("<button type='button' class='dosrow"));
 check("hidden continuation and game panels cannot leak into view",HTML.includes("[hidden]{display:none!important}"));
 check("mobile metrics use a stable two-column grid",HTML.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
+check("mobile selection keeps its launch control nearby",HTML.includes("selection-launch")&&HTML.includes("Enter as "));
+check("actions report their outcome beside the controls",HTML.includes("action-result")&&HTML.includes("rememberActionResult"));
 
 console.log("\n"+pass+" passed, "+fail+" failed");
 process.exit(fail?1:0);

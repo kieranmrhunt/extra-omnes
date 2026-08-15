@@ -39,6 +39,8 @@ h1 em{font-style:normal;color:var(--sienna)}
 .sub{max-width:62ch;margin:.9rem auto 0;color:var(--dim);font-size:1.03rem}
 .chantband{margin:1.5rem auto 0;max-width:56ch;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:.7rem 0;color:var(--gold);font-style:italic;letter-spacing:.05em}
 .chantband small{display:block;color:var(--faint);font-style:normal;letter-spacing:.12em;font-family:"IBM Plex Mono",monospace;font-size:.66rem;margin-top:.35rem;text-transform:uppercase}
+.title-actions{display:flex;justify-content:center;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:1rem}
+.hero-choose{text-decoration:none}
 /* ---------- select ---------- */
 .setup{display:flex;flex-wrap:wrap;gap:.9rem;justify-content:center;align-items:center;margin:1.4rem 0 .8rem}
 .segment{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
@@ -56,6 +58,9 @@ h1 em{font-style:normal;color:var(--sienna)}
 .filterrow .segment{max-width:100%;overflow-x:auto;scrollbar-color:var(--gold) var(--surface)}
 .filterrow .segment button{flex:0 0 auto;min-height:40px;padding:.45rem .7rem;font-size:.7rem}
 #continuebar{display:flex;gap:.7rem;justify-content:center;align-items:center;margin:.4rem 0 1rem;color:var(--gold)}
+.selection-launch{display:flex;justify-content:center;align-items:center;gap:.8rem;margin:.75rem 0 1rem;padding:.65rem .8rem;background:var(--night);border:1px solid var(--line);border-radius:8px}
+.selection-choice{color:var(--dim);font-size:.9rem}
+.selection-choice b{color:var(--paper)}
 .selgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:.7rem}
 .selcard{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.75rem .85rem;color:var(--paper);display:flex;flex-direction:column;gap:.28rem;transition:border-color .15s}
 .selcard:hover{border-color:var(--gold)}
@@ -73,7 +78,7 @@ h1 em{font-style:normal;color:var(--sienna)}
 .chip-catalan{border-color:var(--catalan);color:var(--catalan)}.chip-catalan:empty{background:var(--catalan)}
 .chip-greek{border-color:var(--greek);color:var(--greek)}.chip-greek:empty{background:var(--greek)}
 .chip-avis{border-color:var(--avis);color:var(--avis)}.chip-avis:empty{background:var(--avis)}
-#selblurb{max-width:78ch;margin:1rem auto;background:var(--night);border:1px solid var(--line);border-left:3px solid var(--sienna);border-radius:6px;padding:.9rem 1.1rem;color:var(--paper)}
+#selblurb{max-width:78ch;margin:.75rem auto;background:var(--night);border:1px solid var(--line);border-left:3px solid var(--sienna);border-radius:6px;padding:.9rem 1.1rem;color:var(--paper)}
 .record{margin-top:.55rem;color:var(--faint);font-size:.86rem;font-style:italic}
 .footnote{max-width:78ch;margin:1.2rem auto 0;color:var(--faint);font-size:.86rem;text-align:center}
 /* ---------- game ---------- */
@@ -119,6 +124,9 @@ h1 em{font-style:normal;color:var(--sienna)}
 .act-row{display:flex;gap:.7rem;align-items:baseline;padding:.3rem 0;border-bottom:1px dashed rgba(61,49,34,.55)}
 .act-btn{flex:0 0 190px;font-size:.9rem}
 .act-line{color:var(--dim);font-size:.86rem}
+.action-result{margin:0 0 .7rem;padding:.65rem .75rem;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--verdi);border-radius:6px;color:var(--paper)}
+.action-result-title{font-family:"IBM Plex Mono",monospace;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--verdi);margin-bottom:.2rem}
+.action-result .sndrow{max-width:280px}
 .subpick{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;padding:.55rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;margin:.4rem 0}
 .subpick select{background:var(--raise);color:var(--paper);border:1px solid var(--line);border-radius:5px;padding:.4rem}
 .votepanel select{width:100%;background:var(--surface);color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.5rem;margin-bottom:.6rem;font-size:1rem}
@@ -133,6 +141,7 @@ h1 em{font-style:normal;color:var(--sienna)}
 .beat-walk,.beat-adjourn{border-left:3px solid var(--french)}
 .beat-silence{color:var(--dim);font-style:italic}
 .acc-controls{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.4rem}
+.acc-target{min-width:170px;background:var(--surface);color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.5rem}
 /* chronicle */
 #chronicle{max-height:430px;overflow-y:auto}
 .logline{padding:.45rem 0;border-bottom:1px dashed rgba(61,49,34,.5);font-size:.95rem}
@@ -158,6 +167,8 @@ h1 em{font-style:normal;color:var(--sienna)}
 .doshead{display:flex;align-items:center;gap:.15rem;font-size:.92rem}
 .dossee{color:var(--faint);font-size:.78rem;margin-left:.35rem}
 .dosbody{padding:.5rem 0 .3rem;color:var(--dim);font-size:.9rem}
+.alignment-read{margin-top:.55rem;padding:.45rem .55rem;background:var(--surface);border-left:2px solid var(--verdi);color:var(--paper);font-size:.84rem}
+.alignment-read b{color:var(--verdi)}
 .sndrow{display:flex;justify-content:space-between;font-size:.9rem;padding:.12rem 0}
 .sndrange{font-family:"IBM Plex Mono",monospace;color:var(--gold)}
 /* finale */
@@ -188,7 +199,7 @@ h1 em{font-style:normal;color:var(--sienna)}
 .gamefoot{display:flex;gap:.6rem;justify-content:flex-end;align-items:center;margin-top:.4rem}
 .gamefoot .directory-link{margin-right:auto}
 @media(max-width:1020px){.cols{grid-template-columns:1fr 1fr}.cols>.col-right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}}
-@media(max-width:700px){.cols{grid-template-columns:1fr}.col-mid{order:1}.col-left{order:2}.col-right{order:3}.cols>.col-right{grid-template-columns:1fr}.stripe{grid-template-columns:1fr}.stripe #metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem}.dial{min-width:0}.act-btn{flex-basis:150px}.gametop{position:static}.gamefoot{flex-wrap:wrap}.gamefoot .directory-link{width:100%;margin-bottom:.25rem}.filterrow{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch}.filterrow input{width:100%;min-width:0}.filterrow .segment{justify-content:flex-start}}
+@media(max-width:700px){.titleblock{padding:1.5rem 0 .8rem}.cols{grid-template-columns:1fr}.col-mid{order:1}.col-left{order:2}.col-right{order:3}.cols>.col-right{grid-template-columns:1fr}.stripe{grid-template-columns:1fr}.stripe #metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem}.dial{min-width:0}.act-row{align-items:stretch;flex-direction:column;gap:.3rem;padding:.5rem 0}.act-btn{flex-basis:auto;width:100%}.gametop{position:static}.gamefoot{flex-wrap:wrap}.gamefoot .directory-link{width:100%;margin-bottom:.25rem}.filterrow{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch}.filterrow input{width:100%;min-width:0}.filterrow .segment{justify-content:flex-start}.selection-launch{position:sticky;top:.5rem;z-index:12;justify-content:space-between;box-shadow:0 10px 24px rgba(12,8,4,.72)}.selection-choice{font-size:.82rem}.selection-launch .btn{white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 <style>
@@ -207,14 +218,14 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<div class="scenario">Rome · 16–19 August 1458 · eighteen cardinals · twelve elect</div>
 			<p class="sub">Calixtus III is dead and his Catalans are hunted through the Banchi. Capranica, the man this conclave was meant to crown, died four days before it opened, of the fever that has not left the city. Eighteen men are walled into two chapels in the Roman August; the French party has a fortune, a candidate and, by Friday night, a written pact sworn in the latrines — eleven voices, one short of a pope. What stands against it is a poor, gouty poet from Siena, a counter-meeting at dawn in the Dean's cell, and the newest, strangest instrument in the Church's electoral law: the <i>accessio</i>, by which a man may rise after the count and carry his voice, out loud, with everyone watching, to another's total.</p>
 			<div class="chantband">«Et ego Senensi Cardinali accedo, eumque Papam facio.»<small>And I accede to the Cardinal of Siena — and make him Pope. · Prospero Colonna, 19 August 1458, shaking two cardinals off his arms</small></div>
-			<a class="directory-link" href="./index.html">← Conclave directory</a>
+			<div class="title-actions"><a class="btn primary hero-choose" href="#conclave-setup">Choose a cardinal</a><a class="directory-link" href="./index.html">← Conclave directory</a></div>
 		</div>
 		<div id="continuebar" hidden>
 			<span>A chronicle in progress was found.</span>
 			<button class="btn primary" id="continuebtn">Continue the conclave</button>
 			<button class="btn ghost" id="discardbtn">Burn it</button>
 		</div>
-		<div class="setup">
+		<div class="setup" id="conclave-setup">
 			<div class="segment" role="group" aria-label="Mode">
 				<button data-mode="historical" class="on" type="button">Historical</button>
 				<button data-mode="open" type="button">Open</button>
@@ -222,7 +233,6 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<div class="seed"><input id="seedinput" placeholder="seed (optional)" aria-label="Seed"></div>
 			<button class="btn" id="rulesbtn" type="button">Rules</button>
 			<button class="btn" id="sourcesbtn" type="button">Sources &amp; liberties</button>
-			<button class="btn primary" id="startbtn" type="button">Enter the conclave</button>
 		</div>
 		<div class="filterrow">
 			<input id="searchbox" placeholder="Search the College — name, see, hook…" aria-label="Search cardinals">
@@ -235,8 +245,9 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 				<button data-filter="avis" type="button">Infante</button>
 			</div>
 		</div>
-		<div class="selgrid" id="selgrid"></div>
 		<div id="selblurb"></div>
+		<div class="selection-launch"><span class="selection-choice" id="selection-choice"></span><button class="btn primary" id="startbtn" type="button">Enter the conclave</button></div>
+		<div class="selgrid" id="selgrid"></div>
 		<p class="footnote">Everything marked <i>Documented</i> is from the record — above all Pius II's own Commentarii and J.&nbsp;P. Adams' Sede Vacante 1458 dossier; the rest is inference wearing period dress, and the Sources &amp; liberties note says exactly which is which. Historical mode replays the recorded papers wherever you do; the open mode, and every divergence, belongs to the model.</p>
 	</div>
 </section>
@@ -497,16 +508,11 @@ const HIST_SCRUTINY_2={
 };
 /* The documented accession of Saturday 19 August, beat by beat. */
 const HIST_ACCESSION=[
-	{type:"silence"},
 	{type:"accede",id:"borgia",to:"piccolomini"},
-	{type:"silence"},
 	{type:"walk",ids:["isidore","torquemada"]},
 	{type:"return"},
 	{type:"accede",id:"tebaldi",to:"piccolomini"},
-	{type:"silence"},
-	{type:"restraint",id:"colonna",by:["bessarion","estouteville"]},
-	{type:"accede",id:"colonna",to:"piccolomini"},
-	{type:"elected",id:"piccolomini"}
+	{type:"restraint",id:"colonna",by:["bessarion","estouteville"]}
 ];
 
 /* Regnal names. First option is the documented or most defensible choice. */
@@ -637,6 +643,7 @@ function normaliseState(S){
 		const v=Number(S.metrics[key]);
 		S.metrics[key]=clamp(Math.round(Number.isFinite(v)?v:BASE_METRICS[key]),0,100);
 	});
+	if(S.accession&&S.accession.quiet==null)S.accession.quiet=0;
 }
 
 function objectiveFor(card){
@@ -809,7 +816,7 @@ function scoreCandidate(S,voterId,candId,running,jitter){
 	const voter=ID[voterId],cand=ID[candId];
 	let sc=(S.lean[voterId][candId]||0)*2.1;
 	sc+=(S.momentum[candId]||0);
-	sc+=(running[candId]||0)*0.55;
+	/* Scrutiny papers are sealed. The bandwagon begins only when accessio opens. */
 	if(voter.faction===cand.faction)sc+=1.6;
 	/* the room's structural fears */
 	if(cand.faction==="french"&&voter.faction==="italian")sc-=2.6; /* Avignon */
@@ -1005,6 +1012,7 @@ function startAccession(S,record){
 		beats:[],
 		phase:"live",
 		silence:0,
+		quiet:0,
 		walked:null,
 		suppressed:{},
 		scripted:record.scripted&&record.ballot===2,
@@ -1026,19 +1034,22 @@ function startAccession(S,record){
 	}
 }
 
-function accessionEligible(S,id){
+function accessionTargets(S,id){
 	const A=S.accession;
-	if(!A||A.phase!=="live")return false;
-	if(id===A.leaderId)return false;
-	if(S.ill[id])return false;
-	if(A.suppressed[id])return false;
+	if(!A||A.phase!=="live"||S.ill[id]||A.suppressed[id])return [];
+	if(A.acceded.some(function(a){return a.id===id}))return [];
 	const rec=S.history[S.history.length-1];
 	const v=rec.votes.find(function(x){return x.voter===id});
-	if(!v)return false;
+	if(!v)return [];
 	const wrote=v.candidate[0]||null;
-	if(wrote===A.leaderId)return false; /* his voice is already counted */
-	if(A.acceded.some(function(a){return a.id===id}))return false;
-	return true;
+	return CANDIDATE_IDS.filter(function(target){
+		return target!==id&&target!==wrote&&(rec.counts[target]||0)>0;
+	}).sort(function(a,b){return (rec.counts[b]||0)-(rec.counts[a]||0)||ID[a].precedence-ID[b].precedence});
+}
+
+function accessionEligible(S,id,targetId){
+	const targets=accessionTargets(S,id);
+	return targetId?targets.includes(targetId):targets.length>0;
 }
 
 function accessionUrge(S,id){
@@ -1047,7 +1058,7 @@ function accessionUrge(S,id){
 	let u=(S.lean[id][A.leaderId]||0)*1.15;
 	u+=(S.momentum[A.leaderId]||0)*0.8;
 	u+=(A.count-9)*0.95; /* the bandwagon */
-	u+=A.silence*0.55; /* silence is its own pressure */
+	u+=Math.min(A.silence,5)*0.5; /* silence is pressure, but not an endless ratchet */
 	u+=pactPull(S,id,A.leaderId);
 	u+=feverUrgency(S)*0.3;
 	if(ID[A.leaderId].faction===c.faction)u+=1.3;
@@ -1057,9 +1068,16 @@ function accessionUrge(S,id){
 }
 
 function stageAccessionChoice(S,choice){
-	/* choice: {act:"accede"}|{act:"hold"}|{act:"walk"} — the player's move for the next beat */
+	/* choice: {act:"accede",target}|{act:"hold"}|{act:"walk"} — the player's move for the next beat */
 	if(!S.accession||S.accession.phase!=="live")throw new Error("The floor is not open");
 	S.accession.playerStaged=choice;
+}
+
+function breakHistoricalAccession(S){
+	if(!S.accession||!S.accession.scripted||S.flags.divergedFromRecord)return;
+	S.flags.divergedFromRecord=true;
+	S.accession.scripted=false;
+	addLog(S,"You move before the recorded voice. From this moment the public floor belongs to the model, not the Commentarii.","note");
 }
 
 function stepAccession(S){
@@ -1077,10 +1095,12 @@ function stepAccession(S){
 	/* a staged player move takes the floor first */
 	if(A.playerStaged){
 		const st=A.playerStaged;A.playerStaged=null;
-		if(st.act==="accede"&&accessionEligible(S,S.playerId)){
-			return doAccede(S,S.playerId,true);
+		if(st.act==="accede"&&accessionEligible(S,S.playerId,st.target)){
+			breakHistoricalAccession(S);
+			return maybeRestrainedAccede(S,S.playerId,true,st.target);
 		}
 		if(st.act==="walk"){
+			breakHistoricalAccession(S);
 			return doWalk(S,[S.playerId],true);
 		}
 		/* hold: fall through to the room */
@@ -1095,7 +1115,7 @@ function stepAccession(S){
 	let best=null,bestU=-1e9;
 	IDS.forEach(function(id){
 		if(id===S.playerId)return;
-		if(!accessionEligible(S,id))return;
+		if(!accessionEligible(S,id,A.leaderId))return;
 		const u=accessionUrge(S,id);
 		if(u>bestU){bestU=u;best=id}
 	});
@@ -1106,18 +1126,19 @@ function stepAccession(S){
 	/* an organised walk, while the pact still believes in tomorrow */
 	if(!A.walked&&A.count<THRESHOLD-1&&A.ballot<=4){
 		const walkers=IDS.filter(function(id){
-			return id!==S.playerId&&S.oath[id]==="rouen"&&accessionEligible(S,id)&&accessionUrge(S,id)<gate-2.5;
+			return id!==S.playerId&&S.oath[id]==="rouen"&&accessionEligible(S,id,A.leaderId)&&accessionUrge(S,id)<gate-2.5;
 		}).slice(0,2);
 		if(walkers.length>=2&&pureRand(S.seed+"|walk|"+A.ballot+"|"+A.beatNo)<0.5){
 			return doWalk(S,walkers,false);
 		}
 	}
 	A.silence++;
+	A.quiet=(A.quiet||0)+1;
 	const b={type:"silence",html:silenceLine(S,A.silence)};
 	A.beats.push(b);
-	if(A.silence>=4&&bestU<gate-3&&!bestFeasible(S)){
+	if(A.quiet>=4&&bestU<gate){
 		A.phase="spent";
-		const e={type:"spent",html:"Nobody rises. The moment passes; the College adjourns the accession to another day's courage."};
+		const e={type:"spent",html:"Nobody rises. Silence has ceased to be pressure and become refusal; the College adjourns the accession to another day's courage."};
 		A.beats.push(e);addLog(S,e.html,"accession");
 		afterAccession(S);
 		return e;
@@ -1126,7 +1147,7 @@ function stepAccession(S){
 }
 function bestFeasible(S){
 	let any=false;
-	IDS.forEach(function(id){if(id!==S.playerId&&accessionEligible(S,id))any=true});
+	IDS.forEach(function(id){if(id!==S.playerId&&accessionEligible(S,id,S.accession.leaderId))any=true});
 	return any&&S.accession.count>=THRESHOLD-3;
 }
 function silenceLine(S,n){
@@ -1194,29 +1215,32 @@ function accTurnBody(S,beat){
 	return "The count stands at "+S.accession.count+". The record says you rose now.";
 }
 
-function maybeRestrainedAccede(S,id,isPlayer){
+function maybeRestrainedAccede(S,id,isPlayer,targetId){
 	const A=S.accession;
-	if(A.count===THRESHOLD-1&&A.leaderId!=="estouteville"){
+	const to=targetId||A.leaderId;
+	const rec=S.history[S.history.length-1];
+	if((rec.counts[to]||0)===THRESHOLD-1&&to!=="estouteville"){
 		/* the decisive voice draws the pact's hands */
 		const enforcers=IDS.filter(function(e){
-			return e!==id&&S.oath[e]==="rouen"&&!S.ill[e]&&e!==A.leaderId&&(ID[e].axes.nerve>=1);
+			return e!==id&&S.oath[e]==="rouen"&&!S.ill[e]&&e!==to&&(ID[e].axes.nerve>=1);
 		}).sort(function(a,b){return ID[b].axes.nerve-ID[a].axes.nerve}).slice(0,2);
 		if(enforcers.length>=1&&pureRand(S.seed+"|scuffle|"+A.ballot+"|"+A.beatNo)<0.7){
-			return playRestraint(S,id,enforcers,false);
+			return playRestraint(S,id,enforcers,false,to);
 		}
 	}
-	return doAccede(S,id,isPlayer);
+	return doAccede(S,id,isPlayer,to);
 }
 
-function playRestraint(S,id,by,scripted){
+function playRestraint(S,id,by,scripted,targetId){
 	const A=S.accession;
+	const to=targetId||A.leaderId;
 	if(id===S.playerId){
 		return demandChoice(S,{key:"acc-scuffle",title:"Hands on your arms",
 			body:"You are barely off the bench before <b>"+esc(shortName(by[0]))+"</b> has your right arm and <b>"+esc(by[1]?shortName(by[1]):"another")+"</b> your left, hissing that you will not do this, trying to walk you bodily to the door as though you had been taken ill. The chapel watches. The count stands at eleven.",
 			options:[
 				{id:"break",label:"Shake them off and cry the formula"},
 				{id:"submit",label:"Let them lead you out"}
-			],extra:{by:by}});
+			],extra:{by:by,target:to}});
 	}
 	if(by.includes(S.playerId)){
 		const other=by.find(function(b){return b!==S.playerId});
@@ -1225,13 +1249,13 @@ function playRestraint(S,id,by,scripted){
 			options:[
 				{id:"seize",label:"Seize his arm"+(scripted?" — the recorded act":"")},
 				{id:"sit",label:"Sit still and let it happen"}
-			],extra:{acceder:id,by:by}});
+			],extra:{acceder:id,by:by,target:to}});
 	}
 	/* AI scuffle resolves on the acceder's nerve */
 	const breaks=scripted||ID[id].axes.nerve>=1||pureRand(S.seed+"|break|"+A.ballot+"|"+A.beatNo)<0.7;
 	const b={type:"scuffle",html:scuffleHtml(S,id,by,breaks)};
 	A.beats.push(b);addLog(S,b.html,"accession");
-	if(breaks)return doAccede(S,id,false,A.leaderId,true);
+	if(breaks)return doAccede(S,id,false,to,true);
 	A.suppressed[id]=true;
 	const e={type:"ledout",html:"<b>"+esc(shortName(id))+"</b> lets himself be walked to the door, and the chapel pretends not to have seen. The count holds at "+A.count+"."};
 	A.beats.push(e);addLog(S,e.html,"accession");
@@ -1246,6 +1270,7 @@ function scuffleHtml(S,id,by,breaks){
 
 function doWalk(S,ids,isPlayer,scripted){
 	const A=S.accession;
+	A.quiet=0;
 	A.walked={ids:ids,beat:A.beatNo};
 	const names=ids.map(shortName).map(esc).join(" and ");
 	const b={type:"walk",html:"<b>"+names+"</b> rise"+(ids.length===1?"s":"")+" — not to speak, but as if the sitting were simply over: yesterday's dinner-trick, tried again. If the room follows them out, the accession is dead."+(scripted?"":"")};
@@ -1254,7 +1279,7 @@ function doWalk(S,ids,isPlayer,scripted){
 	/* the model decides at the next beat whether anyone follows; in scripted play the return beat handles it */
 	if(!A.scripted){
 		const follows=IDS.filter(function(id){
-			return !ids.includes(id)&&id!==S.playerId&&S.oath[id]==="rouen"&&accessionEligible(S,id)&&pureRand(S.seed+"|follow|"+A.ballot+"|"+A.beatNo+"|"+id)<0.3;
+			return !ids.includes(id)&&id!==S.playerId&&S.oath[id]==="rouen"&&accessionEligible(S,id,A.leaderId)&&pureRand(S.seed+"|follow|"+A.ballot+"|"+A.beatNo+"|"+id)<0.3;
 		});
 		if(follows.length>=2){
 			A.phase="adjourned";
@@ -1273,21 +1298,26 @@ function doWalk(S,ids,isPlayer,scripted){
 
 function doAccede(S,id,isPlayer,forcedTarget,afterScuffle){
 	const A=S.accession;
-	if(!accessionEligible(S,id))throw new Error("That cardinal cannot accede in this ballot");
-	const to=A.leaderId;
+	const to=forcedTarget||A.leaderId;
+	if(!accessionEligible(S,id,to))throw new Error("That cardinal cannot accede to that name in this ballot");
+	A.quiet=0;
 	A.acceded.push({id:id,to:to});
-	A.count++;
 	const rec=S.history[S.history.length-1];
 	rec.accessions.push({id:id,from:id,to:to});
-	rec.counts[to]=A.count;
-	rec.leaderId=to;
-	rec.leaderCount=A.count;
-	rec.elected=A.count>=THRESHOLD;
+	rec.counts[to]=(rec.counts[to]||0)+1;
+	let leaderId=null,leaderCount=0;
+	Object.keys(rec.counts).forEach(function(candidate){
+		if(rec.counts[candidate]>leaderCount||(rec.counts[candidate]===leaderCount&&candidate<(leaderId||"~"))){leaderId=candidate;leaderCount=rec.counts[candidate]}
+	});
+	A.leaderId=rec.leaderId=leaderId;
+	A.count=rec.leaderCount=leaderCount;
+	const toCount=rec.counts[to];
+	rec.elected=toCount>=THRESHOLD;
 	let line;
-	if(id==="borgia"&&A.scripted)line="Then the silence breaks from the last place anyone was watching: the youngest man in the room, the hunted pope's nephew, the Vice-Chancellor. <b>Borgia</b> rises. <i>“Ego Senensi Cardinali accedo.”</i> His oath to Rouen is discharged and dead; the count stands at <b>"+A.count+"</b>, and it went through the room, Pius writes, like a knife.";
-	else if(id==="tebaldi"&&A.scripted)line="<b>Tebaldi</b> rises, the quiet Roman both parties had pencilled into their sums. <i>“Et ego Senensi accedo.”</i> <b>"+A.count+"</b>.";
+	if(id==="borgia"&&A.scripted)line="Then the silence breaks from the last place anyone was watching: the youngest man in the room, the hunted pope's nephew, the Vice-Chancellor. <b>Borgia</b> rises. <i>“Ego Senensi Cardinali accedo.”</i> His oath to Rouen is discharged and dead; the count stands at <b>"+toCount+"</b>, and it went through the room, Pius writes, like a knife.";
+	else if(id==="tebaldi"&&A.scripted)line="<b>Tebaldi</b> rises, the quiet Roman both parties had pencilled into their sums. <i>“Et ego Senensi accedo.”</i> <b>"+toCount+"</b>.";
 	else if(id==="colonna"&&afterScuffle!==undefined&&A.scripted)line="<i>“Et ego Senensi Cardinali accedo — eumque Papam facio.”</i> The Protodeacon's voice fills the chapel like a bell. <b>Twelve.</b> Quo audito, Pius writes, the spirit went out of the adversaries, and the whole machination broke.";
-	else line="<b>"+esc(shortName(id))+"</b> rises. <i>“I accede to "+esc(shortName(to))+".”</i> The count stands at <b>"+A.count+"</b> of "+THRESHOLD+".";
+	else line="<b>"+esc(shortName(id))+"</b> rises. <i>“I accede to "+esc(shortName(to))+".”</i> "+esc(shortName(to))+" stands at <b>"+toCount+"</b> of "+THRESHOLD+".";
 	const b={type:"accede",id:id,to:to,html:line};
 	A.beats.push(b);addLog(S,b.html,"accession");
 	if(isPlayer){
@@ -1296,9 +1326,9 @@ function doAccede(S,id,isPlayer,forcedTarget,afterScuffle){
 	}
 	if(S.oath[id]==="rouen"&&to!=="estouteville")S.oath[id]="broken";
 	S.momentum[to]=(S.momentum[to]||0)+1.2;
-	if(A.count>=THRESHOLD){
+	if(toCount>=THRESHOLD){
 		A.phase="done";
-		finalizeElection(S,rec,to,"by accession, at the "+A.count+"th voice");
+		finalizeElection(S,rec,to,"by accession, at the "+toCount+"th voice");
 	}
 	return b;
 }
@@ -1317,7 +1347,7 @@ function afterAccession(S){
 			A.phase="live";
 			A.scripted=false;
 			addLog(S,"The tenth scrutiny fails and the palace has nothing left to burn but patience. Under the memory of Viterbo — locked roofs, bread and water — the College remains for a final, public accession.","accession");
-			ELECTORS.filter(function(c){return c.id!==S.playerId&&accessionEligible(S,c.id)})
+			ELECTORS.filter(function(c){return c.id!==S.playerId&&accessionEligible(S,c.id,A.leaderId)})
 				.sort(function(a,b){return accessionUrge(S,b.id)-accessionUrge(S,a.id)||a.precedence-b.precedence})
 				.some(function(c){doAccede(S,c.id,false);return S.electedId!==null});
 		}
@@ -1396,9 +1426,12 @@ const FEAST_NAMES_1458={
 	8:"Bartholomew I",9:"Louis I",10:"Zephyrinus II"
 };
 function feastName1458(ballotNumber){return FEAST_NAMES_1458[Math.max(1,Math.min(MAX_SCRUTINIES,Number(ballotNumber)||1))]||null}
-function currentRegnalBallot1458(){
-	if(typeof UI!=="undefined"&&UI&&UI.state&&Array.isArray(UI.state.history)&&UI.state.history.length)return UI.state.history[UI.state.history.length-1].ballot;
+function electionBallot1458(state){
+	if(state&&Array.isArray(state.history)&&state.history.length)return state.history[state.history.length-1].ballot;
 	return 2;
+}
+function currentRegnalBallot1458(){
+	return typeof UI!=="undefined"&&UI?electionBallot1458(UI.state):2;
 }
 function papalNameForState(seed,electedId,ballotNumber){
 	if(electedId==="piccolomini")return "Pius II";
@@ -1419,7 +1452,7 @@ function regnalSignalFor(name){
 }
 function choosePlayerRegnalName(state,name){
 	if(!state||state.electedId!==state.playerId)throw new Error("The player has not been elected");
-	const options=regnalOptionsFor(state.playerId);
+	const options=regnalOptionsFor(state.playerId,electionBallot1458(state));
 	if(options.indexOf(name)<0)throw new Error("That regnal name is not available");
 	state.playerRegnalName=name;
 	state.electedName=name;
@@ -1431,7 +1464,7 @@ function finalizeElection(S,record,winner,how){
 	S.electedId=winner;
 	S.flags.electHow=how;
 	S.flags.electIntegrity=computeElectionIntegrity(S,record,winner);
-	S.electedName=winner===S.playerId?null:papalNameForState(S.seed,winner);
+	S.electedName=winner===S.playerId?null:papalNameForState(S.seed,winner,record.ballot);
 	if(S.accession)S.accession.phase="done";
 	const w=ID[winner];
 	addLog(S,"It is done. The cardinals rise as one man and make the first obeisance, kissing the feet of him they have made; then, seat by seat, the election is made <i>unanimiter et concorditer</i> — unanimous, as the phrase and the fiction require.","election");
@@ -1455,10 +1488,10 @@ function autoAccessionChoice(S){
 	const A=S.accession;
 	if(!A||A.phase!=="live")return null;
 	if(A.scripted&&!S.flags.divergedFromRecord)return null; /* the script will demand choices as needed */
-	if(!accessionEligible(S,S.playerId))return null;
+	if(!accessionEligible(S,S.playerId,A.leaderId))return null;
 	const line=playerLine(S);
-	if(A.leaderId===line&&A.count>=THRESHOLD-3)return {act:"accede"};
-	if(accessionUrge(S,S.playerId)>9)return {act:"accede"};
+	if(A.leaderId===line&&A.count>=THRESHOLD-3)return {act:"accede",target:A.leaderId};
+	if(accessionUrge(S,S.playerId)>9)return {act:"accede",target:A.leaderId};
 	return null;
 }
 function runHeadless(seed,playerId,mode,maxBallots){
@@ -1658,6 +1691,20 @@ function decisionSpec(S){
 				]};
 		}
 		case "midnight":{
+			if(S.playerId==="estouteville"){
+				if(S.flags.pactHeld)return {key:"midnight",title:"Eleven names, one missing",
+					body:"The paper lies folded in Avignon's hand: eleven names, eleven oaths, one voice short. Signatures are not votes, and the Italian doors have begun closing. You can spend the last dark hours making every promise personal, or trust the men who have already put their honour on the page.",
+					options:[
+						{id:"press",label:"Send Avignon back through the cells — witness every oath twice"},
+						{id:"trust",label:"Trust the signatures; keep your purse for daylight"}
+					]};
+				return {key:"midnight",title:"The night you left open",
+					body:"There is no paper to enforce and no eleven to trust. Avignon reports the Italians closing their doors while Siena's friends move freely between them. You can begin the canvass you declined after dinner, late and expensively, or let the scrutiny decide what your restraint was worth.",
+					options:[
+						{id:"late",label:"Canvass now — late terms are still terms"},
+						{id:"trust",label:"Let the scrutiny speak; spend nothing"}
+					]};
+			}
 			if(S.playerId==="piccolomini")return {key:"midnight",title:"Nescis quia iam papam habemus?",
 				body:"Past the middle of the night, a hand on your shoulder: <b>Calandrini</b>, half-lit, half-ashamed. <i>“Quid ais, Aenea? Do you not know we already have a pope? Some cardinals met in the latrines and settled to elect Guillaume — they are only waiting for daylight.”</i> He advises you, kindly, to go over in time and not be found among the last. Eleven voices, he says. Perhaps twelve by Terce.",
 				options:[
@@ -1716,8 +1763,8 @@ function decisionSpec(S){
 				options:[{id:"ok",label:"Witness it"}]};
 		}
 		case "regnal":{
-			const feast=feastName1458(currentRegnalBallot1458());
-			const opts=regnalOptionsFor(S.playerId).map(function(n){
+			const ballot=electionBallot1458(S),feast=feastName1458(ballot);
+			const opts=regnalOptionsFor(S.playerId,ballot).map(function(n){
 				return {id:n,label:n+(n===feast?" · feast-day choice":"")+" — "+regnalSignalFor(n)};
 			});
 			return {key:"regnal",title:"By what name?",
@@ -1777,7 +1824,7 @@ function resolveDecision(S,choiceId){
 			break;
 		}
 		case "acc-turn":{
-			if(choiceId==="accede"){doAccede(S,S.playerId,true);}
+			if(choiceId==="accede"){doAccede(S,S.playerId,true,S.accession.leaderId);}
 			else{S.flags.divergedFromRecord=true;if(S.accession)S.accession.scripted=false;addLog(S,"You keep your seat. Somewhere a notary's future sentence about you dies unwritten; the record is broken, and the room must now find its twelve without your recorded voice.","accession");}
 			break;
 		}
@@ -1789,12 +1836,12 @@ function resolveDecision(S,choiceId){
 			break;
 		}
 		case "acc-scuffle":{
-			const by=extra.by||[];
+			const by=extra.by||[],target=extra.target||S.accession.leaderId;
 			if(choiceId==="break"){
 				const b={type:"scuffle",html:scuffleHtml(S,S.playerId,by,true)};
 				S.accession.beats.push(b);addLog(S,b.html,"accession");
 				S.conscience.brokeFree=true;
-				doAccede(S,S.playerId,true,S.accession.leaderId,true);
+				doAccede(S,S.playerId,true,target,true);
 			}else{
 				S.accession.suppressed[S.playerId]=true;
 				S.flags.divergedFromRecord=true;S.accession.scripted=false;
@@ -1805,13 +1852,13 @@ function resolveDecision(S,choiceId){
 			break;
 		}
 		case "acc-restrain":{
-			const acceder=extra.acceder;
+			const acceder=extra.acceder,target=extra.target||S.accession.leaderId;
 			if(choiceId==="seize"){
 				S.conscience.laidHands=true;
 				const breaks=(S.accession.scripted&&!S.flags.divergedFromRecord)||ID[acceder].axes.nerve>=1||pureRand(S.seed+"|pbreak|"+S.accession.ballot+"|"+S.accession.beatNo)<0.7;
 				const b={type:"scuffle",html:scuffleHtml(S,acceder,[S.playerId].concat((extra.by||[]).filter(function(x){return x!==S.playerId})).slice(0,2),breaks)};
 				S.accession.beats.push(b);addLog(S,b.html,"accession");
-				if(breaks)doAccede(S,acceder,false,S.accession.leaderId,true);
+				if(breaks)doAccede(S,acceder,false,target,true);
 				else{
 					S.accession.suppressed[acceder]=true;
 					const e={type:"ledout",html:"<b>"+esc(shortName(acceder))+"</b> falters under your grip and lets himself be sat back down. The chapel exhales. The count holds — for now."};
@@ -1821,7 +1868,7 @@ function resolveDecision(S,choiceId){
 			}else{
 				const b={type:"accede-clear",html:"You sit still. No hand is laid on him; he crosses the floor unimpeded and turns to the College."};
 				S.accession.beats.push(b);addLog(S,b.html,"accession");
-				doAccede(S,acceder,false,S.accession.leaderId);
+				doAccede(S,acceder,false,target);
 			}
 			break;
 		}
@@ -1910,7 +1957,16 @@ function holdPact(S,written,exceptId){
 }
 
 function resolveMidnight(S,choiceId){
-	if(S.playerId==="piccolomini"){
+	if(S.playerId==="estouteville"){
+		if(choiceId==="press"||choiceId==="late"){
+			if(!S.flags.pactHeld)holdPact(S,false);
+			S.momentum.estouteville=(S.momentum.estouteville||0)+1.1;
+			adjustMetric(S,"secrecy",-3);
+			addLog(S,"You send Avignon back through the cells and follow by another corridor, turning a collective promise into a succession of private debts. The arithmetic firms, and the whole palace hears the price being revised.","action");
+		}else{
+			addLog(S,S.flags.pactHeld?"You trust the signatures. Eleven men have sworn; if an oath needs buying twice, it was never an oath. The purse closes and the lamps burn down.":"You let the night go. No paper changes hands, no oath is demanded, and the morning will put an exact price on restraint.","action");
+		}
+	}else if(S.playerId==="piccolomini"){
 		if(choiceId==="refuse"){S.conscience.refusedPact=true;adjustMetric(S,"standing",3);addLog(S,"<i>“Fefellisti me — no: you have deceived yourself, and Italy your fatherland with you, unless you come to your senses.”</i> You send Calandrini back into the dark with his kindness refused, and go, in your nightgown and your gout, to wake the Italians. If Rouen is to be beaten, it will be by men roused before Terce.","action");}
 		else if(choiceId==="yield"){S.conscience.yieldedToRouen=true;S.flags.playerLine="estouteville";addLog(S,"You thank him, and mean it, and by morning your compliments are with Rouen. History will now need a different pivot; you have declined the part.","action");S.flags.divergedFromRecord=true;}
 		else addLog(S,"You say nothing, and let him watch you pray, which unsettles him more than argument would. He leaves less certain than he came — and the night is still yours to use.","action");
@@ -2122,7 +2178,7 @@ function validateData(){
 /* ===== 05-ui.js ===== */
 var SAVE_SCHEMA=1;
 var SAVE_KEY="extra-omnes-1458-v1";
-var UI={state:null,selected:"piccolomini",mode:"historical",filter:"all",search:"",dossierOpen:null,promiseOpen:false,colloquyOpen:false,modalReturnFocus:null};
+var UI={state:null,selected:"piccolomini",mode:"historical",filter:"all",search:"",dossierOpen:null,promiseOpen:false,colloquyOpen:false,actionResult:null,modalReturnFocus:null};
 
 function hasDOM(){return typeof document!=="undefined"&&document&&document.getElementById}
 function $(id){return document.getElementById(id)}
@@ -2167,7 +2223,7 @@ function boot(){
 		const bar=$("continuebar");
 		if(bar){
 			bar.hidden=false;
-			$("continuebtn").onclick=function(){UI.state=saved;showGame();renderAll()};
+			$("continuebtn").onclick=function(){resetTransientUI();UI.state=saved;showGame();renderAll()};
 			$("discardbtn").onclick=function(){clearSave();bar.hidden=true;toast("The old chronicle is burned.")};
 		}
 	}
@@ -2177,6 +2233,7 @@ function wireChrome(){
 	$("startbtn").onclick=function(){
 		const seed=($("seedinput").value||"").trim()||("MCDLVIII-"+Math.floor(Math.random()*9000+1000));
 		clearSave();
+		resetTransientUI();
 		UI.state=initState(UI.selected,seed,UI.mode);
 		saveGame();
 		showGame();renderAll();
@@ -2239,10 +2296,11 @@ function openScrutinyCount1458(record){
 	const running={};let index=0,finished=false;
 	function finish(){
 		if(finished)return;finished=true;if(UI.modalTimer)clearTimeout(UI.modalTimer);
+		const documentedAdjournment=record.ballot===1&&record.scripted;
 		list.innerHTML=scrutinyCountRows1458(record,record.counts,true);
 		progress.textContent="Count complete · "+record.electors+" electors · "+record.threshold+" needed";
-		paper.innerHTML=record.leaderId?"<b>"+esc(shortName(record.leaderId))+"</b> ends on "+record.leaderCount+". "+(record.elected?"The threshold is reached.":"The accession may now begin."):"No name is written.";
-		skip.textContent=record.elected?"Continue to the election":"Proceed to the accession";
+		paper.innerHTML=record.leaderId?"<b>"+esc(shortName(record.leaderId))+"</b> ends on "+record.leaderCount+". "+(record.elected?"The threshold is reached.":documentedAdjournment?"The first accession is immediately broken for dinner.":"The accession may now begin."):"No name is written.";
+		skip.textContent=record.elected?"Continue to the election":documentedAdjournment?"Close the count":"Proceed to the accession";
 		skip.onclick=function(){UI.modalMandatory=false;closeModal(true)};
 		skip.focus();
 	}
@@ -2259,8 +2317,9 @@ function openScrutinyCount1458(record){
 	const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	if(reduced)finish();else UI.modalTimer=setTimeout(reveal,420);
 }
+function resetTransientUI(){UI.dossierOpen=null;UI.promiseOpen=false;UI.colloquyOpen=false;UI.actionResult=null}
 function showGame(){$("screen-select").hidden=true;$("screen-game").hidden=false;window.scrollTo(0,0)}
-function showSelect(){$("screen-game").hidden=true;$("screen-select").hidden=false;window.scrollTo(0,0)}
+function showSelect(){resetTransientUI();$("screen-game").hidden=true;$("screen-select").hidden=false;window.scrollTo(0,0)}
 
 function buildSelect(){buildCards()}
 function buildCards(){
@@ -2277,11 +2336,15 @@ function buildCards(){
 			"<span class='selsee'>"+esc(c.see)+"</span>"+
 			"<span class='selhook'>"+esc(c.hook)+"</span>"+
 			"<span class='selmeta'><span class='chip chip-"+c.faction+"'>"+esc(FACTIONS[c.faction].label)+"</span><span class='stars' role='img' aria-label='Difficulty "+c.stars+" of 3' title='Difficulty "+c.stars+" of 3'><span aria-hidden='true'>"+"★".repeat(c.stars)+"<span class='dimstar'>"+"★".repeat(3-c.stars)+"</span></span></span> <span class='age'>æt. "+c.age+"</span></span>";
-		card.onclick=function(){UI.selected=c.id;buildCards();$("selblurb").innerHTML="<b>"+esc(c.name)+".</b> "+c.blurb+"<div class='record'>"+esc(c.record)+"</div>"};
+		card.onclick=function(){UI.selected=c.id;buildCards()};
 		grid.appendChild(card);
 	});
 	const sel=ID[UI.selected];
-	if(sel)$("selblurb").innerHTML="<b>"+esc(sel.name)+".</b> "+sel.blurb+"<div class='record'>"+esc(sel.record)+"</div>";
+	if(sel){
+		$("selblurb").innerHTML="<b>"+esc(sel.name)+".</b> "+sel.blurb+"<div class='record'>"+esc(sel.record)+"</div>";
+		$("selection-choice").innerHTML="Selected: <b>"+esc(shortName(sel.id))+"</b>";
+		$("startbtn").textContent="Enter as "+shortName(sel.id);
+	}
 }
 
 /* ---------- game rendering ---------- */
@@ -2346,6 +2409,44 @@ function renderBoard(S){
 }
 function forecastNothing(){return {}}
 
+function rememberActionResult(S,act,before){
+	const fresh=S.log.slice(before);
+	const outcome=fresh.length?fresh[fresh.length-1]:null;
+	UI.actionResult={ballot:S.ballotNo,id:act.id,title:act.label,html:outcome?outcome.html:"The act is done."};
+}
+
+function actionResultHtml(S){
+	const result=UI.actionResult;
+	if(!result||result.ballot!==S.ballotNo)return "";
+	let detail=result.html;
+	if(result.id==="sound"&&S.lastSounding){
+		detail+="<div class='sndnote'>Likely next-scrutiny ranges</div>"+S.lastSounding.rows.map(function(row){return "<div class='sndrow'><span>"+esc(shortName(row.id))+"</span><span class='sndrange'>"+row.lo+"–"+row.hi+"</span></div>"}).join("");
+	}
+	return "<div class='action-result' role='status' aria-live='polite'><div class='action-result-title'>Outcome · "+esc(result.title)+"</div>"+detail+"</div>";
+}
+
+function alignmentLabel(S,electorId,line){
+	if(electorId===line)return "cannot write his own name";
+	const score=scoreCandidate(S,electorId,line,{},0);
+	if(score>=9)return "firmly inclined";
+	if(score>=6)return "leaning that way";
+	if(score>=3)return "persuadable";
+	if(score>=0)return "cool";
+	return "opposed";
+}
+function relationshipLabel(S,id){
+	const trust=S.trust[id]||0;
+	if(trust>=70)return "warm";
+	if(trust>=55)return "cordial";
+	if(trust>=40)return "guarded";
+	return "strained";
+}
+function alignmentReadHtml(S,id){
+	if(id===S.playerId)return "<div class='alignment-read'><b>Your line:</b> "+esc(shortName(playerLine(S)))+".</div>";
+	const line=playerLine(S);
+	return "<div class='alignment-read'><b>Live read:</b> "+esc(alignmentLabel(S,id,line))+" towards "+esc(shortName(line))+" · "+esc(relationshipLabel(S,id))+" with you.</div>";
+}
+
 function renderCentre(S){
 	const c=$("centre");c.innerHTML="";
 	if(S.pending){
@@ -2383,7 +2484,7 @@ function renderCentre(S){
 	}
 	/* the interval: actions + the paper */
 	const a=el("div","actions");
-	a.innerHTML="<div class='panel-title'>The interval · "+S.ap+" of 2 acts remain</div>";
+	a.innerHTML="<div class='panel-title'>The interval · "+S.ap+" of 2 acts remain</div>"+actionResultHtml(S);
 	ACTIONS.forEach(function(act){
 		const row=el("div","act-row");
 		const b=el("button","btn act-btn"+(S.ap<act.cost?" off":""),act.label);
@@ -2391,7 +2492,9 @@ function renderCentre(S){
 			if(S.ap<act.cost){toast("You have spent this interval.");return}
 			if(act.id==="promise"){UI.promiseOpen=!UI.promiseOpen;UI.colloquyOpen=false;renderAll();return}
 			if(act.id==="colloquy"){UI.colloquyOpen=!UI.colloquyOpen;UI.promiseOpen=false;renderAll();return}
+			const before=S.log.length;
 			try{performAction(S,act.id)}catch(e){toast(e.message);return}
+			rememberActionResult(S,act,before);
 			UI.promiseOpen=UI.colloquyOpen=false;
 			renderAll();
 		};
@@ -2408,6 +2511,7 @@ function renderCentre(S){
 	if(S.ballotNo<MAX_SCRUTINIES){
 		const sel=el("select","voteselect");
 		sel.id="votesel";
+		sel.setAttribute("aria-label","Name on your scrutiny paper");
 		CANDIDATE_IDS.filter(function(id){return id!==S.playerId}).sort(function(a,b){return ID[a].precedence-ID[b].precedence}).forEach(function(id){
 			const o=document.createElement("option");o.value=id;o.textContent=displayName(id)+" ("+shortName(id)+")";
 			sel.appendChild(o);
@@ -2418,12 +2522,14 @@ function renderCentre(S){
 		const cast=el("button","btn primary","Write the name and go to the chalice");
 		cast.onclick=function(){
 			let record;try{record=beginScrutiny(S,[sel.value])}catch(e){toast(e.message);return}
+			UI.actionResult=null;
 			renderAll();
 			openScrutinyCount1458(record);
 		};
 		const blank=el("button","btn ghost","Cast a blank paper");
 		blank.onclick=function(){
 			let record;try{record=beginScrutiny(S,[])}catch(e){toast(e.message);return}
+			UI.actionResult=null;
 			renderAll();
 			openScrutinyCount1458(record);
 		};
@@ -2434,15 +2540,17 @@ function renderCentre(S){
 }
 function promisePicker(S){
 	const box=el("div","subpick");
-	const os=el("select");OFFICES.filter(function(o){return officeAvailableTo(S,o.id,S.playerId)}).forEach(function(o){
+	const os=el("select");os.setAttribute("aria-label","Office to promise");OFFICES.filter(function(o){return officeAvailableTo(S,o.id,S.playerId)}).forEach(function(o){
 		const opt=document.createElement("option");opt.value=o.id;opt.textContent=o.label;os.appendChild(opt);
 	});
-	const ts=el("select");IDS.filter(function(id){return id!==S.playerId}).sort(function(a,b){return ID[a].precedence-ID[b].precedence}).forEach(function(id){
-		const opt=document.createElement("option");opt.value=id;opt.textContent=displayName(id);ts.appendChild(opt);
+	const ts=el("select");ts.setAttribute("aria-label","Beneficiary of the promise");IDS.filter(function(id){return id!==S.playerId}).sort(function(a,b){return ID[a].precedence-ID[b].precedence}).forEach(function(id){
+		const opt=document.createElement("option");opt.value=id;opt.textContent=displayName(id)+" · "+relationshipLabel(S,id);ts.appendChild(opt);
 	});
 	const go=el("button","btn","Pledge it");
 	go.onclick=function(){
+		const before=S.log.length;
 		try{performAction(S,"promise",{office:os.value,target:ts.value})}catch(e){toast(e.message);return}
+		rememberActionResult(S,ACTIONS.find(function(a){return a.id==="promise"}),before);
 		UI.promiseOpen=false;renderAll();
 	};
 	const note=el("div","subnote","");
@@ -2453,15 +2561,19 @@ function promisePicker(S){
 }
 function colloquyPicker(S){
 	const box=el("div","subpick");
-	const ts=el("select");IDS.filter(function(id){return id!==S.playerId&&!S.ill[id]}).sort(function(a,b){return ID[a].precedence-ID[b].precedence}).forEach(function(id){
-		const opt=document.createElement("option");opt.value=id;opt.textContent=displayName(id);ts.appendChild(opt);
+	const line=playerLine(S);
+	const ts=el("select");ts.setAttribute("aria-label","Cardinal to approach");IDS.filter(function(id){return id!==S.playerId&&!S.ill[id]}).sort(function(a,b){return ID[a].precedence-ID[b].precedence}).forEach(function(id){
+		const opt=document.createElement("option");opt.value=id;opt.textContent=displayName(id)+" · "+alignmentLabel(S,id,line);ts.appendChild(opt);
 	});
 	const go=el("button","btn","Walk with him");
 	go.onclick=function(){
+		const before=S.log.length;
 		try{performAction(S,"colloquy",{target:ts.value})}catch(e){toast(e.message);return}
+		rememberActionResult(S,ACTIONS.find(function(a){return a.id==="colloquy"}),before);
 		UI.colloquyOpen=false;renderAll();
 	};
-	box.appendChild(ts);box.appendChild(go);
+	const note=el("div","subnote","You will argue for <b>"+esc(shortName(line))+"</b>; this meeting changes the elector's inclination, not your chosen line.");
+	box.appendChild(ts);box.appendChild(go);box.appendChild(note);
 	return box;
 }
 function renderAccession(S,c){
@@ -2470,11 +2582,22 @@ function renderAccession(S,c){
 	d.innerHTML="<div class='panel-title acc-title'>The accessio · "+esc(shortName(A.leaderId))+" stands at "+A.count+" of "+THRESHOLD+"</div>"+
 		"<div class='acc-feed'>"+A.beats.slice(-7).map(function(b){return "<div class='beat beat-"+b.type+"'>"+(b.html||"")+"</div>"}).join("")+"</div>";
 	const controls=el("div","acc-controls");
-	const eligible=accessionEligible(S,S.playerId);
-	const acc=el("button","btn primary"+(eligible?"":" off"),eligible?("Rise: accede to "+shortName(A.leaderId)):"Your voice already counts for "+shortName(A.leaderId));
+	const targets=accessionTargets(S,S.playerId);
+	let targetSelect=null;
+	if(targets.length>1){
+		targetSelect=el("select","acc-target");
+		targetSelect.setAttribute("aria-label","Candidate to receive your accession");
+		targets.forEach(function(id){
+			const option=document.createElement("option");option.value=id;option.textContent=shortName(id)+" · "+(S.history[S.history.length-1].counts[id]||0)+" voices";targetSelect.appendChild(option);
+		});
+		controls.appendChild(targetSelect);
+	}
+	const chosen=function(){return targetSelect?targetSelect.value:targets[0]};
+	const acc=el("button","btn primary"+(targets.length?"":" off"),targets.length?("Rise: accede"+(targets.length===1?" to "+shortName(targets[0]):"")):"No lawful transfer remains");
 	acc.onclick=function(){
-		if(!eligible){toast("Your written voice already stands with the leader.");return}
-		stageAccessionChoice(S,{act:"accede"});stepAccession(S);renderAll();
+		const target=chosen();
+		if(!target){toast("Your paper and your own name leave no lawful target.");return}
+		stageAccessionChoice(S,{act:"accede",target:target});stepAccession(S);renderAll();
 	};
 	const hold=el("button","btn","Hold — let the room move");
 	hold.onclick=function(){stepAccession(S);renderAll()};
@@ -2482,7 +2605,7 @@ function renderAccession(S,c){
 	walk.onclick=function(){stageAccessionChoice(S,{act:"walk"});stepAccession(S);renderAll()};
 	controls.appendChild(acc);controls.appendChild(hold);controls.appendChild(walk);
 	d.appendChild(controls);
-	d.appendChild(el("div","acc-note","Any man whose written voice went elsewhere may rise and carry it to one who had votes. Twelve elects on the floor, in the open, with everyone watching everyone."));
+	d.appendChild(el("div","acc-note","Choose any name that received a scrutiny vote, except your own name and the name already on your paper. Twelve elects on the floor, in the open, with everyone watching everyone."));
 	c.appendChild(d);
 }
 function renderChronicle(S){
@@ -2505,7 +2628,7 @@ function renderSide(S){
 		const open=UI.dossierOpen===cd.id;
 		return "<button type='button' class='dosrow"+(open?" open":"")+(S.ill[cd.id]?" ill":"")+"' data-dos='"+cd.id+"' aria-expanded='"+open+"'>"+
 			"<div class='doshead'><span class='chip chip-"+cd.faction+"'></span><b>"+esc(shortName(cd.id))+"</b> <span class='dossee'>"+esc(cd.name)+(cd.id===S.playerId?" — you":"")+(S.ill[cd.id]?" · fevered":"")+"</span></div>"+
-			(open?"<div class='dosbody'>"+cd.blurb+"<div class='record'>"+esc(cd.record)+"</div></div>":"")+
+			(open?"<div class='dosbody'>"+cd.blurb+"<div class='record'>"+esc(cd.record)+"</div>"+alignmentReadHtml(S,cd.id)+"</div>":"")+
 		"</button>";
 	}).join("");
 	dos.querySelectorAll("[data-dos]").forEach(function(row){
@@ -2556,13 +2679,13 @@ const ACCESSION_1458_ENGINE={
 	autoChoiceFor:autoChoiceFor,performAction:performAction,ACTIONS:ACTIONS,
 	beginScrutiny:beginScrutiny,validatePlayerPicks:validatePlayerPicks,
 	startAccession:startAccession,stepAccession:stepAccession,stageAccessionChoice:stageAccessionChoice,
-	accessionEligible:accessionEligible,accessionUrge:accessionUrge,autoAccessionChoice:autoAccessionChoice,
+	accessionTargets:accessionTargets,accessionEligible:accessionEligible,accessionUrge:accessionUrge,autoAccessionChoice:autoAccessionChoice,
 	forecastCounts:forecastCounts,makeSounding:makeSounding,scoreCandidate:scoreCandidate,aiVote:aiVote,
 	promiseOffice:promiseOffice,officeAvailableTo:officeAvailableTo,
 	sessionLabel:sessionLabel,ballotDateLabel:ballotDateLabel,scrutinyLabel:scrutinyLabel,roman:roman,
 	objectiveFor:objectiveFor,playerLine:playerLine,factionLine:factionLine,feverUrgency:feverUrgency,
 	computeElectionIntegrity:computeElectionIntegrity,finalizeElection:finalizeElection,
-	papalNameForState:papalNameForState,feastName1458:feastName1458,regnalOptionsFor:regnalOptionsFor,regnalSignalFor:regnalSignalFor,
+	papalNameForState:papalNameForState,feastName1458:feastName1458,electionBallot1458:electionBallot1458,regnalOptionsFor:regnalOptionsFor,regnalSignalFor:regnalSignalFor,
 	choosePlayerRegnalName:choosePlayerRegnalName,
 	scoreGame:scoreGame,achievementsFor:achievementsFor,computeFinale:computeFinale,
 	validateData:validateData,runHeadless:runHeadless,normaliseState:normaliseState,
