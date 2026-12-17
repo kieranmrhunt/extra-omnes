@@ -1671,6 +1671,10 @@ function renderPressures(){
 		el("div",{class:"nbar"},el("span",{style:`width:${S.metrics[k]}%`}))
 	)));
 }
+const DOSSIER_HISTORY = {
+	stuart:`<h4>Historical note</h4><p>After losing his income in exile, the Jacobite claimant was offered £4,000 a year by George III. Stefano Borgia helped make the case for relief. On 26 February 1800, Stuart wrote from inside the conclave to thank Sir John Coxe Hippisley for his part in securing it.</p><p class="dim"><a href="https://yourphotocard.com/Ascanius/documents/Memoirs%20of%20the%20Pretenders%20and%20their%20Adherents.pdf#page=114" target="_blank" rel="noopener">Stuart’s letter from the conclave</a></p>`,
+	borgia:`<h4>Historical note</h4><p>In 1799, Borgia wrote to Sir John Coxe Hippisley about the plight of his fellow cardinal Henry Benedict Stuart. His appeal helped secure a £4,000-a-year pension for the Jacobite claimant from George III, the king whose throne Stuart claimed.</p><p class="dim"><a href="https://searcharchives.bl.uk/catalog/040-002087597" target="_blank" rel="noopener">Borgia’s correspondence, British Library Add MS 34639</a></p>`
+};
 function showDossier(id){
 	const e=ID[id];
 	const axes=["restore","adapt","austria","bourbon","curia","compromise","severity","monastic","temporal"];
@@ -1690,7 +1694,7 @@ function showDossier(id){
 	const choices=!S.over&&hasArrived(S.playerId)&&hasArrived(id)&&id!==S.playerId&&S.ap>0
 		?[{label:`Seek a colloquy with ${e.short}`,small:"Spend one action only when you choose what to ask.",fn:()=>openColloquyWith(e)}]
 		:[];
-	showModal(e.name,`<div class="manual"><div class="identity-row">${portraitMarkup(id,"dossier-portrait")}<div><p><b>${esc(ORDER_NAME[e.order])}</b> · age ${e.age} · ${esc(e.country)}${!hasArrived(id)?" · <b>travelling; admitted 12 December</b>":""}</p><p>${esc(e.office)}</p></div></div><p>${esc(e.role)}</p><p>${primaryTags(e).map(t=>`<span class="chip">${esc(displayLabel(t))}</span>`).join(" ")}</p><h4>Current position</h4><p>${supportText}. Papabile rating: <b>${e.papabile}/10</b>.</p>${privateText}${debtText}<h4>Alignment with you</h4><div class="alignment-summary"><b>${esc(alignment.label)}</b><span>${alignment.score}% modelled alignment</span></div><div class="alignment-track"><span style="width:${alignment.score}%"></span></div><p class="dim">${alignmentNote}</p><h4>Political-theological profile</h4>${axisHtml}</div>`,choices);
+	showModal(e.name,`<div class="manual"><div class="identity-row">${portraitMarkup(id,"dossier-portrait")}<div><p><b>${esc(ORDER_NAME[e.order])}</b> · age ${e.age} · ${esc(e.country)}${!hasArrived(id)?" · <b>travelling; admitted 12 December</b>":""}</p><p>${esc(e.office)}</p></div></div><p>${esc(e.role)}</p>${Object.hasOwn(DOSSIER_HISTORY,id)?DOSSIER_HISTORY[id]:""}<p>${primaryTags(e).map(t=>`<span class="chip">${esc(displayLabel(t))}</span>`).join(" ")}</p><h4>Current position</h4><p>${supportText}. Papabile rating: <b>${e.papabile}/10</b>.</p>${privateText}${debtText}<h4>Alignment with you</h4><div class="alignment-summary"><b>${esc(alignment.label)}</b><span>${alignment.score}% modelled alignment</span></div><div class="alignment-track"><span style="width:${alignment.score}%"></span></div><p class="dim">${alignmentNote}</p><h4>Political-theological profile</h4>${axisHtml}</div>`,choices);
 }
 function showExactRoll(){
 	if(!S||!S.over){toast("The identity-level simulation remains sealed until the election ends.");return}
