@@ -58,10 +58,311 @@ const names={fieschi:"Fieschi",isidore:"Isidore",bessarion:"Bessarion",rouen:"d�
 const key="eo.borgia.1";
 const chapter=s=>chapters[s.index];
 const limit=x=>Math.min(5,Math.max(-5,x));
-function tie(s,id,n){s.friends[id]=limit((s.friends[id]||0)+n)}
+const bounds=x=>Math.max(0,Math.min(100,Math.round(x)));
+const axes={regard:"Likes you",trust:"Trusts your word",debt:"Owes you",fear:"Fears your election",viability:"Thinks you can win"};
+const baseline={regard:50,trust:50,debt:0,fear:10,viability:20};
+const succession=[["latino","orsini"],["prospero","colonna"],["siena","francesco"],["friar","giuliano"],["pietro","marco"],["cibo","cibo2"]];
+const hasWon=(s,id)=>s.results.some(r=>r.winner===id);
+function assessment(s,id){
+  return s.house?.politics[id]||{...baseline,regard:bounds(50+7*(s.friends[id]||0)),debt:s.owed[id]?40:0};
+}
+// Upgrade old saves at the point of use, without inventing earlier choices,
+// paying an interval twice or touching the random stream.
+function upgrade(s){
+  if(!s.house){
+    s.house={year:chapter(s).year,origin:s.index,politics:{},alliances:{},pacts:[],pact:null,
+      offices:{valencia:1458},kin:{gandia:false,cesare:false,lucrezia:false},mortgage:false,
+      events:[],accounts:[],step:0};
+    for(const id of new Set([...s.roll,...Object.keys(s.friends),...Object.keys(s.owed)])){
+      if(id!=="borgia")s.house.politics[id]=assessment(s,id);
+    }
+  }
+  return s;
+}
+function alter(s,id,diff){
+  if(!id||id==="borgia")return;
+  const p=assessment(s,id);
+  for(const [key,delta] of Object.entries(diff))p[key]=bounds(p[key]+delta);
+  s.house.politics[id]=p;
+}
+function tie(s,id,n){
+  upgrade(s);
+  alter(s,id,{regard:7*n});
+  s.friends[id]=limit((s.friends[id]||0)+n);
+}
+function bond(s,id,kept){
+  s.house.alliances[id]=kept?"kept":"broken";
+  alter(s,id,kept?{trust:16,debt:12}:{trust:-32,fear:13});
+}
+function canPact(s,v,id){
+  return s.stage==="canvass"&&s.hours>0&&v!=="borgia"&&id!=="borgia"&&id!==v&&s.roll.includes(v)&&
+    s.contenders.includes(id)&&!s.visited.includes(v)&&!s.house?.pact&&assessment(s,v).trust>=35&&
+    !s.house?.pacts.some(p=>p.year===chapter(s).year&&p.v===v);
+}
+function settlePact(s,r){
+  const h=s.house,p=h.pact;
+  if(!p)return;
+  const {v,id}=p,kept=r.roll.borgia===id;
+  const consequence=kept?"You kept your promise to "+names[v]+" and voted for "+names[id]+".":
+    "You promised "+names[v]+" a vote for "+names[id]+" and broke your word.";
+  bond(s,v,kept);tie(s,v,kept?1:-2);
+  if(!kept)for(const t of s.roll)if(t!==v)alter(s,t,{trust:-3});
+  h.pacts.push({...p,year:chapter(s).year,ballot:s.rounds.length,kept});
+  r.notes.push(consequence);s.notes.push(consequence);h.pact=null;
+}
 function random(s){
   s.rng=(Math.imul(s.rng,1664525)+1013904223)>>>0;
   return s.rng/4294967296;
+}
+// The documents support the circumstances of each decision. The bargains,
+// prices, political reactions and the policies of alternative popes are play.
+const dbi="https://www.treccani.it/enciclopedia/";
+const sources={
+  fellows:["K. Fellows, The Long Apprenticeship (Oxford, 2020)","https://ora.ox.ac.uk/objects/uuid%3A5c8b67df-2fea-4104-baae-c3fbf5adb096"],
+  career:["Treccani · Alessandro VI",dbi+"alessandro-vi_%28Enciclopedia-dei-Papi%29/"],
+  brother:["Treccani · Rodrigo’s brother",dbi+"pier-luigi-borgia_%28Dizionario-Biografico%29/"],
+  palace:["Palazzo Sforza Cesarini · The origins","https://www.palazzosforzacesarini.it/en/the-origins/"],
+  clerks:["Treccani · Bartolomeo Sacchi",dbi+"sacchi-bartolomeo-detto-il-platina_%28Dizionario-Biografico%29/"],
+  valencia:["Institut d’Estudis Catalans · Fernando II de Aragón y el papa Alejandro VI, n. 5","https://publicacions.iec.cat/repository/pdf/00000395/00000059.pdf#page=3"],
+  duke:["Treccani · Rodrigo’s eldest son",dbi+"pier-luigi-borgia_res-9f3b542d-87e8-11dc-8e9d-0016357eee51_%28Dizionario-Biografico%29/"],
+  heir:["Treccani · Giovanni, Duke of Gandía",dbi+"borgia-giovanni-duca-di-gandia_%28Dizionario-Biografico%29/"],
+  florence:["Treccani · Lorenzo de’ Medici",dbi+"lorenzo-de-medici_%28Dizionario-Biografico%29/"],
+  cesare:["Treccani · Cesare",dbi+"cesare-borgia_%28Dizionario-Biografico%29/"],
+  lucrezia:["Treccani · Lucrezia",dbi+"lucrezia-borgia-duchessa-di-ferrara_%28Dizionario-Biografico%29/"]
+};
+const offices={
+  valencia:["Valencia",45],palace:["Rents at the old Mint",12],fees:["Chancery fees",16],
+  exemption:["Valencian appeals",12],market:["Subiaco market",15],
+  porto:["Bishopric of Porto",25],cartagena:["Cartagena",25],mallorca:["Majorca",22]
+};
+const interests={court:"the Curia",letters:"learning",peace:"diplomacy",family:"the great houses"};
+const patrons={
+  siena:["peace","The pope wants ships for the Adriatic. He’ll pay handsomely for a useful introduction."],
+  rouen:["court","The French household wants its men at the desks where the fees are collected."],
+  bessarion:["letters","The pope has a weakness for Greek manuscripts. So, suddenly, does everybody else."],
+  pietro:["court","The new pope means to decide who draws up his letters. Having paid for the job is no protection."],
+  ammannati:["letters","The new pope knows what a good secretary costs. He’ll share the expense."],
+  friar:["family","A surprising number of the pope’s relations have turned up in Rome. They all need introductions."],
+  roverella:["peace","Ravenna’s former archbishop wants a fair hearing for Naples."],
+  marco:["court","The Venetian wants two copies of every account. The second is for him."],
+  cibo:["family","The pope would like a little help establishing his family."],
+  giuliano:["peace","Giuliano wants friends abroad and an envoy he can trust."],
+  carafa:["letters","Carafa will pay for men who can read canon law as well as quote it."]
+};
+function patron(s){
+  const result=s.results[s.index], winner=result.winner;
+  if(!winner)return {winner:null,topic:null,grant:0,note:"No candidate reached two thirds. Until the next chapter you’ll have to meet every bill yourself."};
+  const [topic,note]=patrons[winner],backed=result.rounds.at(-1).roll.borgia===winner;
+  return {winner,topic,note,grant:result.broker?160:backed?110:55};
+}
+function receipts(s){
+  const rows=Object.keys(s.house.offices).map(k=>offices[k]);
+  if(s.vc)rows.push(["Vice-Chancellery",75]);
+  if(s.abbey)rows.push(["Subiaco",65]);
+  if(s.house.mortgage)rows.push(["Mortgage on the palace", -24]);
+  return rows;
+}
+function annual(s){return receipts(s).reduce((sum,[,n])=>sum+n,0)}
+function collect(s,year){
+  const h=s.house,years=year-h.year;
+  if(!years)return;
+  const rate=annual(s),amount=years*rate;
+  h.accounts.push({index:s.index,from:h.year,to:year,rate,amount});
+  s.money+=amount;h.year=year;
+}
+function scene(year,date,place,title,text,note,refs,choices){
+  return {year,date,place,title,text,note,refs:refs.split(" "),choices};
+}
+function offer(title,topic,cost,outcome,terms={}){
+  return {title,topic,cost,outcome,...terms};
+}
+// Each effect applies to the named man or household. The player may be
+// dealing with relatives of a future elector, never with a child as a broker.
+const intervals=[
+[
+  scene(1458,"26 September","Civitavecchia","Your brother’s accounts",
+    "Your brother Pedro Luis is dead. You’re his heir. Among his papers are a list of unpaid men and the plans for your house on the site of the papal Mint. Both lots have come to the door.",
+    "Pedro Luis commanded papal troops. On his death in 1458 he left Rodrigo his estate. A bull of February that year records Rodrigo’s purchase of the old Mint.",
+    "brother palace",[
+      offer("Pay the men first.","peace",180,"Latino Orsini has seen a good many changes of government. This is the first time he’s seen the losing side meet the payroll.",{keep:"latino",effects:{latino:{regard:9},calandrini:{trust:7}}}),
+      offer("Finish the street frontage and let the shops.","court",320,"The shop rents begin to come in. Orsini counts the number of doors your new house has on his street.",{post:"palace",effects:{latino:{fear:15},prospero:{viability:12}}}),
+      offer("Keep the money. Offer the clerks work.","letters",0,"A copyist finds a place for his son at your desk. The men with the wage list go to Orsini.",{effects:{latino:{trust:-13},torquemada:{debt:15}}})
+    ]),
+  scene(1460,"June","Siena","The second letter",
+    "A christening has given the court a week’s entertainment. Reports of the dancing reached the pope before you got home. His first letter is bad enough. Your secretary wants to know who ought to see your reply.",
+    "Pius II rebuked Borgia in June 1460 and acknowledged his reply. Historians dispute what happened at the gathering. A papal reprimand establishes what Pius had heard.",
+    "fellows career",[
+      offer("Answer privately and apologise.","court",0,"Your secretary puts the draft on the fire. He keeps the second letter, which is considerably kinder.",{effects:{francesco:{trust:12},torquemada:{regard:6}}}),
+      offer("Send a full account to the cardinals.","letters",65,"Your version goes round the College. So does the invitation list.",{effects:{francesco:{trust:-6},calandrini:{regard:12},latino:{viability:8}}}),
+      offer("Let Orsini’s household take the blame.","family",0,"An Orsini messenger returns your note. His master has underlined the word ‘private’.",{breakWith:"latino",effects:{torquemada:{trust:10}}})
+    ]),
+  scene(1464,"10 July","Fabriano","A galley from Venice",
+    "The fleet is supposed to meet at Ancona. You’ve been asked to fit out a galley. Venice wants payment before the oars go in. Your steward thinks the palace will stand a mortgage.",
+    "Borgia paid for a trireme from the Venetian Arsenal. On 10 July 1464 Pius authorised a mortgage on part of his palace. He and Borgia were travelling to Ancona.",
+    "fellows career",[
+      offer("Pay the Arsenal out of pocket.","peace",490,"The ship is paid for. The banker waits for you to leave before he asks your steward how much you have left.",{effects:{pietro:{debt:24},gonzaga:{trust:12},francesco:{viability:12}}}),
+      offer("Mortgage part of the palace.","court",0,"The notary takes the rents on one wing. You may buy them back in 1468.",{mortgage:true,effects:{pietro:{debt:18},francesco:{trust:8}}}),
+      offer("Send your blessing to the crew.","family",0,"The admiral replies that he has a chaplain.",{effects:{pietro:{trust:-15},gonzaga:{regard:-8},francesco:{fear:-4}}})
+    ])
+],
+[
+  scene(1464,"October","Rome","The dismissed clerks",
+    s=>s.results[1].winner==="pietro"?"The new pope has dismissed a roomful of men who paid for their posts. Platina paid a hundred florins for his in March. Gonzaga wants you to find the money.":"The papal chancery is under review. Platina paid a hundred florins for his post in March. Gonzaga asks for a guarantee in case the new administration dismisses him.",
+    "Under Paul II the college of abbreviators was dissolved. Its clerks drafted papal documents. Some recovered their money and many returned to work. Platina, a client of Gonzaga’s, wrote a particularly hostile account of Paul.",
+    "clerks fellows",[
+      offer("Guarantee the clerks’ losses.","letters",230,"Gonzaga sends you a very civil letter and a very long list.",{keep:"gonzaga",effects:{gonzaga:{debt:15},carafa:{trust:5}}}),
+      offer("Take a share of the copying fees.","court",145,"Your household gets a fee on each copy. Platina would like you to know that he can still write.",{post:"fees",effects:{gonzaga:{trust:-14},marco:{regard:9}}}),
+      offer("Let the new pope settle it.","peace",0,"Gonzaga and his petitioners spend the morning outside somebody else’s door.",{effects:{gonzaga:{regard:-7},marco:{trust:5}}})
+    ]),
+  scene(1468,"March","Castel Sant’Angelo","A letter from prison",
+    s=>"Platina is asking for help again. His letter has come out of the castle folded inside one for your secretary."+(s.house.mortgage?" That same secretary has secured a price for redeeming the wing you mortgaged.":" Gonzaga would like your name on a petition for his release."),
+    "Platina was arrested again in 1468. From Castel Sant’Angelo he wrote to several cardinals, including Borgia, and separately to Borgia’s secretary. Rodrigo’s part in the affair is uncertain.",
+    "fellows clerks",s=>[
+      offer("Join Gonzaga’s petition.","letters",115,"The petition goes in under two seals. Gonzaga offers to return the kindness at the next election.",{keep:"gonzaga",favour:"gonzaga",effects:{marco:{fear:9}}}),
+      s.house.mortgage?
+        offer("Redeem the mortgage and decline the petition.","court",220,"The palace is yours again. Gonzaga sends the petition without your signature.",{mortgage:false,effects:{gonzaga:{trust:-9}}}):
+        offer("Leave the letter with your secretary.","family",0,"The reply goes out without your signature. Your secretary has friends in both camps.",{effects:{gonzaga:{regard:6},marco:{trust:-5}}}),
+      offer("Give the letter to the investigators.","court",0,"Marco Barbo remembers your assistance. So does the man who entrusted you with the letter.",{breakWith:"gonzaga",effects:{marco:{debt:24}}})
+    ]),
+  scene(1470,"1470","Valencia","Where to hear an appeal",
+    "Valencia wants its cases heard without reference to Tarragona. A privilege from Rome would do it. Your lawyers are rather more interested in where the fees will go.",
+    "In 1470 Paul II exempted the diocese of Valencia from the metropolitan jurisdiction of Tarragona. The division of fees here is invented.",
+    "valencia career",[
+      offer("Pay the costs and keep the fees.","court",195,"The Valencian chapter gets its exemption. Your steward gets a new column in his accounts.",{post:"exemption",effects:{carafa:{fear:9},marco:{viability:12}}}),
+      offer("Leave the fees to the cathedral chapter.","peace",50,"A messenger from the bishop of Girona asks if you’ll put in a word for him in Rome.",{effects:{margarit:{trust:18,debt:20},carafa:{regard:8}}}),
+      offer("Take in a canon lawyer recommended by Naples.","letters",0,"The new lawyer proves exceptionally good at answering the archbishop’s letters. His sponsor hears all about it.",{keep:"carafa",effects:{carafa:{debt:9},marco:{fear:6}}})
+    ])
+],
+[
+  scene(1472,"13 March","Subiaco","A free market",
+    s=>s.abbey?"You have the abbey of Santa Scolastica. The town below it would like a weekly market free of tolls. Your steward brings two estimates of what this will cost. The second allows for the extra custom at his inn.":"The town below Santa Scolastica wants a weekly market free of tolls. The abbey went to somebody else. You can still take their petition to Rome.",
+    "Sixtus IV granted Borgia the abbey on 30 August 1471. On 13 March 1472 Borgia authorised a free weekly market in the town. The rents here come from property round the market.",
+    "fellows career",s=>[
+      s.abbey?offer("Grant the market and buy the warehouses.","family",190,"The tolls go. A row of storehouses along the road brings the money back.",{post:"market",effects:{colonna:{fear:14},savelli:{viability:8}}}):
+        offer("Give the townsmen introductions in Rome.","peace",70,"The townsmen have a hearing. The Colonna offer you the use of their couriers.",{effects:{colonna:{debt:19},savelli:{trust:9}}}),
+      offer("Share the cost of the road with the Colonna.","peace",125,"The family agrees to keep the road open. Their messengers will use it too.",{keep:"colonna",effects:{savelli:{regard:8}}}),
+      offer("Leave the account to the monks.","court",0,"The monks find patrons of their own among the Savelli.",{effects:{savelli:{debt:8},colonna:{regard:-8}}})
+    ]),
+  scene(1473,"February","Segovia","The first instalment",
+    "You’ve come to Castile as papal legate. The bishops will agree to a magnificent subsidy. The difficulty is getting them to name a date when they’ll pay any of it.",
+    "Sixtus sent Rodrigo to the Iberian kingdoms in 1472. The Segovia assembly negotiated a subsidy for a crusade and discussed clerical education. The sum was later reduced. Fellows found little evidence of actual payment.",
+    "fellows career",[
+      offer("Insist on the full sum.","court",0,"The subsidy looks splendid on parchment. You send the parchment to Rome.",{effects:{giuliano:{regard:12},margarit:{trust:-12}}}),
+      offer("Accept instalments through Girona.","peace",75,"Margarit offers his help in Rome. Your treasurer asks whether he can pay the boatman with the second instalment.",{keep:"margarit",favour:"margarit",effects:{giuliano:{trust:-6}}}),
+      offer("Pay for an examination of parish priests.","letters",165,"The bishops agree on a syllabus. There is no agreement about who should sit the first examination.",{effects:{costa:{trust:17},carafa:{regard:13},margarit:{debt:11}}})
+    ]),
+  scene(1476,"24 July","Porto","A see by the sea",
+    s=>"The bishopric of Porto is within reach. You can pay for a resident deputy, or devote your attention to the hills east of Rome."+(s.abbey?" The abbot’s fortress at Subiaco needs work.":" The Colonna want help with the roads round Subiaco."),
+    "Rodrigo moved from the see of Albano to Porto on 24 July 1476. He also rebuilt the fortress at Subiaco. The choice between those expenses is part of the game.",
+    "career fellows",s=>[
+      offer("Take Porto and pay a deputy.","court",240,"Your deputy goes out to inspect the diocese. The petitioners continue coming to Rome.",{post:"porto",effects:{costa:{regard:9},carafa:{fear:10},giuliano:{viability:12}}}),
+      s.abbey?offer("Put the fortress in order.","family",s.house.offices.market?115:245,"The new walls command the road. The Colonna would prefer a lower wall.",{effects:{colonna:{fear:20},savelli:{regard:14},orsini:{viability:16}},keep:"savelli"}):
+        offer("Send your men to the Colonna road.","peace",115,"The Colonna find stabling for your men. The Orsini enquire how long they intend to stay.",{keep:"colonna",effects:{orsini:{fear:12}}}),
+      offer("Recommend a Roman instead.","letters",0,"The Roman’s family sends a present. You return it and keep the letter.",{effects:{conti:{debt:28},costa:{trust:8},giuliano:{viability:-8}}})
+    ]),
+  scene(1482,"October","Rome","Seven men and two envoys",
+    "The king of Naples has had troops near Rome. Two Aragonese envoys want peace. Colonna and Savelli have spent part of the year in the castle under suspicion of helping the enemy. One of them would rather his letters stayed out of the discussion.",
+    "In October 1482 Borgia, Giuliano della Rovere and Costa sat on a committee that met Aragonese envoys. Colonna and Savelli had been detained earlier in the war. Borgia also obtained the administration of Cartagena in 1482.",
+    "fellows career",[
+      offer("Ask for Cartagena while the envoys are here.","court",265,"The sees you administer now stretch from the Tiber to the Spanish coast. Naples has a list of them.",{post:"cartagena",effects:{carafa:{fear:13},margarit:{regard:9}}}),
+      offer("Leave the letters out and ask for peace.","peace",45,"Savelli offers his vote at the next vacancy. Colonna has your word that his correspondence will remain private.",{keep:"colonna",favour:"savelli",effects:{savelli:{trust:15},costa:{regard:8}}}),
+      offer("Give Giuliano the letters.","family",0,"Giuliano sends the originals back with his thanks. He keeps the copies.",{breakWith:"colonna",keep:"giuliano",effects:{savelli:{trust:-12},giuliano:{debt:18}}})
+    ])
+],
+[
+  scene(1485,"December","Gandía","A duchy for sale",
+    "Your eldest son, Pedro Luis, has served Ferdinand in the Granada campaign. The king is prepared to sell you Gandía and make it a duchy for him. The agents have left an alarming space on the deed for the purchase price.",
+    "Rodrigo’s son Pedro Luis, distinct from his late brother of the same name, campaigned at Ronda in 1485. Rodrigo bought Gandía that year. Ferdinand raised it to a duchy.",
+    "duke heir",[
+      offer("Buy Gandía for Pedro Luis.","family",850,"The first Duke of Gandía has a fine seal. Your banker has the receipt.",{kin:"gandia",effects:{sforza:{fear:16,viability:12},costa:{regard:-8},riario:{viability:10}}}),
+      offer("Settle the soldiers’ accounts instead.","peace",225,"A captain who expected to be kept waiting gets his money before Christmas.",{effects:{costa:{trust:15},sforza:{fear:-6},francesco:{regard:10}}}),
+      offer("Keep the money for Rome.","court",0,"Your steward has a rare opportunity to send an encouraging report.",{effects:{sforza:{viability:8},riario:{fear:8}}})
+    ]),
+  scene(1488,"September","Civitavecchia","A second death at Civitavecchia",
+    s=>"Thirty years after your brother died at Civitavecchia, your son Pedro Luis has died there too. "+(s.house.kin.gandia?"His younger brother Giovanni inherits Gandía. He is still a boy. Somebody must oversee the estate.":"There is no duchy for his younger brother Giovanni in this household. He is still a boy. Somebody must see to his provision."),
+    "Pedro Luis died in 1488. His younger brother Giovanni inherited his Spanish lands and ducal title. Accounts differ over Giovanni’s year of birth. Here all decisions are taken by his father and the stewards.",
+    "duke heir",s=>[
+      offer(s.house.kin.gandia?"Retain the Valencian stewards.":"Provide for Giovanni from Valencia.","family",s.house.kin.gandia?105:225,"The accounts will come to you in Rome. The first packet includes a bill for the messenger.",{effects:{costa:{trust:8},sforza:{viability:12},riario:{fear:8}}}),
+      offer("Let Milan recommend a steward.","peace",50,"Sforza sends a man whose references omit his excellent memory for figures.",{keep:"sforza",effects:{sforza:{debt:14},riario:{trust:-6}}}),
+      offer("Ask the Camerlengo’s clerks to help.","court",0,"Riario’s clerks now know exactly what you can afford. So does Riario.",{keep:"riario",effects:{sforza:{trust:-7},riario:{viability:8}}})
+    ]),
+  scene(1489,"March","Rome","Lorenzo’s petition",
+    "Lorenzo de’ Medici wants a red hat for his thirteen-year-old son. His envoy is ready to say the kindest things about your own prospects. In private, naturally.",
+    "In 1489 the Florentine envoy sought Borgia’s help. Innocent VIII created Giovanni de’ Medici a cardinal in March. His appointment was kept private until 1492. This game keeps his later place in the College whatever you decide.",
+    "florence career",[
+      offer("Speak for the boy’s appointment.","family",85,"Lorenzo’s envoy keeps a careful note of who helped. Your name is near the top.",{flag:"florence",effects:{francesco:{trust:-10},sforza:{regard:8}}}),
+      offer("Ask the pope to delay publication.","letters",0,"Rome will have time to get used to the idea. Piccolomini is relieved.",{effects:{francesco:{trust:13},costa:{regard:8}}}),
+      offer("Use your audience to ask for Majorca.","court",245,"You gain the revenues of another see. The Florentine envoy has to find somebody else.",{post:"mallorca",effects:{sforza:{fear:9},costa:{trust:-9}}})
+    ]),
+  scene(1491,"1491","Pisa","Your son’s law books",
+    "Your son Cesare has been studying in Perugia. Pisa can offer him a distinguished teacher of canon law. The letter proposing the move comes with estimates for books, board, servants and, rather optimistically, a horse.",
+    "Cesare was born in 1475. He studied at Perugia from 1489 and moved to Pisa in 1491. His father arranged his education. The terms offered here are imaginary.",
+    "cesare",[
+      offer("Pay for Pisa. Strike out the horse.","letters",195,"The books go to Pisa. The horse remains a matter for correspondence.",{kin:"cesare",effects:{francesco:{regard:10},costa:{trust:10}}}),
+      offer("Ask Sforza to arrange the move.","peace",70,"Milan finds the lodgings. Ascanio asks for an hour of your time at the next election.",{kin:"cesare",owe:"sforza",effects:{sforza:{trust:12},riario:{fear:8}}}),
+      offer("Keep the tutors in Perugia.","court",0,"The tutors are pleased. Your secretary has to write to Pisa.",{effects:{francesco:{regard:-5},costa:{fear:-5}}})
+    ]),
+  scene(1492,"April","Rome","Two sets of papers",
+    "A Valencian family already holds a contract concerning your daughter Lucrezia. She is twelve. Another set of terms has arrived, this time from the family of the Count of Procida. Your notary would very much like to see the first agreement cancelled.",
+    "Lucrezia was born on 18 April 1480. Her father arranged a contract with the Centelles family in February 1491. Another followed in late April 1492, before the earlier agreement had been annulled. These were family negotiations.",
+    "lucrezia",[
+      offer("Honour the Centelles contract.","family",160,"One family has your word. For once the notary has an easy morning.",{kin:"lucrezia",effects:{costa:{trust:15},francesco:{trust:10},sforza:{viability:-6}}}),
+      offer("Seek a release before considering Procida.","peace",280,"A courier leaves for Valencia carrying an offer of compensation. Naples agrees to wait.",{effects:{costa:{regard:12},sforza:{fear:-8},riario:{trust:12}}}),
+      offer("Let the second contract stand beside the first.","court",0,"Your notary files both copies. In Rome the news travels faster than the courier.",{flag:"doubleContract",effects:{costa:{trust:-25},francesco:{trust:-16},sforza:{fear:10,viability:14}}})
+    ])
+]
+];
+function archive(e){
+  const {note,refs}=intervals[e.index][e.step];
+  return {note,refs};
+}
+function interlude(s){
+  if(s.stage!=="interlude")return null;
+  const h=s.house, page=intervals[s.index][h.step], reign=patron(s);
+  const expand=x=>typeof x==="function"?x(s):x;
+  const options=expand(page.choices).map(o=>{
+    const grant=reign.topic===o.topic?reign.grant:0;
+    return {...o,grant,enabled:s.money+grant>=o.cost};
+  });
+  return {...page,text:expand(page.text),options,reign,number:h.step+1,total:intervals[s.index].length};
+}
+function decide(s,i){
+  const page=interlude(s);
+  if(!page||!Number.isInteger(i)||!page.options[i]?.enabled)return false;
+  const h=s.house,o=page.options[i],{year}=page;
+  const before=s.money;
+  s.money+=o.grant-o.cost;
+  if(o.post)h.offices[o.post]=year;
+  if(o.kin)h.kin[o.kin]=true;
+  if(o.flag)h[o.flag]=true;
+  if(o.mortgage!==undefined)h.mortgage=o.mortgage;
+  for(const [id,diff] of Object.entries(o.effects||{})){
+    if(hasWon(s,id))continue;
+    if(diff.regard)s.friends[id]=limit((s.friends[id]||0)+Math.sign(diff.regard));
+    alter(s,id,diff);
+  }
+  if(o.keep&&!hasWon(s,o.keep))bond(s,o.keep,true);
+  if(o.breakWith&&!hasWon(s,o.breakWith)){
+    bond(s,o.breakWith,false);
+    delete s.owed[o.breakWith];
+    alter(s,o.breakWith,{debt:-40});
+  }
+  if(o.favour&&!hasWon(s,o.favour)&&!s.owed[o.favour]){
+    s.owed[o.favour]=year;alter(s,o.favour,{debt:40});
+  }
+  if(o.owe&&!s.debts[o.owe]){
+    const cause=chapterAhead(s,o.owe,s.index+1);
+    s.debts[o.owe]={id:cause,due:s.index+1};
+  }
+  h.events.push({index:s.index,step:h.step,year,title:page.title,choice:o.title,option:i,
+    outcome:o.outcome,winner:page.reign.winner,before,cost:o.cost,grant:o.grant,balance:s.money});
+  s.notes=[o.outcome];
+  h.step++;
+  if(h.step===intervals[s.index].length){
+    collect(s,chapters[s.index+1].year);
+    s.index++;h.step=0;enter(s);
+  }else collect(s,intervals[s.index][h.step].year);
+  return true;
 }
 function create(seed){
   const s={version:1,seed:String(seed),rng:2166136261,index:0,money:1800,vc:true,abbey:false,friends:{},owed:{},debts:{},results:[],notes:[]};
@@ -92,6 +393,8 @@ function enter(s){
   s.bonus[favourite]=.18+random(s)*.30;
   s.notes.push("The bankers make "+names[favourite]+" a slight favourite.");
   s.step=0;
+  upgrade(s);
+  for(const id of s.roll)alter(s,id,{});
   if(s.index>0){
     // The man asking can have missed a conclave. His original candidate
     // may have been elected in the meantime, or left the College.
@@ -103,16 +406,34 @@ function enter(s){
       s.debts[v]=s.contenders.includes(id)?id:s.contenders.find(t=>t!==v&&t!=="borgia")||s.contenders[0];
     }
     for(const r of s.results)if(r.winner)delete s.owed[r.winner];
-    const years=c.year-chapters[s.index-1].year;
-    const income=years*((s.vc?120:45)+(s.abbey?65:0));
-    s.money+=income;
-    s.notes.push("Your accumulated income since the last election comes to "+income+" ducats.");
-    for(const [from,to] of [["latino","orsini"],["prospero","colonna"],["siena","francesco"],["friar","giuliano"],["pietro","marco"],["cibo","cibo2"]]){
-      if(s.newcomers.includes(to)&&s.friends[from]&&!chapters.slice(0,s.index).some(p=>p.roll.split(" ").includes(to))){
-        tie(s,to,Math.sign(s.friends[from]));
+    const h=s.house;
+    for(const [id,status] of Object.entries(h.alliances)){
+      if(status==="retired"||chapters.slice(s.index).some(e=>e.roll.split(" ").includes(id))&&!hasWon(s,id))continue;
+      h.alliances[id]="retired";
+      s.notes.push(names[id]+" will no longer sit in the College. His personal undertaking lapses.");
+    }
+    for(const [from,to] of succession){
+      if(!s.newcomers.includes(to)||chapters.slice(0,s.index).some(p=>p.roll.split(" ").includes(to)))continue;
+      const old=assessment(s,from), favour=Math.sign(s.friends[from]||0);
+      const trust=Math.round((old.trust-50)/2), fear=Math.round((old.fear-10)/3);
+      if(favour||trust||fear){
+        tie(s,to,favour);alter(s,to,{trust,fear});
         s.notes.push(names[to]+" remembers how you treated "+names[from]+".");
       }
     }
+    const recent=h.events.filter(e=>e.index===s.index-1);
+    // Charge each project to the outgoing pontificate. Only ask the next
+    // set of electors what they thought of it when they take their seats.
+    const patronage=recent.filter(e=>e.grant).length*3;
+    for(const id of s.roll)alter(s,id,{viability:4+(s.vc?2:-1)+patronage});
+    if(s.index===4&&h.florence){
+      alter(s,"medici",{trust:15,debt:30});
+      s.notes.push("The Medici household remembers your intervention in 1489.");
+    }
+    const last=recent.at(-1);
+    if(last)s.notes.push(last.outcome);
+    const income=h.accounts.filter(a=>a.index===s.index-1).reduce((total,a)=>total+a.amount,0);
+    s.notes.push("Income since "+chapters[s.index-1].year+" came to "+income.toLocaleString("en-GB")+" ducats.");
   }
 }
 function possible(s,i){
@@ -124,7 +445,9 @@ function open(s,i){
   const c=chapter(s), opt=c.choices[i];
   if(!possible(s,i))return false;
   const [title,,id,amount,friend,enemy,cost]=opt;
-  s.choice=i;s.focus=id;s.bonus[id]=(s.bonus[id]||0)+amount*(s.index===4?.36:.30);s.money-=cost;
+  // In 1492 the electors have already watched you for up to 34 years.
+  // Give that history room to compete with a single offer to Milan.
+  s.choice=i;s.focus=id;s.bonus[id]=(s.bonus[id]||0)+amount*(s.index===4?.26:.30);s.money-=cost;
   tie(s,friend,2);tie(s,enemy,-2);tie(s,id,1);
   if(s.index===0&&i===2)s.debts.bessarion={id:"bessarion",due:1};
   if(s.index===2&&i===1)tie(s,"giuliano",1);
@@ -143,6 +466,7 @@ function neutral(s){
   s.opening="No undertaking";s.notes.push("You decline all proposals and take your seat.");nextPaper(s);return true;
 }
 function nextPaper(s){
+  upgrade(s);
   s.stage="canvass";s.hours=2;s.visited=[];s.instructions={};s.rumours=[];
   const candidates=s.roll.filter(v=>v!=="borgia"&&typeof s.debts[v]==="string"&&s.contenders.includes(s.debts[v]));
   s.caller=candidates[0]||null;
@@ -152,31 +476,39 @@ function answer(s,yes){
   if(s.stage!=="caller"||typeof yes!=="boolean")return false;
   const v=s.caller, id=s.debts[v];delete s.debts[v];
   tie(s,v,yes?2:-3);
+  bond(s,v,yes);
   if(yes){s.bonus[id]=(s.bonus[id]||0)+.35;s.hours--}
   else s.bonus[s.focus]=(s.bonus[s.focus]||0)-.18;
   s.notes.push(names[v]+(yes?" gets the hour you promised for "+names[id]+".":" leaves empty-handed and speaks against your candidate."));
   s.caller=null;s.stage="canvass";return true;
 }
 function order(s,v,focus=s.focus){
+  const p=assessment(s,v);
   const last=s.rounds.at(-1), rank=s.contenders.filter(id=>id!==v).map(id=>{
     const lead=last?last.counts[id]/s.roll.length:0;
-    const tieToYou=(s.friends[v]||0);
+    const goodwill=(p.regard-50)*.020+(p.trust-50)*.009+p.debt*.006;
+    const personal=(p.viability-40)*.008-(p.fear-10)*.013;
     const weight=s.tastes[v][id]+(s.bonus[id]||0)+lead*(.74+s.rounds.length*.82)
-      +(id===focus?tieToYou*.18:0)+(id==="borgia"?(s.vc?.08:0)+(s.abbey?.10:0):0)
-      +(id===chapter(s).actual?.05:0)+(s.instructions[v]===id?1.8:0);
+      +(id===focus?goodwill:0)+(id==="borgia"?personal+(s.vc?.08:0)+(s.abbey?.10:0):0)
+      +(id===chapter(s).actual?.05:0)+(s.instructions[v]===id?1.8+(p.trust-50)*.012:0);
     return {id,weight};
   });
   return rank.sort((a,b)=>b.weight-a.weight);
 }
 function action(s,v,id,kind){
   if(s.stage!=="canvass"||!s.hours||v==="borgia"||!s.roll.includes(v)||!s.contenders.includes(id)||s.visited.includes(v))return false;
-  const regard=s.friends[v]||0;
-  if(kind==="ask"){
+  const p=assessment(s,v),regard=(p.regard-50)/7;
+  if(kind==="pact"){
+    if(!canPact(s,v,id))return false;
+    upgrade(s);
+    s.house.pact={v,id};s.instructions[v]=id;
+    s.notes.push("You and "+names[v]+" agree to vote for "+names[id]+" on the next paper.");
+  }else if(kind==="ask"){
     if(id===v||(!s.owed[v]&&s.money<250))return false;
-    if(s.owed[v]){delete s.owed[v];s.instructions[v]=id;s.notes.push(names[v]+" repays an old favour and promises to support "+names[id]+".")}
+    if(s.owed[v]){upgrade(s);delete s.owed[v];alter(s,v,{debt:-40});s.instructions[v]=id;s.notes.push(names[v]+" repays an old favour and promises to support "+names[id]+".")}
     else {
       s.money-=250;
-      if(regard>=0||random(s)<.38){
+      if(p.trust>=50&&regard>=0||random(s)<.38+(p.trust-50)*.007+p.debt*.004){
         s.instructions[v]=id;tie(s,v,1);
         s.notes.push("The secretary of "+names[v]+" takes your 250 ducats. You have his word for "+names[id]+".");
         const due=chapters.findIndex((c,i)=>i>s.index&&c.roll.split(" ").includes(v));
@@ -188,17 +520,17 @@ function action(s,v,id,kind){
     }
   }else if(kind==="favour"){
     if(s.money<150||s.owed[v])return false;
-    s.money-=150;s.owed[v]=chapter(s).year;tie(s,v,2);
+    s.money-=150;tie(s,v,2);s.owed[v]=chapter(s).year;alter(s,v,{debt:40});
     s.notes.push("You find a place for a clerk of "+names[v]+". He owes you a favour.");
   }else if(kind==="speak"){
     if(id===v)return false;
     // The same argument has less force after each inconclusive round.
-    const against=random(s)<.30-regard*.04;
+    const against=random(s)<.30-regard*.04-(p.trust-50)*.003;
     const gain=Math.max(.01,Math.min(.10,.05+regard*.013))/(s.rounds.length+1);
     s.bonus[id]=(s.bonus[id]||0)+(against?-.06:gain);
     tie(s,v,1);s.notes.push(names[v]+" hears your case for "+names[id]+(against?" and argues against it.":" and speaks to his friends."));
   }else if(kind==="listen"){
-    const reports=order(s,v,id), truth=random(s)<Math.min(.94,.64+regard*.09);
+    const reports=order(s,v,id), truth=random(s)<Math.max(.10,Math.min(.94,.64+regard*.055+(p.trust-50)*.004-p.fear*.002));
     const source=truth?reports[0]:reports[1]||reports[0];
     s.notes.push(names[v]+" suggests "+names[source.id]+". "+(regard<0?"You have quarrelled before.":regard>1?"He has dealt fairly with you before.":"You have only his word for it."));
     s.rumours.push({v,id:source.id});tie(s,v,1);
@@ -216,6 +548,7 @@ function decisiveSupport(r,won){
 }
 function cast(s,pick){
   if(s.stage!=="canvass"||pick==="borgia"||!(pick==null||pick===""||s.contenders.includes(pick)))return false;
+  upgrade(s);
   const counts=Object.fromEntries(s.contenders.map(id=>[id,0])),roll={};
   const need=Math.ceil(s.roll.length*2/3);
   for(const v of s.roll){
@@ -225,6 +558,13 @@ function cast(s,pick){
   const first=s.contenders.slice().sort((a,b)=>counts[b]-counts[a])[0];
   const r={counts,roll,threshold:need,first,notes:s.notes.splice(0),rumours:s.rumours,pledges:s.instructions};
   s.rounds.push(r);
+  settlePact(s,r);
+  if(s.contenders.includes("borgia")){
+    for(const v of s.roll){
+      const p=assessment(s,v);
+      alter(s,v,{viability:(counts.borgia/need*100-p.viability)*.45});
+    }
+  }
   if(counts[first]>=need||s.rounds.length===5){
     const won=counts[first]>=need?first:null;
     if(s.index===0&&won==="rouen"&&s.choice!==1)s.vc=false;
@@ -246,7 +586,10 @@ function cast(s,pick){
 }
 function advance(s){
   if(s.stage!=="verdict"||s.index>=4)return false;
-  s.index++;enter(s);return true;
+  upgrade(s);
+  s.stage="interlude";s.house.step=0;s.notes=[];
+  collect(s,intervals[s.index][0].year);
+  return true;
 }
 function score(s){
   return s.results.reduce((n,r)=>n+(r.winner==="borgia"?36:r.broker?12:r.winner?5:0),0)+(s.abbey?7:0)+(s.vc?8:0)+Math.min(12,Math.floor(s.money/500));
@@ -292,10 +635,42 @@ function validLongResult(r){
       (p.notes===undefined||textList(p.notes))&&(p.pledges===undefined||record(p.pledges))&&
       (p.rumours===undefined||Array.isArray(p.rumours)&&p.rumours.every(record)));
 }
+function validHouse(s){
+  const h=s.house;
+  if(h===undefined)return s.stage!=="interlude";
+  if(!record(h)||!cash(h.origin)||h.origin>s.index||!cash(h.year)||h.year<chapter(s).year||h.year>1492||
+    typeof h.mortgage!=="boolean"||!record(h.kin)||!["gandia","cesare","lucrezia"].every(k=>typeof h.kin[k]==="boolean")||
+    !["florence","doubleContract"].every(k=>h[k]===undefined||typeof h[k]==="boolean")||
+    h.kin.gandia&&h.year<1485||h.kin.cesare&&h.year<1491||h.kin.lucrezia&&h.year<1492||
+    !mapOK(h.offices,(id,year)=>Object.hasOwn(offices,id)&&cash(year)&&year>=1458&&year<=h.year)||
+    !mapOK(h.politics,(id,p)=>known(id)&&record(p)&&Object.keys(axes).every(k=>cash(p[k])&&p[k]<=100))||
+    !mapOK(h.alliances,(id,v)=>known(id)&&["kept","broken","retired"].includes(v))||
+    !Array.isArray(h.events)||!Array.isArray(h.pacts)||!Array.isArray(h.accounts)||!cash(h.step))return false;
+  const mid=s.stage==="interlude";
+  if(mid?intervals[s.index]?.[h.step]?.year!==h.year:h.year!==chapter(s).year||h.step!==0)return false;
+  const pact=p=>record(p)&&known(p.v)&&known(p.id)&&p.v!=="borgia"&&p.id!=="borgia"&&p.v!==p.id;
+  if(h.pact!==null&&(!pact(h.pact)||s.stage!=="canvass"||s.instructions?.[h.pact.v]!==h.pact.id||
+     !Array.isArray(s.visited)||!s.visited.includes(h.pact.v)))return false;
+  if(h.pacts.length>25||!h.pacts.every(p=>pact(p)&&chapters.some(c=>c.year===p.year)&&
+    cash(p.ballot)&&p.ballot>=1&&p.ballot<=5&&typeof p.kept==="boolean"))return false;
+  const expected=intervals.slice(h.origin,s.index).flat().concat(mid?intervals[s.index].slice(0,h.step):[]);
+  if(h.events.length!==expected.length||!h.events.every((e,i)=>record(e)&&e.year===expected[i].year&&
+    intervals[e.index]?.[e.step]===expected[i]&&cash(e.option)&&e.option<3&&
+    typeof e.title==="string"&&typeof e.choice==="string"&&typeof e.outcome==="string"&&
+    cash(e.before)&&cash(e.cost)&&cash(e.grant)&&cash(e.balance)&&e.balance===e.before+e.grant-e.cost&&
+    e.winner===s.results[e.index]?.winner))return false;
+  let year=chapters[h.origin].year;
+  for(const a of h.accounts){
+    if(!record(a)||!cash(a.index)||a.index>=4||a.from!==year||!cash(a.to)||a.to<=a.from||
+      !cash(a.rate)||a.amount!==a.rate*(a.to-a.from))return false;
+    year=a.to;
+  }
+  return year===h.year;
+}
 function valid(s){
   if(!record(s)||s.version!==1||!Number.isInteger(s.index)||!chapter(s)||typeof s.seed!=="string"||
-    !cash(s.rng)||s.rng>0xffffffff||!cash(s.money)||!["opening","caller","canvass","verdict"].includes(s.stage)||
-    !Array.isArray(s.results)||s.results.length!==s.index+Number(s.stage==="verdict")||
+    !cash(s.rng)||s.rng>0xffffffff||!cash(s.money)||!["opening","caller","canvass","verdict","interlude"].includes(s.stage)||
+    !Array.isArray(s.results)||s.results.length!==s.index+Number(["verdict","interlude"].includes(s.stage))||
     !textList(s.notes)||typeof s.vc!=="boolean"||typeof s.abbey!=="boolean")return false;
   let vc=true,abbey=false;
   for(const [index,r] of s.results.entries()){
@@ -321,17 +696,20 @@ function valid(s){
      !textList(s.newcomers)||!s.newcomers.every(id=>roll.includes(id))||!textList(s.left)||!s.left.every(known)||
      !mapOK(s.bonus,(id,n)=>c.contenders.includes(id)&&Number.isFinite(n))||
      !mapOK(s.friends,(id,n)=>known(id)&&Number.isFinite(n)&&Math.abs(n)<=5)||
-     !mapOK(s.owed,(id,y)=>known(id)&&chapters.some(p=>p.year===y&&y<=c.year))||
+     !mapOK(s.owed,(id,y)=>known(id)&&(chapters.some(p=>p.year===y&&y<=c.year)||
+       Array.isArray(s.house?.events)&&s.house.events.some(e=>e?.year===y&&[1468,1473,1482].includes(y))))||
      !mapOK(s.debts,(id,d)=>known(id)&&(typeof d==="string"?known(d):
        record(d)&&known(d.id)&&Number.isInteger(d.due)&&d.due>s.index&&d.due<chapters.length))||
      !record(s.tastes)||!roll.every(v=>record(s.tastes[v])&&ids.every(id=>Number.isFinite(s.tastes[v][id]))))return false;
+  if(!validHouse(s))return false;
   if(s.stage==="opening")return s.choice===null&&!s.rounds.length;
-  if(s.stage==="verdict")return s.results.at(-1).long===true||validPapers(s.rounds,roll,ids,true,s.results.at(-1).winner);
+  if(s.stage==="verdict"||s.stage==="interlude")return s.results.at(-1).long===true||validPapers(s.rounds,roll,ids,true,s.results.at(-1).winner);
   if(!validPapers(s.rounds,roll,ids,false)||typeof s.opening!=="string"||!cash(s.hours)||s.hours>2||
      !Array.isArray(s.visited)||s.visited.length+s.hours>2||new Set(s.visited).size!==s.visited.length||
      !s.visited.every(id=>id!=="borgia"&&roll.includes(id))||!validMeetings(roll,ids,s.instructions,s.rumours))return false;
   return s.stage!=="caller"||s.hours===2&&roll.includes(s.caller)&&s.caller!=="borgia"&&ids.includes(s.debts[s.caller]);
 }
-const engine={chapters,names,chapter,create,possible,open,neutral,answer,action,cast,advance,score,key,valid};
+const engine={chapters,names,chapter,create,possible,open,neutral,answer,action,cast,advance,score,key,valid,
+  upgrade,interlude,archive,decide,receipts,annual,offices,assessment,axes,canPact,patron,sources,interests};
 if(typeof module!=="undefined")module.exports=engine;else host.Borgia=engine;
 })(globalThis);

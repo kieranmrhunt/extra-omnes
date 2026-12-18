@@ -500,6 +500,8 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
+<link rel="stylesheet" href="./assets/modern-memory.css">
+<script src="./assets/modern-memory.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the conclave</a>
@@ -933,6 +935,7 @@ function initState(playerId,seed,mode){
 			satolliAssurance:false
 		}
 	};
+	notes1903?.begin(S);
 	addLog(S,"Sixty-four violet canopies for sixty-two cardinals. Oreglia alone owes his red hat to a previous pope.","event","31 July · enclosure");
 	addLog(S,"Rampolla is favourite. His opponents favour Gotti, though you also hear the name of Sarto of Venice. The choice of the young Rafael Merry del Val as secretary is an early setback for Rampolla.","","31 July · enclosure");
 	return S;
@@ -1051,7 +1054,7 @@ function metricLogAdjustment(S,id){
 	value+=(S.metrics.freedom-BASE_METRICS.freedom)/50*p.freedom*.22*pressureScale;
 	if(id==="rampolla")value-=(S.metrics.courtPressure-BASE_METRICS.courtPressure)/50*.42*pressureScale;
 	if(hasTag(ID[id],"German-speaking") && id!=="puzyna")value+=(S.metrics.courtPressure-BASE_METRICS.courtPressure)/50*.1*pressureScale;
-	if(id===S.playerId){
+	if(id===S.playerId&&!notes1903?.observing){
 		value+=(S.metrics.stature-BASE_METRICS.stature)/50*.5;
 		value+=(S.metrics.trust-BASE_METRICS.trust)/50*.48;
 		value-=(S.metrics.exposure-BASE_METRICS.exposure)/100*.32;
@@ -1065,11 +1068,28 @@ function metricLogAdjustment(S,id){
 }
 function forecastWeights(S){
 	const ballotNumber=S.ballotNo+1;
+	const rules=S.politics?.rules;
+	// Mathieu's sequence is least informative in a radically different
+	// diplomatic situation. Keep it as a prior, then use the live count.
+	const divergence=rules?Math.max(rules.power?Math.abs(rules.pressure-1):0,rules.faction?Math.abs(rules.factionWeight)/2:0):0;
+	const weight=rules?.history??1;
+	const history=Math.max(0,weight-.58*divergence*Math.min(weight,2-weight));
 	const base=S.mode==="historical" ? expandHistoricalRow(ballotNumber) : openConclaveBase(S,ballotNumber);
+	if(history<1){
+		const alternative=ballotNumber===1?null:openConclaveBase(S,ballotNumber);
+		const potential=IDS.map(id=>Math.exp((ID[id].papabile-8)*.92));
+		const total=potential.reduce((a,b)=>a+b,0);
+		IDS.forEach((id,i)=>{
+			const freely=alternative?alternative[id]:potential[i]*ELECTORS.length/total;
+			base[id]=(base[id]||0)*history+(1-history)*freely;
+		});
+		if(base._blank)base._blank*=history;
+	}
 	const weights={};
 	IDS.forEach(function(id){
 		const hasCampaign=Math.abs(S.momentum[id]||0)>.01 || Object.keys(S.profileMods[id]||{}).length>0;
-		const historicalFloor=activeCandidacyFloor(S,id,ballotNumber,hasCampaign);
+		const introduced=S.politics?.appeals.some(a=>a.target===id);
+		const historicalFloor=Math.max(introduced ? .75 : 0,activeCandidacyFloor(S,id,ballotNumber,hasCampaign));
 		const baseWeight=Math.max(historicalFloor,base[id]||0);
 		if(baseWeight<=0){
 			weights[id]=0;
@@ -1079,9 +1099,12 @@ function forecastWeights(S){
 		const appealBase=electorateAppeal(S,id,true);
 		const appealNow=electorateAppeal(S,id,false);
 		const programmeFactor=clamp(appealNow/appealBase,.7,1.35);
-		const seedSpread=S.mode==="open" ? .28 : (hasCampaign ? .18 : 0);
+		const seedSpread=S.mode==="open" ? .28 : (hasCampaign ? .18 : .65*Math.max(0,1-history));
 		const seedFactor=Math.exp((unitFrom(S.seed+"|quota|"+ballotNumber+"|"+id)-.5)*seedSpread);
-		weights[id]=baseWeight*momentumFactor*programmeFactor*Math.exp(metricLogAdjustment(S,id))*seedFactor;
+		const pressure=S.politics?(notes1903?.bias(S,id)||0):0;
+		const drift=history<1&&ballotNumber>=4?(1-history)*Math.min(2.4,(ballotNumber-3)*(S.lastCounts[id]||0)/65):0;
+		const anchor=history>1?Math.pow(baseWeight,.27*(history-1)):1;
+		weights[id]=baseWeight*anchor*momentumFactor*programmeFactor*Math.exp(metricLogAdjustment(S,id)+pressure+drift)*seedFactor;
 	});
 	if(base._blank)weights._blank=base._blank;
 	return weights;
@@ -1151,7 +1174,7 @@ function networkAccess(S,network){
 	chance+=(S.metrics.stature-BASE_METRICS.stature)*.0016;
 	chance-=(S.metrics.exposure-BASE_METRICS.exposure)*.0014;
 	if(!inside)chance+=(networkFit(S,network,S.playerId)-.65)*.2;
-	return clamp(chance,.32,.94);
+	return clamp(chance+(notes1903?.difficulty(S)||0),.32,.94);
 }
 function makeSounding(S){
 	const exact=forecastCounts(S);
@@ -1190,7 +1213,7 @@ function colloquyAccess(S,electorId){
 	chance+=(S.metrics.trust-BASE_METRICS.trust)*.002;
 	chance+=(S.metrics.stature-BASE_METRICS.stature)*.0015;
 	chance-=(S.metrics.exposure-BASE_METRICS.exposure)*.0012;
-	return clamp(chance,.38,.92);
+	return clamp(clamp(chance,.38,.92)+(notes1903?.influence(S,electorId)||0),.24,.95);
 }
 function colloquyCandidates(S,voterId){
 	const forecast=forecastCounts(S);
@@ -1218,6 +1241,7 @@ function resolveColloquyReading(S,voterId){
 		stale:false
 	};
 	const entry=S.colloquies[voterId]||{};
+	notes1903?.remember(S,voterId,frank?"discreet":"met");
 	entry.reading=reading;
 	S.colloquies[voterId]=entry;
 	return reading;
@@ -1235,6 +1259,7 @@ function resolveColloquyPressure(S,voterId,candidateId){
 	const success=randomFor(S,"colloquy-pressure|"+voterId+"|"+candidateId)<chance;
 	const pressure={candidateId,ballot:S.ballotNo+1,success,chance,fit,strength:success ? 5.2 : 0,used:false};
 	S.personalPersuasion[voterId]=pressure;
+	notes1903?.remember(S,voterId,success?"pressed":"refused");
 	if(success)(S.player.hearings??=[]).push({candidateId,ids:[voterId],ballot:S.ballotNo+1,release:false});
 	const entry=S.colloquies[voterId]||{};
 	entry.pressure=pressure;
@@ -1273,6 +1298,7 @@ function resolveSupportDirective(S,candidateId){
 		chances[voterId]=chance;
 		const roll=unitFrom(S.seed+"|support-directive|"+(S.ballotNo+1)+"|"+serial+"|"+voterId+"|"+candidateId);
 		(roll<chance ? accepted : rejected).push(voterId);
+		notes1903?.remember(S,voterId,roll<chance?"pressed":"refused");
 	});
 	const directive={candidateId,ballot:S.ballotNo+1,supporters:supporters.slice(),accepted,rejected,chances,used:false};
 	S.player.directive=directive;
@@ -1319,6 +1345,7 @@ function voterUtility(S,voterId,candidateId,ballotNumber){
 	if(persuasion && !persuasion.used && persuasion.success && persuasion.ballot===ballotNumber && persuasion.candidateId===candidateId)score+=persuasion.strength;
 	const directive=S.player && S.player.directive;
 	if(directive && !directive.used && directive.ballot===ballotNumber && directive.candidateId===candidateId && directive.accepted.includes(voterId))score+=5.4;
+	if(S.politics)score+=3*(notes1903?.bias(S,candidateId,voterId)||0);
 	score+=unitFrom(S.seed+"|taste|"+ballotNumber+"|"+voterId+"|"+candidateId)*.48-.24;
 	return score;
 }
@@ -1337,12 +1364,15 @@ function checkPlayerVote1903(S,playerVote){
 	if(playerVote===S.playerId)throw new Error("Self-voting is forbidden");
 }
 function assignVotes(S,quotas,playerVote,ballotNumber){
-	checkPlayerVote1903(S,playerVote);
+	const observer=notes1903?.observing;
 	const remaining=Object.assign({},quotas);
-	adjustQuotaForPlayerVote(remaining,playerVote);
-	capCandidateQuota(remaining,ELECTORS.length-1,S.playerId);
-	const votes=[{voter:S.playerId,candidate:playerVote,player:true}];
-	const unassigned=new Set(IDS.filter(function(id){return id!==S.playerId}));
+	if(!observer){
+		checkPlayerVote1903(S,playerVote);
+		adjustQuotaForPlayerVote(remaining,playerVote);
+		capCandidateQuota(remaining,ELECTORS.length-1,S.playerId);
+	}
+	const votes=observer?[]:[{voter:S.playerId,candidate:playerVote,player:true}];
+	const unassigned=new Set(IDS.filter(id=>observer||id!==S.playerId));
 	const candidateIds=IDS.filter(function(id){return (remaining[id]||0)>0});
 	const pairs=[];
 	unassigned.forEach(function(voterId){
@@ -1393,7 +1423,7 @@ function assignVotes(S,quotas,playerVote,ballotNumber){
 		if((remaining[candidateId]||0)>0)remaining[candidateId]--;
 	});
 	if(votes.length!==ELECTORS.length||new Set(votes.map(v=>v.voter)).size!==ELECTORS.length)throw new Error("Invalid electorate in scrutiny");
-	if(!votes.some(v=>v.voter===S.playerId && v.candidate===playerVote))throw new Error("Player ballot changed");
+	if(!observer&&!votes.some(v=>v.voter===S.playerId && v.candidate===playerVote))throw new Error("Player ballot changed");
 	votes.forEach(function(vote){
 		if(vote.voter===vote.candidate)throw new Error("Illegal self-vote by "+vote.voter);
 	});
@@ -1481,6 +1511,7 @@ function simulateBallot(S,playerVote){
 	S.lastCounts=counts;
 	S.lastVotes=votes;
 	S.history.push(record);
+	notes1903?.after(S);
 	if(number===5 && S.flags.protest==="rally"){
 		const before=S.history[3].counts.rampolla||0, after=counts.rampolla||0;
 		const held=after>=Math.max(1,before);
@@ -2282,6 +2313,7 @@ function settleDeclaration1903(state){
 	if(!draft||draft.signed||!canDraft1903(state))return;
 	// Keep each man's hesitation fixed when the player changes the order of visits.
 	draft.signed=draft.invited.filter(id=>unitFrom(state.seed+"|declaration|"+id)<signatureChance1903(state,id,draft.endorse));
+	for(const id of draft.invited)notes1903?.remember(state,id,draft.signed.includes(id)?"signed":"exposed");
 	const n=draft.signed.length, lost=draft.invited.length-n;
 	const countries=new Set(draft.signed.map(id=>ID[id].country));
 	const broad=countries.size>=2;
@@ -2525,6 +2557,7 @@ function render(){
 		return "<span class='pip "+(index>=S.ap ? "spent" : "")+"'></span>";
 	}).join("")+"</span>";
 	renderDecision();
+	notes1903?.render(S);
 	renderLog();
 	renderRoster();
 	renderObjective();
@@ -2987,6 +3020,7 @@ function savedPersuasion1903(entry,voterId,maxBallot){
 	return savedRecord1903(entry)&&ID[entry.candidateId]&&entry.candidateId!==voterId&&Number.isInteger(entry.ballot)&&entry.ballot>=1&&entry.ballot<=maxBallot&&typeof entry.success==="boolean"&&Number.isFinite(entry.chance)&&entry.chance>=0&&entry.chance<=1&&Number.isFinite(entry.fit)&&typeof entry.used==="boolean";
 }
 function validateSavedState1903(data){
+	if(notes1903&&!notes1903.valid(data?.politics))return false;
 	if(!savedRecord1903(data)||data.version!==1||typeof data.seed!=="string"||!data.seed||!ID[data.playerId]||!["historical","open"].includes(data.mode))return false;
 	if(!Number.isInteger(data.ballotNo)||data.ballotNo<0||data.ballotNo>100||!Number.isInteger(data.ap)||data.ap<0||data.ap>3||typeof data.over!=="boolean"||!Number.isInteger(data.actionSerial)||data.actionSerial<0)return false;
 	if(!savedRecord1903(data.metrics)||!PRESSURE_KEYS.every(function(key){return Number.isFinite(data.metrics[key])&&data.metrics[key]>=0&&data.metrics[key]<=100}))return false;
@@ -3298,6 +3332,55 @@ globalThis.__om1903={
 	validateData:validateData,
 	validateSavedState:validateSavedState1903
 };
+// Mathieu's account supplies the reported totals, not a list of voters.
+// With the historical guide turned down, yesterday's vote carries more weight.
+const notes1903=globalThis.window?.EOModern?.register({
+	year:1903,winner:"sarto",threshold:THRESHOLD,anchor:"#decision",scale:.36,
+	people:ELECTORS.map(e=>({
+		id:e.id,name:e.name,short:e.short,standing:e.papabile*9,
+		faction:hasTag(e,"Leonian")?"Leo XIII’s circle":hasTag(e,"Diplomats")?"Diplomats":
+			hasTag(e,"Religious")?"Religious orders":hasTag(e,"Curia")?"Curia":"Diocesan bishops"
+	})),
+	powers:["Vienna","Papal diplomacy","Freedom of the College"],
+	pressure:(p,key)=>{
+		if(key==="Vienna")return p.id==="rampolla"?-1.7:hasTag(ID[p.id],"German-speaking")?.75:0;
+		if(key==="Papal diplomacy")return hasTag(ID[p.id],"Diplomats")||hasTag(ID[p.id],"Leonian")?1:-.25;
+		return BASE_PROFILE[p.id].freedom*.85;
+	},
+	prepare:(s,o)=>{
+		if(o.power==="Vienna"){
+			adjustMetric(s,"courtPressure",(o.pressure-1)*22,"Vienna’s influence at the opening");
+			if(!o.pressure){
+				s.flags.vetoResolved=true;
+				addLog(s,"In this election Puzyna has received no imperial instruction. Rampolla must still overcome the opposition to Leo’s foreign policy.","event","31 July · enclosure");
+			}
+		}
+		if(o.power==="Freedom of the College")adjustMetric(s,"freedom",(o.pressure-1)*16,"Readiness to reject outside interference");
+	},
+	title:"At the cell door",read:()=>S,render,
+	history:"Mathieu’s account describes the imperial intervention and the French protest. Opposing Vienna did not oblige anyone to vote for Rampolla.",
+	sourceName:"The 1904 account attributed to Cardinal Mathieu",source:MATHIEU_1903,
+	note:"A man who resents Vienna’s intervention may still oppose Rampolla.",
+	affinity:(s,id)=>Math.round(14*profileSimilarity(BASE_PROFILE[s.playerId],BASE_PROFILE[id])),
+	can:s=>s.ap>0,spend:spendAP,
+	contact:(s,id,event)=>{
+		if(event==="pressed"){
+			const {target}=s.politics.appeals.at(-1);
+			(s.player.hearings??=[]).push({candidateId:target,ids:[id],ballot:s.ballotNo+1,release:false});
+		}
+		adjustMetric(s,event==="discreet"?"trust":"exposure",event==="discreet"?1:2);
+	},
+	log:(s,text)=>addLog(s,esc(text),"deal",ballotDate(s.ballotNo+1)),
+	simulate(seed,rules){
+		const state=initState("gibbons",seed,rules.history===0?"open":"historical");
+		while(!state.over&&state.ballotNo<30){
+			if(state.ballotNo===2&&!state.flags.vetoResolved)resolveVeto(state,"deliver");
+			if(state.flags.sartoCrisis&&!state.flags.sartoConsent)resolveSartoConsent(state,"press");
+			simulateBallot(state,null);
+		}
+		return state;
+	}
+});
 if(typeof document!=="undefined")wire();
 
 /* The directory adds shared controls. A downloaded election also works alone. */
@@ -3306,10 +3389,11 @@ if(typeof window!=="undefined")window.EOBinding={
   safe:()=>true,
   serialise:()=>JSON.stringify(S),
   restore:()=>{resumeGame()},
-  launch:(id,extra,mode)=>{pickedId=id;startPicked()}
+  launch:(id,extra,mode)=>{pickedId=id;if(["open","historical"].includes(mode))$("#modeSelect").value=mode;startPicked()}
 };
 </script>
 <script src="./assets/analysis.js"></script>
+<script src="assets/politics.js"></script>
 <script src="./assets/folio.js"></script>
 </body>
 </html>

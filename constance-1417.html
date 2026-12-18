@@ -842,6 +842,7 @@ function utility(S,voterId,candidateId){
 	const candidate=ID[candidateId];
 	let value=profileSimilarity(profileFor(S,voterId),profileFor(S,candidateId))*2.4;
 	value+=candidate.papabile*.16;
+	value+=globalThis.window?.EOPolitics?.weight(S,voterId,candidateId,candidate.college)||0;
 	value+=(S.momentum[candidateId]||0)*.045;
 	if(voter.college===candidate.college)value+=voter.college==="cardinals" ? .12 : .3;
 	if(voter.college!=="cardinals"&&candidate.college==="cardinals")value+=.34;
@@ -921,6 +922,7 @@ function initState(playerId,seed,mode){
 	addLog(S,"To elect a pope you need 16 of the 23 cardinals and four of the six deputies on each bench (Italia, Gallia, Germania, Anglia and Hispania). A month has passed since the decree <i>Frequens</i>. The council will return to the question of reform once you have elected a pope.","","Monday 8 November · the enclosure");
 	addLog(S,"On Tuesday the electors agree how to vote. Each man writes up to three names on a slip of paper, his <i>cedula</i>, and places it in the urn. The first deacon will read the papers aloud.","","Tuesday 9 November · the form of the ballot");
 	S.flags.blocTarget=defaultBlocTarget(S);
+	globalThis.window?.EOPolitics?.init(S);
 	queueOpeningDecision(S);
 	return S;
 }
@@ -3508,6 +3510,7 @@ if(typeof window!=="undefined")window.EOBinding={
 };
 </script>
 <script src="./assets/analysis.js"></script>
+<script src="./assets/politics.js"></script>
 <script src="./assets/folio.js"></script>
 </body>
 </html>

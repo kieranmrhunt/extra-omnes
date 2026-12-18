@@ -851,6 +851,7 @@ function initState(playerId,seed,mode){
 	addLog(S,"The rule is Gregory X's: two-thirds of the electors — <b>eleven of sixteen</b> — and the vote must be free, <i>pure, sincere, gratuite, sine populari et militari tumultu</i>, or the man chosen is no pope at all. Every man in this chapel is lawyer enough to know it; so, having been told repeatedly, are the officials outside.","",SESSIONS[0]);
 	addLog(S,"The scrutiny here is spoken, not written: no scrutators are named, no cedulae passed. When a scrutiny is held each man gives his voice aloud in order of precedence, bishops first, deacons last — and every man hears the votes cast before his own.","",SESSIONS[0]);
 	queueDecision(S,"officiales");
+	globalThis.window?.EOPolitics?.init(S);
 	return S;
 }
 
@@ -1065,6 +1066,7 @@ function scoreCandidate(S,voterId,candId,running,jitter){
 	if(candId===voterId)return -1e9;
 	const voter=ID[voterId],cand=ID[candId];
 	let sc=(S.lean[voterId]&&S.lean[voterId][candId])?S.lean[voterId][candId]*3:0;
+	sc+=globalThis.window?.EOPolitics?.weight(S,voterId,candId,cand.faction)||0;
 	if(candId===factionLine(S,voterId))sc+=7;
 	if(cand.faction===voter.faction&&candId!=="prignano")sc+=3;
 	if(voter.faction==="limousin"&&cand.faction==="gallican")sc-=6;
@@ -2626,6 +2628,7 @@ if(typeof window!=="undefined")window.EOBinding={
 };
 </script>
 <script src="./assets/analysis.js"></script>
+<script src="./assets/politics.js"></script>
 <script src="./assets/folio.js"></script>
 </body>
 </html>

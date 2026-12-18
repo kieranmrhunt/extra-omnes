@@ -63,7 +63,7 @@ async function checkCampaign(browser,url){
    const s=await read();
    assert.ok(await p.evaluate(()=>Borgia.valid(JSON.parse(localStorage.getItem(Borgia.key)).state)),s.stage+" "+s.index);
    if(s.results.length===5)break;
-   await go(({opening:"opening",caller:"answer",canvass:"vote",verdict:"advance"})[s.stage]);
+   await go(({opening:"opening",caller:"answer",canvass:"vote",verdict:"advance",interlude:"interlude"})[s.stage]);
   }
   assert.equal((await read()).results.length,5);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=377));
@@ -88,6 +88,8 @@ async function longFinale(browser,url){
        await click(await p.locator('[data-go="answer"]').count()?"answer":"vote");
      }
      await click("advance");
+     for(let n=0;n<8&&await p.locator('[data-go="interlude"]').count();n++)
+       await p.locator('[data-go="interlude"]:not(:disabled)').first().click();
    }
    await p.locator("a.cta").click();
    await p.locator("#startbtn").click();
@@ -111,6 +113,11 @@ async function longFinale(browser,url){
    const data=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem(Borgia.key)).state;return [Borgia.valid(s),s.results.length,s.results.at(-1).long,s.results.at(-1).winner,JSON.parse(localStorage.getItem("eo.history.v1")).length]});
    assert.deepEqual(data.slice(0,3),[true,5,true]);
    assert.equal(data[4],5);
+   await p.locator('[data-go="legacy"]').click();
+   await p.locator('[data-do="start"]').click();
+   const legacy=await p.evaluate(()=>EO1503Game.read().legacy);
+   assert.equal(legacy.seed,"career-0");
+   assert.equal(legacy.alternate,data[3]!=="borgia");
    assert.deepEqual(pageErrors,[]);
    console.log("ok Borgia · full 1492 finale,",data[3],"elected");
  }catch(e){console.error("Full election",e.message,pageErrors,(await p.locator("body").innerText()).slice(-450));process.exitCode=1}

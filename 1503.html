@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#431725">
+<title>Rome, 1503 · The two conclaves · Extra Omnes</title>
+<link rel="stylesheet" href="assets/1503.css">
+<link rel="stylesheet" href="assets/analysis.css">
+<script defer src="assets/analysis.js"></script>
+<script defer src="assets/1503-data.js"></script>
+<script defer src="assets/1503-game.js"></script>
+<script defer src="assets/folio.js"></script>
+<script defer src="assets/1503-ui.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" class="sprites" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <g id="key" stroke="currentColor" fill="none" stroke-width="4">
+  <path d="M50 13V70M50 16H64V24H59V30H50M50 39H44M50 42H44M44 66H56"/>
+  <circle cx="50" cy="79" r="9"/><circle cx="50" cy="79" r="3" stroke-width="2"/>
+ </g>
+ <symbol id="arms" viewBox="0 0 100 100">
+  <use href="#key" transform="rotate(45 50 50)"/><use href="#key" transform="rotate(-45 50 50)"/>
+  <path fill="none" stroke="currentColor" stroke-width="2.5" d="M25 76Q50 63 75 76M40 30Q42 13 50 13Q58 13 60 30ZM39 24H61M42 19H58M50 13V3M46 7H54M46 53L52 70L43 91M54 53L48 70L57 91"/>
+ </symbol>
+ <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(33)">
+  <path stroke="currentColor" stroke-width=".8" d="M1 0V5"/>
+ </pattern>
+ <g id="arch"><path d="M0 168V152Q22 121 44 152V168M1 151Q22 117 43 151M10 142L7 137M22 137V131M34 142L37 137"/></g>
+ <g id="window"><path d="M0 0v9M3 0v9M6 0v9"/></g>
+ <symbol id="rome" viewBox="0 0 520 204">
+  <g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
+   <circle cx="162" cy="65" r="35"/><circle cx="162" cy="65" r="30" stroke-dasharray="1 3"/>
+   <path d="M125 65H83M162 27V4M135 38L114 17M189 38L210 17M199 65H239M129 49L102 37M195 49L222 37M147 31L139 11M177 31L185 11M94 92Q178 60 275 98M18 91Q67 67 147 94M397 100Q465 56 514 77M217 92L238 75L256 80L286 63L302 70M295 76L319 66M228 36q10 -6 18 2q6 -8 16 -7M265 16q10 -4 17 3q9 -8 18 -7M67 36q7 -6 13 0q5 -4 11 -2"/>
+   <path d="M0 165L0 121L28 109V99L39 89L53 97V115L69 113V85L78 77L85 82V114L99 110V95L118 92V62L124 56L131 62V101L151 93L165 104V109L184 102L198 113L217 106L233 114V98L252 92L266 98V113L301 99V118L418 108L456 117V89L463 80L469 89V115L490 103L520 109V161"/>
+   <path fill="url(#hatch)" d="M29 101L39 94V120H29ZM71 89L78 84V118H71ZM118 64L124 60V100H118ZM459 92L464 88V115H459ZM234 100L252 95V112L234 118Z"/>
+   <path d="M318 113V57L309 48V39Q357 25 404 39V48L397 56V113M310 46Q354 31 403 46M317 58Q358 45 397 58M318 64Q356 50 397 64M316 93Q356 81 398 93M322 35V28H331V31H342V24H350V29H360V22H369V30H383V27H393V36M355 28V2M356 4Q366 11 385 5L386 15Q367 23 356 15"/>
+   <path fill="url(#hatch)" d="M361 53L396 57V91Q381 86 362 87ZM318 91L369 87V109H318Z"/>
+   <use href="#window" x="325" y="67"/><use href="#window" x="339" y="64"/><use href="#window" x="352" y="63"/>
+   <path d="M315 121V100L296 105V127L415 125V100L390 96V113H350L332 111V120ZM295 126V136M415 123L437 147V155L391 141H52L1 156M0 163L47 150M461 141L509 123"/>
+   <path d="M12 136L61 124H389L444 140M10 141L61 129H390L444 145M64 120H389M67 116H210"/>
+   <use href="#arch" x="62"/><use href="#arch" x="117"/><use href="#arch" x="172"/><use href="#arch" x="227"/><use href="#arch" x="282"/><use href="#arch" x="337"/>
+   <path d="M4 169H154M163 169H290M302 169H481M8 176H53M68 176H117M125 176H164M199 176H288M299 176H332M363 176H441M455 176H482M32 181H98M123 181H141M302 181H404M422 181H504M58 188H143M72 195H103M330 195H394M283 189H312M366 189H490M140 200H271M188 195H280"/>
+   <path d="M193 181L266 178L257 186H201ZM221 181V147L246 172H222M216 155L207 174H216Z"/>
+  </g>
+ </symbol>
+</defs>
+</svg>
+<header>
+ <a class="brand" href="index.html"><svg aria-hidden="true"><use href="#arms"/></svg> Extra Omnes</a>
+ <nav aria-label="Game"><button data-do="guide">How to play</button><button data-do="sources">Sources</button><span id="tools"></span></nav>
+</header>
+<main id="app" tabindex="-1"><noscript>Enable JavaScript to play the two conclaves.</noscript></main>
+<footer><span>Rome · MDIII</span><span role="status" id="status"></span><a href="index.html">All elections</a></footer>
+<dialog id="detail" aria-labelledby="modal-title"><div class="dialog-top"><h2 id="modal-title"></h2><button data-do="close" aria-label="Close">×</button></div><div id="body"></div></dialog>
+<template id="guide">
+ <p>Choose a cardinal and a candidate to work for. You can change sides or put yourself forward. Your household has a private aim as well. You can achieve one without the other.</p>
+ <h3>Before the doors close</h3>
+ <p>Each dated decision shifts support among a group of electors. Afterwards you have one or two visits. Your candidate may be changed before each visit. A written undertaking carries more weight than a friendly call. Two incompatible ones can cost you the first man’s support.</p>
+ <p>Asking around improves a relationship and brings a report on one circle of friends. Men who distrust you may give you a false name. An offer brought to your door costs no visit. Leaving it unanswered counts as declining it.</p>
+ <h3>At the scrutiny</h3>
+ <p>Write up to five names in September and three in October. Each name counts once. Whoever appears on two thirds of the papers wins. First places show the strength of the leading commitments. You cannot name yourself.</p>
+ <p>If two men qualify, the game asks for another scrutiny. After five without a single winner the College is left divided. These are rules for the simulation. A promise to name someone falls due on your next paper. A policy undertaking lasts until the election.</p>
+ <p>Votes stay private until the count. Normally the roll is then read inside the College. The optional secret ballot hides every paper except yours. Men cannot punish you for breaking a promise they cannot check.</p>
+ <h3>Two vacancies</h3>
+ <p>Historical games give the recorded coalitions an advantage. Open games let personal loyalties vary more. A seed repeats the same starting conditions. Each choice is saved in this browser when storage is available. Start October directly for the historical vacancy or continue from September with your purse, promises and reputation.</p>
+</template>
+<template id="sources">
+ <p>Our account follows the order of ceremonies in Johann Burchard’s diary. His job took him into the conclave. The diplomats in the streets had different informants and sometimes better reasons to improve a story.</p>
+ <h3>Who entered</h3>
+ <p>We use the named participants in <a href="https://www.csun.edu/~hcfll004/SV1503.html">John Paul Adams’s September account</a> and <a href="https://www.csun.edu/~hcfll004/SV1503b.html">his October account</a>. His headline total for the first College disagrees with his list. The <a href="https://catholic-hierarchy.org/event/c1503.html">Catholic Hierarchy register</a> also lists 37 present and eight absent. Isvalies and d’Este joined the second election.</p>
+ <h3>What went on the papers</h3>
+ <p>See <a href="https://books.google.com/books?id=c48KAAAAIAAJ&amp;pg=PA273">Burchard, Diarium III, pp. 267–77</a> and <a href="https://books.google.com/books?id=c48KAAAAIAAJ&amp;pg=PA298">pp. 291–99</a>, as tabulated by Adams. We follow his two September scrutinies. <a href="https://digi.law.muni.cz/bitstream/handle/digilaw/11709/Pravni_dejiny_od_1919_0097-1926-1.pdf?isAllowed=y&amp;sequence=1#page=14">Ludwig von Pastor, pp. 666–68</a>, compares conflicting lists and reports of a third vote.</p>
+ <p>The longest reported papers give us the game’s limits. We count every name and show first places separately. Neither the limits nor our rule for two simultaneous majorities is claimed as a statute. <a href="https://ora.ox.ac.uk/objects/uuid:aecf0c25-c0a5-487e-aff1-45f6194fe212/files/m31464b6c84fee243ba6fa79380427f40#page=11">Miles Pattenden, p. 11</a>, describes public counting, with names already on September’s slips. Voter identification in October is less certain.</p>
+ <h3>Who owed whom</h3>
+ <p><a href="https://it.wikisource.org/wiki/Storia_d%27Italia/Libro_VI/Capitolo_IV">Guicciardini, History of Italy VI.4</a>, explains why Rouen could hope for Sforza’s gratitude and why it might stop at a single vote. <a href="https://www.gutenberg.org/files/1232/1232-h/1232-h.htm#chap07">Machiavelli, The Prince VII</a>, later judged Cesare’s choice of allies. His verdict is easier to reach with hindsight.</p>
+ <p>The dates, names and principal bargains come from these accounts. The five circles overlap in life. We have given each cardinal one for play. Private remarks, sums, motives, favours and simulated papers are inventions. If September goes differently, the second vacancy on the same calendar is a deliberate fiction.</p>
+</template>
+</body>
+</html>

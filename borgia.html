@@ -18,7 +18,19 @@ h1,h2,h3,p{margin:.3em 0 .65em}
 h1{font-weight:400;font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.04;letter-spacing:-.03em}
 h2{font-weight:400;font-size:clamp(1.65rem,4vw,2.15rem);line-height:1.22}
 h3{font-size:1.08rem}
-.mast{position:relative;overflow:hidden;background:linear-gradient(90deg,#190e0bed 5%,#170f0ad1 52%,#170e07a6),url(assets/art/conclave-1878.webp) center 55%/cover;padding:clamp(16px,4.1vw,48px);border:1px solid var(--line);border-top:3px solid #913c34}
+.mast{position:relative;overflow:hidden;isolation:isolate;background:
+ linear-gradient(108deg,#180f0b 2%,#321514f2 56%,#571a1bb0 85%),
+ repeating-linear-gradient(45deg,#ad6b49 0 1px,transparent 1px 22px),
+ repeating-linear-gradient(-45deg,#ad6b49 0 1px,#4c1419 1px 22px);
+ padding:clamp(19px,3vw,34px);padding-right:30%;border:1px solid #855336;box-shadow:inset 0 0 45px #0b030488}
+.mast::after{content:"";position:absolute;inset:6px;border:1px solid #d1955866;pointer-events:none}
+.arms{width:25%;max-height:92%;position:absolute;right:3%;top:50%;transform:translateY(-50%);filter:drop-shadow(1px 6px 6px #1a0606aa)}
+.mast h1{margin:.15em 0 .25em}
+.mast h1 i{color:#f0cc89}
+.playing .mast{padding:14px 90px 14px 22px}
+.playing .arms{width:72px;right:16px}
+.playing h1{font-size:1.82rem;margin:0}
+.playing nav{padding:10px 0 3px}
 .mast p{max-width:55ch}
 small,.eyebrow{font:12px/1.5 monospace;letter-spacing:.06em;color:var(--gold);text-transform:uppercase}
 nav{padding:16px 0;gap:6px}
@@ -31,7 +43,8 @@ button,select,input,.cta{padding:10px 14px;border:1px solid #8d6943;border-radiu
 button:hover,select:hover,.cta:hover{background:#453022;border-color:#c99753}
 button:disabled{opacity:.5;cursor:default}
 button.primary,.cta{background:#83212a;border-color:#cc7253}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f2c467;outline-offset:3px}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2c467;outline-offset:3px}
+.cta{display:inline-block;text-decoration:none;margin:6px 0}
 .option{display:block;text-align:left;width:100%;margin:.6rem 0}
 .option span,.note,aside,details,.tag{font-size:.94rem;line-height:1.5;color:#d3c5aa}
 .option span{display:block;margin-top:.22em}
@@ -44,23 +57,90 @@ ol,ul{padding-left:1.2em}
 li{padding:2px 0}
 .note{border-top:1px solid var(--line);padding-top:.8em}
 .status{font:14px/1.45 monospace;color:#cfbf9b;padding:5px 0 14px}
+.status span,#message,#saved,.tag{overflow-wrap:anywhere}
+.status button{padding:6px 10px}
+.shell{align-items:start}
+aside{background:#1c1510;border-top:3px double #936438}
+aside h2{font-size:1.65rem;font-variant-numeric:tabular-nums;margin:.1em 0}
+aside h3{color:#f4dbb3;font-weight:normal;font-size:1.15rem;border-top:1px solid var(--line);margin-top:1em;padding-top:.6em}
+aside h3:first-child{border:0;margin-top:0;padding:0}
+aside ul{list-style:none;padding:0}
+.entries{margin:8px 0}
+.entries div{display:flex;justify-content:space-between;gap:1em;padding:3px 0;border-bottom:1px dotted #765d43}
+.entries b,.axis b{font:14px/1.5 monospace;text-align:right;color:#f2dfb8}
+.axes{grid-column:1/-1;padding:12px 16px;background:#18120e;border-left:2px solid #967349}
+.axis{display:grid;grid-template-columns:9.7em 1fr 2em;align-items:center;gap:8px;font:15px/1.45 Georgia,serif}
+meter{width:100%;height:9px;appearance:none;background:#443629;border:0;--value:#d9ad63}
+meter::-webkit-meter-bar{height:9px;background:#443629;border:0;border-radius:0}
+meter::-webkit-meter-optimum-value{background:var(--value)}
+meter::-moz-meter-bar{background:var(--value)}
+meter.trust,meter.regard{--value:#94b7a0}
+meter.fear{--value:#d67766}
+#visits{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#visits button{margin:0;font-size:1rem}
+#visits button:last-child{grid-column:1/-1}
+.lineage,.dispatch,.between section{padding:10px 14px;border-left:2px solid #be8545;background:#2c2017;color:#e5cb9f;font-size:1rem;margin:.8rem 0}
+.dispatch{color:#cbdfbe;font-style:italic;background:#20231b;border-color:#749171}
+.purse{font:14px/1.45 monospace;margin:20px 0 8px;color:#ebcf8e;gap:4px}
+.decision span.row{display:flex;font-size:1em;color:#f8e8c3;margin-top:0;gap:5px}
+.decision b{font-weight:normal}
+.decision em{color:var(--gold);font-size:.95rem}
+.decision .grant{color:#adc9a1}
+.location{gap:4px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.source{margin-bottom:0}
+.links,#sources{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:start}
+.links a,#sources a{overflow-wrap:anywhere}
+.between{margin-left:16px}
+.between summary{color:#c9cdaf}
+.between section{font-size:1rem}
+.between section p:last-child{margin-bottom:0}
+#heading:focus{outline:0}
 #record{margin-bottom:2em}
 #record:empty{display:none}
-@media(max-width:700px){.shell{grid-template-columns:1fr} .mast p{font-size:16px}header{gap:6px}body{font-size:17px}input,select,button{min-height:42px}nav{gap:4px}}
+@media(max-width:700px){
+ .shell,#visits{grid-template-columns:minmax(0,1fr)}
+ .mast{padding-right:18px}.mast h1,.mast .eyebrow{max-width:76%}
+ .mast p{font-size:16px}.arms{width:20%;max-height:80px;top:14px;transform:none}
+ .playing .mast{padding-right:64px}.playing .mast h1{max-width:none;font-size:1.55rem}.playing .arms{width:50px;top:50%;transform:translateY(-50%)}.playing .eyebrow{display:none}
+ header{gap:6px}body{font-size:17px}input,select,button{min-height:42px}nav{gap:4px}
+ .status{gap:6px;font-size:12px}.status .seed{display:none}.axes{padding:10px}.axis{font-size:14px;gap:5px}
+}
 </style><link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <header><a href="./index.html">← Extra Omnes</a><span>Rome · 1458–1492</span><span id="saved" role="status"></span></header>
 <main>
-<section class="mast"><div class="eyebrow">A career in the Sacred College</div><h1>Rodrigo <i>Borgia</i></h1>
+<section class="mast">
+<svg class="arms" aria-hidden="true" viewBox="0 0 220 216" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#a4662c"/><stop offset=".35" stop-color="#f8d58b"/><stop offset=".66" stop-color="#d7a553"/><stop offset="1" stop-color="#ffdf9c"/></linearGradient>
+  <path id="laurel" d="M105 205Q1 182 17 53M19 98Q1 78 10 58Q25 80 19 98M24 120Q34 99 27 82Q15 99 24 120M37 150Q8 144 4 119Q27 127 37 150M50 169Q56 149 36 128Q32 151 50 169M77 194Q45 198 33 178Q61 176 77 194"/>
+ </defs>
+ <g fill="url(#gold)" stroke="#b68646" stroke-width="1.4"><use href="#laurel"/><use href="#laurel" transform="translate(220) scale(-1 1)"/></g>
+ <path d="M32 25Q83 30 110 9Q137 30 188 25V93Q188 158 110 196Q32 158 32 93Z" fill="#4c2417" stroke="url(#gold)" stroke-width="4"/>
+ <path d="M40 33Q87 36 110 19Q133 36 180 33V93Q180 153 110 187Q40 153 40 93Z" fill="url(#gold)"/>
+ <path d="M47 40Q88 42 110 26Q132 42 173 40V93Q173 148 110 179Q47 148 47 93Z" fill="none" stroke="#8e4a2e" stroke-dasharray="2 3" stroke-width="1.8"/>
+ <g fill="#85232a" stroke="#6c1c1c" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M77 76Q87 65 100 71Q110 76 132 71Q156 65 154 94L149 104L150 118L161 130L152 130L139 115L136 104Q130 108 125 115L125 134L116 134L120 111Q104 111 100 107L93 130L83 130L88 125L91 104L83 104L78 117L68 127L60 127L74 111L76 97Q68 90 77 76Z"/>
+  <path d="M78 77L65 73L63 85L55 94L60 100L72 96L82 86L90 77L78 79M64 76Q52 74 53 60Q58 69 70 70M72 72Q70 62 79 55Q76 65 81 71"/>
+  <path d="M144 73C170 68 149 103 166 97" fill="none" stroke-width="3"/>
+  <path d="M163 96Q174 97 164 109L161 99Z"/>
+ </g>
+ <circle cx="67" cy="84" r="1.6" fill="#ffdda2"/>
+ <path d="M80 77L85 96M83 77L88 94" fill="none" stroke="#f2cd80" stroke-width="2"/>
+ <path d="M77 141H143M90 148H130M103 155H117" stroke="#88502b" stroke-width="1.7"/>
+</svg>
+<div class="eyebrow">A career in the Sacred College</div><h1>Rodrigo <i>Borgia</i></h1>
 <p id="intro">At twenty-seven you have the Vice-Chancellery, a dead uncle and rather a lot of people who’d like your job. Can you keep it long enough to trade it for the papacy?</p></section>
 <nav aria-label="Your career" id="years"></nav>
 <div id="scene"></div><div id="record"></div>
 <details class="panel"><summary>How to play &amp; sources</summary>
-<p>Play the same cardinal through five short elections. In the first four, help a candidate win and protect your interests. In 1492 you can stand yourself. An ally can remember what you did thirty years ago. A man who no longer attends may have a nephew who remembers too.</p>
-<p>After the opening negotiation you have two hours between counts. Spend an hour on a visit or go straight to the ballot. Your last cause is the one your friends associate with you. Favour, hostility, private tastes and the last count affect each man’s choice. A tip is fallible, and a promise may be broken.</p>
+<p>In the first four elections your object is to help make the pope and hang on to your job. In 1492 you can stand yourself. At the start of that election you can also take your savings, family and political debts into the full game.</p>
+<p><b>In conclave.</b> Spend up to two hours between counts. Each visit takes an hour. The last name you canvass for is the one your friends associate with you. A joint vote costs no money, but breaking your word gets round the chapel. Deliver the deciding votes for the winner and he’ll pay a larger share of the bills that follow.</p>
+<p><b>Reading the room.</b> Your estimate of each man’s opinion runs from 0 to 100. Liking you helps your candidate. Trust affects whether a man will make a pact, keep his word or give you a straight answer. A sense of obligation helps even after you’ve spent a particular favour. A man may quite like you and dread having you for pope. He’ll also ask himself whether you can win.</p>
+<p><b>Between elections.</b> Income comes in as the years pass. The figure on each offer already allows for the pope’s contribution. A project he funds improves your prospects in the next College. If an ally leaves for good his personal undertaking lapses. His nephew might remember the trouble you took, or the trouble you caused.</p>
 <p>For these short chapters each man can write one other name. You need two thirds of the College. Five inconclusive counts leave the chapter unresolved. Later vacancies keep their historical dates and incoming electors, even when you change the winner. A previous pope is removed from subsequent rolls. The longer 1458 and 1492 games have their own voting rules.</p>
-<p>The accounts linked below describe the elections. We’ve invented the private dialogue, household accounts, reports, votes and long-term consequences. The figures for money cover disposable funds. The 1878 engraving in the heading is credited in the directory.</p>
+<p>Each household paper has a historical note with its sources. The private dialogue, prices, votes, political consequences and the policies of alternative popes are invented. The sums in the game represent disposable income. The shield is a modern drawing after the <a href="https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/appartamento-borgia/sala-dei-santi/sala-dei-santi.html" target="_blank" rel="noopener">Borgia bull</a>.</p>
 <div class="row" id="sources"></div></details>
 <p class="note">A campaign saves in this browser. Keep the same browser and site address to resume.</p>
 </main>

@@ -141,8 +141,8 @@ const career = {index:4, stage:"opening", seed:"fifth", money:4250, vc:true, abb
   results:["siena","pietro","friar","cibo"].map((winner,i)=>({winner,year:[1458,1464,1471,1484][i],broker:true}))};
 {
   const s = g.initState("borgia","fifth");
-  for(const invalid of [{vc:false},{money:13000},{friends:{sforza:6}},{owed:{zeno:1485}},
-    {seed:"another"},{stage:"verdict"},{results:career.results.map(r=>r.year===1484?{...r,winner:"carafa"}:r)}])
+  for(const invalid of [{vc:"false"},{money:13000},{friends:{sforza:6}},{owed:{zeno:1485}},
+    {seed:"another"},{stage:"verdict"},{results:career.results.map(r=>r.year===1484?{...r,winner:"borgia"}:r)}])
     refused(s, () => g.applyCareerStart(s,{...career,...invalid}));
   const other = g.initState("carafa","fifth");
   refused(other, () => g.applyCareerStart(other,career));
@@ -161,6 +161,18 @@ const career = {index:4, stage:"opening", seed:"fifth", money:4250, vc:true, abb
   assert.equal(s.cards.sforza.pledgedTo,"borgia");
   const saved = seal(s);
   saved.flags.careerStart = "another";
+  assert(!g.validateSavedState(saved));
+}
+for(const retired of ["carafa","giuliano"]){
+  const s=g.initState("borgia","fifth");
+  const alternate={...career,vc:false,results:career.results.map(r=>r.year===1484?{...r,winner:retired}:r)};
+  assert(g.applyCareerStart(s,alternate));
+  assert(!s.giftsLeft.some(gift=>gift.id==="vc"));
+  assert(!s.initialElectors.includes(retired));
+  assert(s.cards[retired].out);
+  assert.equal(g.threshold(s),15);
+  const saved=seal(s);
+  saved.cards[retired].out=false;
   assert(!g.validateSavedState(saved));
 }
 console.log("1492 politics passed · support, rival offers, withdrawal, grudges, reports and campaign");

@@ -1062,6 +1062,7 @@ function initState(playerId, seed, extraElectors, options){
     if(S.R[a]&&S.R[a][b]!==undefined){ S.R[a][b]+=v; S.R[b][a]+=v; } });
   S.ids.forEach(function(a){ S.ids.forEach(function(b){ if(a!==b && byId[a].bloc && byId[a].bloc===byId[b].bloc){ S.R[a][b]+=1; } }); });
   if(S.playerId){ S.integrity = byId[S.playerId].integrity; }
+	globalThis.window?.EOPolitics?.init(S);
   return S;
 }
 
@@ -1265,7 +1266,7 @@ function utility(S, v, c, opts){
   var cc=S.cards[c]; if(!canBeElected(S,c)) return -999;
   var V=byId[v], C=byId[c];
   if(Math.abs(V.ang-C.ang)===4) return -999;         /* pole to pole: never */
-  var u = 1.0*papabileEff(S,c);
+  var u = 1.0*papabileEff(S,c)+(globalThis.window?.EOPolitics?.weight(S,v,c,C.bloc)||0);
   var dAng=Math.abs(V.ang-C.ang);
   u += 1.3*(2-dAng);
   u += 2.1*rel(S,v,c);
@@ -1279,7 +1280,7 @@ function utility(S, v, c, opts){
     var g=POWERS[p].grip[v]||0;
     if(g){ var st=POWERS[p].stance[c]||0;
       var mult = (p==="charles" && S.kingsHere) ? 0.8 : 0.5;
-      u += clamp(mult*g*st, -2.6, 2.6); } }
+      u += clamp(mult*g*st, -2.6, 2.6)*(S.counsel?.rules?.power===p?S.counsel.rules.pressure:1); } }
   if(V.ang<=-1 && C.ang>=2) u -= 11;                  /* the deadlock itself */
   if(V.ang>=2  && C.ang<=-2) u -= 11;
   var dread=fearOf(S,v,c);
@@ -3880,6 +3881,7 @@ if(typeof window!=="undefined")window.EOBinding={
 };
 </script>
 <script src="./assets/analysis.js"></script>
+<script src="./assets/politics.js"></script>
 <script src="./assets/folio.js"></script>
 </body>
 </html>

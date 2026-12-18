@@ -521,7 +521,7 @@ const CARDINALS = [
   prepared:false, patron:"spain",
   her:["#7a1f2b","#c9a14f"],
   bio:"Nephew of Callixtus III, thirty-six years a cardinal under five popes. Vice-Chancellor since 1457 — every petition to the pope crosses his desk, with its fees. He has several children by Vannozza dei Cattanei and an excellent memory for favours.",
-  hook:"You have waited thirty-six years. The mules are loaded.",
+  hook:"Thirty-six years in the College. How many favours can you still collect?",
   assets:[
     {id:"palazzo", label:"The Palazzo Borgia (grandest in Rome)", v:8000, kind:"property"},
     {id:"nepi", label:"Castle of Nepi, rebuilt at your expense", v:3000, kind:"property"},
@@ -981,12 +981,12 @@ const PAPAL_GIFTS = [
 /* The historical Borgia distribution, used by the AI when Borgia is not the player.
    Source: Pastor V pp. 382–385; Setton p. 434. */
 const BORGIA_PRICES = {
-  sforza:      {label:"the Vice-Chancellorship, the Palazzo Borgia, the castle of Nepi, and the bishopric of Erlau (10,000 ducats a year)", v:14000, hist:"Documented"},
-  orsini:      {label:"Monticelli and Soriano, the legation of the Marches, and the bishopric of Cartagena", v:9000, hist:"Documented"},
-  colonna:     {label:"the abbey of Subiaco with all its fortresses", v:5000, hist:"Documented"},
-  savelli:     {label:"Civita Castellana and the bishopric of Mallorca", v:5000, hist:"Documented"},
-  pallavicini: {label:"the bishopric of Pamplona", v:3500, hist:"Documented"},
-  michiel:     {label:"the suburbicarian see of Porto, vacated by the Vice-Chancellor", v:4500, hist:"Documented"},
+  sforza:      {label:"the Vice-Chancellorship, the Palazzo Borgia, the castle of Nepi, and the bishopric of Erlau (10,000 ducats a year)", v:14000, hist:"Reported terms"},
+  orsini:      {label:"Monticelli and Soriano, the legation of the Marches, and the bishopric of Cartagena", v:9000, hist:"Reported terms"},
+  colonna:     {label:"the abbey of Subiaco with all its fortresses", v:5000, hist:"Reported terms"},
+  savelli:     {label:"Civita Castellana and the bishopric of Mallorca", v:5000, hist:"Reported terms"},
+  pallavicini: {label:"the bishopric of Pamplona", v:3500, hist:"Reported terms"},
+  michiel:     {label:"the suburbicarian see of Porto, vacated by the Vice-Chancellor", v:4500, hist:"Reported terms"},
   riario:      {label:"Spanish benefices worth 4,000 ducats and the return of the house in Piazza Navona", v:5000, hist:"Reported"},
   sanseverino: {label:"the Borgia house in Milan, and confirmation in a better deaconry", v:3500, hist:"Reported"},
   sclafenati:  {label:"abbacies and benefices", v:3000, hist:"Reported"},
@@ -997,7 +997,7 @@ const BORGIA_PRICES = {
   conti:       {label:"the friendship of the next pontificate", v:1200, hist:"Inferred"}
 };
 
-const FIRST_SCRUTINY_HISTORY = "Historical first scrutiny, 8 August: Carafa 9 · Borgia 7 · da Costa 7 · Michiel 7 · della Rovere 5 · Sforza 0.";
+const FIRST_SCRUTINY_HISTORY = "First surviving scrutiny · August 1492 · Carafa 9 · Borgia 7 · da Costa 7 · Michiel 7 · della Rovere 5 · Sforza 0.";
 
 /* ---------- v4.2: deeper bargaining, servants, offices and letters ---------- */
 const PROMISE_FORMS = {
@@ -1244,12 +1244,13 @@ function initState(playerId, seed, mode, extraElectors){
     S.agents[id]={label:base.label, basis:base.basis, faction:base.faction, loyalty:base.loyalty, discretion:base.discretion, literacy:base.literacy, greed:base.greed, compromised:false, favours:0};
   });
   S.scruple={}; IDS.forEach(id=>{ S.scruple[id]=S.rng(); });
+	globalThis.window?.EOPolitics?.init(S);
   return S;
 }
 
 /* ---------- helpers ---------- */
 function present(S){ return IDS.filter(id=>!S.cards[id].out); }
-function votingToday(S){ return present(S).filter(id=>!S.cards[id].ill); }
+function votingToday(S){ return present(S).filter(id=>!S.cards[id].ill&&(S.scrutinies.length||!S.counsel?.rules?.ill?.includes(id))); }
 function threshold(S){ const n=votingToday(S).length; return Math.ceil(2*n/3); }
 function rel(S,a,b){ return clamp(S.R[a][b], -4, 4); }
 function clamp(x,lo,hi){ return Math.max(lo,Math.min(hi,x)); }
@@ -1441,7 +1442,7 @@ function utility(S, v, c, opts){
   if(S.cards[c].out) return -999;
   if((c==="borgia"&&v==="giuliano")||(c==="giuliano"&&v==="borgia")) return -999;  // mutual & intractable (Pastor): neither ever votes the other
   const V=byId[v], C=byId[c];
-  let u = 1.05*papabileEff(S,c);
+  let u = 1.05*papabileEff(S,c)+(globalThis.window?.EOPolitics?.weight(S,v,c,C.bloc)||0);
   u += 2.6*(1-Math.abs(V.ideo-C.ideo));
   u += 2.1*rel(S,v,c);
   if(V.bloc && V.bloc===C.bloc) u += (C.leader?1.8:0.9);
@@ -1457,7 +1458,7 @@ function utility(S, v, c, opts){
   if(S.cards[v].pledgedTo===c) u += 5.5 + (S.cards[v].pledgeStrength||0);
   if(V.soft==="milan" && (c==="sforza" || c===S.milanBacks)) u += 2.4;
   u += promisePull(S,v,c);
-  for(const p in POWERS){ const g=POWERS[p].grip[v]||0; if(g) u += clamp(0.55*g*getStance(S,p,c), -2.2, 2.2); }
+  for(const p in POWERS){ const g=POWERS[p].grip[v]||0; if(g) u += clamp(0.55*g*getStance(S,p,c), -2.2, 2.2)*(S.counsel?.rules?.power===p?S.counsel.rules.pressure:1); }
   // momentum lives in the accessus and the late game, not in courtesy scrutinies
   const dread = fearOf(S,v,c);
   if(opts.strategic){
@@ -1472,8 +1473,8 @@ function utility(S, v, c, opts){
   if((S.cards[v].fatigue||0)>=3 && opts.strategic) u += 0.35*(S.cards[v].fatigue||0)*viability(S,c);
   if((S.cards[c].fatigue||0)>=4) u-=0.8;
   if(!C.italian && V.italian) u -= (c==='borgia'?1.3:1.6);
-  if(["pallavicini","cibo","fregoso"].includes(c)) u-=2.5;   // Genoese, like the late pope
-  if(c==="cibo") u-=4;                                        // nephew of the late pope
+  if(!S.flags.differentCourt&&["pallavicini","cibo","fregoso"].includes(c)) u-=2.5;   // Genoese, like the late pope
+  if(!S.flags.differentCourt&&c==="cibo") u-=4;                                        // nephew of the late pope
   u -= dread;
   if(V.ideo>=0.7 && C.ideo>=0.7) u+=1.5;                      // zelanti solidarity
   if(C.ideo>=0.7 && V.ideo<=0.25) u-=1.2;                     // "a liability to be too Christian"
@@ -2656,15 +2657,27 @@ const CAREER_YEARS=[1458,1464,1471,1484];
 function applyCareerStart(S,c){
   if(S.playerId!=="borgia"||S.day!==1||S.flags.careerStart||S.scrutinies.length||
      !savedRecord1492(c)||c.index!==4||c.stage!=="opening"||!c.seed||c.seed!==S.seed||
-     c.vc!==true||typeof c.abbey!=="boolean"||!Number.isInteger(c.money)||c.money<0||c.money>12000||
+     typeof c.vc!=="boolean"||typeof c.abbey!=="boolean"||!Number.isInteger(c.money)||c.money<0||c.money>12000||
      !Array.isArray(c.results)||c.results.length!==4)return false;
   const allowed=[["rouen","siena","bessarion"],["pietro","bessarion","rouen","ammannati"],
-    ["bessarion","friar","roverella","rouen"],["marco","cibo"]];
+    ["bessarion","friar","roverella","rouen"],["marco","cibo","carafa","giuliano"]];
   if(!c.results.every((r,i)=>savedRecord1492(r)&&r.year===CAREER_YEARS[i]&&typeof r.broker==="boolean"&&
     (r.winner===null||allowed[i].includes(r.winner))))return false;
   const validMap=(m,valid)=>savedRecord1492(m)&&Object.entries(m).every(([k,v])=>/^[a-z][a-z0-9]{0,24}$/.test(k)&&valid(v));
-  if(!validMap(c.friends,v=>Number.isFinite(v)&&v>=-5&&v<=5)||!validMap(c.owed,y=>CAREER_YEARS.includes(y))||
+  if(!validMap(c.friends,v=>Number.isFinite(v)&&v>=-5&&v<=5)||!validMap(c.owed,y=>[...CAREER_YEARS,1468,1473,1482].includes(y))||
      !validMap(c.debts,v=>typeof v==="string"&&/^[a-z][a-z0-9]{0,24}$/.test(v)))return false;
+  const retired=c.results[3].winner;
+  if(retired!=="cibo")S.flags.differentCourt=true;
+  if(["giuliano","carafa"].includes(retired)){
+    S.flags.priorPope=retired;
+    S.cards[retired].out=true;
+    S.initialElectors=S.initialElectors.filter(id=>id!==retired);
+  }
+  if(!c.vc){
+    S.flags.lostOffice=true;
+    S.giftsLeft=S.giftsLeft.filter(g=>g.id!=="vc");
+    S.papBoost.borgia=(S.papBoost.borgia||0)-0.8;
+  }
   const elector=id=>{
     const mapped=id==="cibo"?null:id==="cibo2"?"cibo":id==="francesco"?"piccolomini":id==="porta"?"dellaporta":id;
     return S.initialElectors.includes(mapped)?mapped:null;
@@ -2687,7 +2700,15 @@ function applyCareerStart(S,c){
   S.cash+=c.money-5000;
   if(!c.abbey)S.assetsLeft=S.assetsLeft.filter(item=>item.id!=="subiaco");
   S.flags.careerStart=c.seed; S.flags.favours=favours; S.flags.debts=debts;
-  return {friends,abbey:c.abbey,favours:Object.keys(favours),debts:Object.keys(debts)};
+  S.flags.oldCollege={};
+  for(const [k,p] of Object.entries(c.house?.politics||{})){
+    const id=elector(k);
+    if(!id||id==="borgia"||!savedRecord1492(p))continue;
+    const entries=["regard","trust","debt","fear","viability"].map(axis=>[axis,p[axis]]);
+    if(entries.every(([,n])=>Number.isFinite(n)&&n>=0&&n<=100))
+      S.flags.oldCollege[id]={...Object.fromEntries(entries),relation:S.R[id].borgia};
+  }
+  return {friends,vc:c.vc,retired:S.flags.priorPope,abbey:c.abbey,favours:Object.keys(favours),debts:Object.keys(debts)};
 }
 function callInFavour(S,id,cause){
   if(S.over||!S.flags.favours?.[id]||!present(S).includes(id)||!present(S).includes(cause)||
@@ -2695,6 +2716,7 @@ function callInFavour(S,id,cause){
      utility(S,id,cause,{strategic:true})<=-999||!spendAP(S))return false;
   const year=S.flags.favours[id];
   delete S.flags.favours[id];
+  (S.flags.usedFavour||={})[id]=true;
   Object.assign(S.cards[id],{pledgedTo:cause,pledgeDay:S.day,pledgeStrength:2});
   S.deliveredVotes[id]=cause; S.dealsClosed++;
   log(S,byId[id].short+" remembers the post you found for his clerk in "+year+". He promises his vote to "+(cause==="borgia"?"you":byId[cause].short)+".","deal");
@@ -2749,7 +2771,11 @@ function validateSavedState1492(obj){
   if(!Number.isFinite(obj.cash)||!Number.isFinite(obj.integrity)||obj.integrity<0||obj.integrity>100||!Number.isFinite(obj.heat)||obj.heat<0||!Number.isFinite(obj.influence))return false;
   if(!Array.isArray(obj.initialElectors)||!Array.isArray(obj.extraElectors)||new Set(obj.initialElectors).size!==obj.initialElectors.length||new Set(obj.extraElectors).size!==obj.extraElectors.length)return false;
   if(!obj.initialElectors.includes(obj.playerId)||obj.initialElectors.some(function(id){return !byId[id];})||obj.extraElectors.some(function(id){return !byId[id]||!byId[id].optional;}))return false;
-  if(IDS.some(function(id){return !byId[id].optional&&!obj.initialElectors.includes(id);})||obj.extraElectors.some(function(id){return !obj.initialElectors.includes(id);}))return false;
+  const retired=obj.flags?.priorPope;
+  if(retired!==undefined&&(!["giuliano","carafa"].includes(retired)||obj.flags.careerStart!==obj.seed||
+    obj.initialElectors.includes(retired)||obj.cards?.[retired]?.out!==true))return false;
+  if(obj.flags?.lostOffice!==undefined&&(obj.flags.lostOffice!==true||obj.flags.careerStart!==obj.seed||obj.giftsLeft?.some(g=>g.id==="vc")))return false;
+  if(IDS.some(function(id){return id!==retired&&!byId[id].optional&&!obj.initialElectors.includes(id);})||obj.extraElectors.some(function(id){return !obj.initialElectors.includes(id);}))return false;
   if(!savedRecord1492(obj.cards)||!IDS.every(function(id){
     const card=obj.cards[id];
     return savedRecord1492(card)&&typeof card.ill==="boolean"&&(card.out===undefined||typeof card.out==="boolean")&&Number.isFinite(card.illDays)&&Number.isFinite(card.fatigue)&&card.fatigue>=0&&card.fatigue<=6&&Number.isInteger(card.intel)&&card.intel>=0&&card.intel<=3&&(card.lastVote===null||card.lastVote===undefined||byId[card.lastVote])&&savedRecord1492(card.promisesFrom);
@@ -2765,7 +2791,7 @@ function validateSavedState1492(obj){
   const {careerStart,favours,debts,grievance,parleys}=obj.flags;
   if(careerStart!==undefined||favours!==undefined||debts!==undefined){
     if(obj.playerId!=="borgia"||careerStart!==obj.seed||!savedRecord1492(favours)||!savedRecord1492(debts)||
-       !Object.entries(favours).every(([id,y])=>other(id)&&CAREER_YEARS.includes(y))||
+       !Object.entries(favours).every(([id,y])=>other(id)&&[...CAREER_YEARS,1468,1473,1482].includes(y))||
        !Object.entries(debts).every(([id,cause])=>other(id)&&obj.initialElectors.includes(cause)))return false;
   }
   if(grievance!==undefined&&!other(grievance))return false;
@@ -2930,7 +2956,8 @@ function startGame(){
     try{career=applyCareerStart(S,JSON.parse(localStorage.getItem("eo.borgia.1"))?.state);}catch(e){}
     if(career){
       qEvent("Rodrigo Borgia · The fifth conclave",
-        "<p>You still hold the Vice-Chancellorship. You have <b>"+fmtD(S.cash)+"</b> to spend. "+
+        (career.retired?"<p>"+byId[career.retired].short+" was elected in 1484. His chair is empty.</p>":"")+
+        "<p>"+(career.vc?"You still hold the Vice-Chancellorship.":"You lost the chancery. Milan will want something else.")+" You have <b>"+fmtD(S.cash)+"</b> to spend. "+
         (career.abbey?"You can offer the abbey of Subiaco.":"Subiaco went to another man.")+"</p>"+
         (career.friends.length?"<p>Old friendships and quarrels · "+career.friends.join(", ")+".</p>":"")+
         (career.favours.length?"<p>Call in a favour in Colloquy with "+career.favours.map(id=>byId[id].short).join(", ")+".</p>":"")+
@@ -2945,7 +2972,7 @@ function startGame(){
   const me=byId[pickedId];
   const collegeN=present(S).length;
   log(S,`<b>${DATE_LABELS[1]}, 1492.</b> Vespers. Behind you the Masters of Ceremonies seal the doors of the Sistine Chapel — ${collegeN===23?"twenty-three":collegeN} princes of the Church, locked in with God and each other. Cells of violet and green cloth stand in rows beneath the new frescoes. Yours bears the arms of <b>${me.name}</b>.`,"holy");
-  log(S,`The city outside is burning its own. Two hundred and twenty murders since Innocent died, they say. Rome waits for a pope.`,"");
+  log(S,"The watch has doubled at the gates. Rome waits for a pope.","");
   if(OBJECTIVES[pickedId]){
     const ob=OBJECTIVES[pickedId];
     qEvent("Your Private Ambition: "+ob.title,"<p>"+ob.desc+"</p><p class='dim mono'>(judged at the conclave's end — worth "+ob.score+" influence if achieved)</p>",[{label:"So it shall be."}]);
@@ -2968,7 +2995,7 @@ function renderRoster(){
   const benches=[["B","Cardinal-Bishops"],["P","Cardinal-Priests"],["D","Cardinal-Deacons"]];
   benches.forEach(([o,label])=>{
     const b=h("div",{class:"bench"},h("div",{class:"bh"},label));
-    CARDINALS.filter(c=>c.order===o && (!c.optional || (S.initialElectors||[]).indexOf(c.id)>=0)).forEach(c=>{
+    CARDINALS.filter(c=>c.order===o && S.initialElectors.includes(c.id)).forEach(c=>{
       const st=S.cards[c.id];
       const last=S.lastFinal[c.id]||0;
       const dots=h("div",{class:"dotrow"});
@@ -3214,20 +3241,22 @@ function renderAll(){renderRoster();renderPanels();renderLog();renderCoach();}
 /* ---------- dossier ---------- */
 function openDossier(id,fromLedger=false){
   const c=byId[id],st=S.cards[id];
+  const former=id==="borgia"&&S.flags.lostOffice;
   const lvl=id===S.playerId?3:st.intel;
   const tags=[ORDERS[c.order],"created "+c.created.split(",")[0],...(c.traits||[])];
   const body=h("div",{class:"dossier"});
   body.appendChild(h("div",{class:"dhead"},
     h("div",{html:galero(c.her[0],c.her[1],52)}),
     h("div",null,h("h3",null,c.name+(st.out?" — withdrawn":"")),
-      h("div",{class:"office"},ORDERS[c.order]+" of "+c.title+(c.office?" · "+c.office:"")),
+      h("div",{class:"office"},ORDERS[c.order]+" of "+c.title+(former?" · Former vice-chancellor":c.office?" · "+c.office:"")),
       h("div",{class:"dim",style:"font-size:.85rem"},c.nation+" · aged "+c.age+(st.ill?" · gravely ill":"")))));
   body.appendChild(h("div",{class:"dtags"},tags.map(t=>h("span",{class:"tag dark"},t))));
+  if(S.flags.careerStart)body.appendChild(h("p",{class:"dim"},"Historical biography · your career may differ."));
   body.appendChild(h("p",null,c.bio));
   if(lvl>=1){
     body.appendChild(h("p",{class:"dim",html:`<b class="goldtx">His leanings:</b> ${c.ideo>=0.7?"a man of the strict observance — reform, prayer, the Crusade":c.ideo>=0.45?"a churchman of moderate habits":"a thoroughly worldly prince of the Church"}. Earthly patron: <i>${POWERS[c.patron]?POWERS[c.patron].name:"none worth naming"}</i>.<br><b class="goldtx">Condition:</b> ${fatigueName(st.fatigue||0)}${st.fatigue>=3?" — hunger and tallow are bending him toward settlement":""}.`}));
   }
-  if(lvl>=2)body.appendChild(h("p",{class:"dim",html:`<b class="goldtx">His estate:</b> ${c.income} <span class="mono">(~${fmtD(c.cash)} liquid)</span>`}));
+  if(lvl>=2)body.appendChild(h("p",{class:"dim",html:`<b class="goldtx">His estate:</b> ${former?"His successor receives the chancery fees.":c.income} <span class="mono">(~${fmtD(id===S.playerId?S.cash:c.cash)} liquid)</span>`}));
   if(st.knownLean)body.appendChild(h("p",{class:"dim"},h("b",{class:"goldtx"},"Reported preference · "+byId[st.knownLean].name),
     h("br"),st.report?st.report.source+" · day "+st.report.day+(st.report.ballot<S.scrutinies.length?" · stale":""):"Undated",h("br"),reportNote(id)));
   if(lvl>=3){
@@ -3846,6 +3875,27 @@ function playerNightDeals(){
       qEvent("Ascanio keeps his word","<p>Ascanio lays your earlier bargain on the table. <i>‘You paid me to work for "+byId[existing.for].short+". If you meant to have Milan for yourself, Rodrigo, you should have said so then.’</i></p><p>The first agreement stands.</p>");
       return;
     }
+    if(S.flags.lostOffice){
+      if(existing){log(S,"Ascanio acknowledges your bargain. His friends have made you no promises.","deal");return}
+      const house=S.assetsLeft.some(a=>a.id==="palazzo");
+      qEvent("The price of a house","<p>Ascanio studies the list of your benefices. <i>‘I had hoped to conduct business at the chancery. I suppose your palace would do.’</i></p><p>He will give you his own voice and speak to Sanseverino. Sclafenati can make up his own mind.</p>",[
+        house&&{label:"Give him the palace on your election.",sub:"Sforza and Sanseverino · heat +9",fn:()=>{
+          S.assetsLeft=S.assetsLeft.filter(a=>a.id!=="palazzo");
+          S.sforzaPivoted=true;S.milanBacks="borgia";S.heat+=9;
+          for(const t of ["sforza","sanseverino"])if(!S.cards[t].out)S.cards[t].directive="borgia";
+          recordPromise(S,"borgia","sforza","the Palazzo Borgia",5000,0,"borgia","written","In-game alternative");
+          S.promisesMade.push({to:"sforza",label:"the Palazzo Borgia",v:5000,cash:0,contingent:true,items:["palazzo"],form:"written"});
+          S.dealsClosed++;log(S,"Ascanio walks off with the deed. A clerk follows him to Sanseverino.","deal");
+        }},
+        S.cash>=3000&&{label:"Pay 3,000 ducats for his voice alone.",sub:"Keep the palace · heat +6",fn:()=>{
+          S.cash-=3000;S.heat+=6;S.sforzaPivoted=true;
+          recordPromise(S,"borgia","sforza","cash",0,3000,"borgia","witnessed","In-game alternative");
+          S.cards.sforza.directive="borgia";S.dealsClosed++;log(S,"Ascanio counts the money himself.","deal");
+        }},
+        {label:"Let him try the next cell.",sub:"He may find a more generous patron.",fn:()=>{S.flags.sforzaSpurned=true}}
+      ].filter(Boolean),true);
+      return;
+    }
     const claim=chanceryPledge(S);
     if(claim&&claim.to!=="sforza")return chanceryVisit(claim);
     if(claim){
@@ -3861,7 +3911,7 @@ function playerNightDeals(){
     }
     const estatesFree=["palazzo","nepi"].every(id=>S.assetsLeft.some(a=>a.id===id));
     qEvent("Ascanio Names His Price","<p>Past midnight, a knock. Ascanio Sforza sits on your cot uninvited, takes a candied fruit from your stores, and is admirably direct: his bloc, his soft friends, his brother's weight in Italy — yours. For: <b>the Vice-Chancellorship, your palazzo, the castle of Nepi, and the bishopric of Erlau</b>. Ten thousand a year, the office aside.</p><p><i>'You have waited thirty-six years, Rodrigo. I am selling you the last three days.'</i></p>",
-      [estatesFree&&{label:"Pay it. All of it.",sub:"The historical bargain · heat +14, integrity −6",fn:function(){
+      [estatesFree&&{label:"Pay it. All of it.",sub:"The reported bargain · heat +14, integrity −6",fn:function(){
           S.sforzaPivoted=true;S.milanBacks="borgia";S.heat+=14;S.integrity=Math.max(0,S.integrity-6);
           ["palazzo","nepi"].forEach(function(id){const i=S.assetsLeft.findIndex(function(a){return a.id===id;});if(i>=0)S.assetsLeft.splice(i,1);});
           const g=S.giftsLeft.findIndex(function(a){return a.id==="vc";});if(g>=0)S.giftsLeft.splice(g,1);
@@ -3883,7 +3933,8 @@ function playerNightDeals(){
   }
   if(me==="borgia"&&S.flags.sforzaSpurned&&!S.sforzaPivoted&&!S.cards.sforza.out&&S.rng()<0.4){
     S.flags.sforzaSpurned=false;
-    const alt=(S.lastTally.carafa||0)>=(S.lastTally.zeno||0)?"carafa":"zeno";
+    const alt=["carafa","zeno","costa"].filter(id=>!S.cards[id].out).sort((a,b)=>(S.lastTally[b]||0)-(S.lastTally[a]||0))[0];
+    if(!alt)return;
     S.sforzaPivoted=true;S.milanBacks=alt;
     recordPromise(S,alt,"sforza","the Vice-Chancellorship and the gratitude of the next pontificate",9000,0,alt,"written","In-game alternative");
     ["sforza","sanseverino","sclafenati"].forEach(function(id){if(!S.cards[id].out)S.cards[id].directive=alt;});
@@ -3892,7 +3943,7 @@ function playerNightDeals(){
   if(me==="sforza"&&!S.sforzaPivoted&&S.day>=3&&!S.flags.borgiaAsked&&!S.cards.borgia.out){
     S.flags.borgiaAsked=true;
     qEvent("The Vice-Chancellor Comes Calling","<p>Borgia himself, in a plain cloak, smelling faintly of ambergris. He does not sit. He recites, as if reading a bill of lading: <b>the Vice-Chancellorship of the Holy Roman Church. His palazzo — the grandest in Rome. The castle of Nepi. The bishopric of Erlau, ten thousand a year.</b> And four mule-loads of silver to your door before Lauds.</p><p><i>'Make me pope, Ascanio, and you will be the second man in Christendom by Saturday.'</i></p>",
-      [{label:"Done. Milan's voices are his.",sub:"The historical bargain · the richest office on earth",fn:function(){
+      [{label:"Done. Milan's voices are his.",sub:"The reported bargain · the richest office on earth",fn:function(){
           S.sforzaPivoted=true;S.milanBacks="borgia";S.integrity=Math.max(0,S.integrity-8);S.heat+=6;S.cash+=2000;
           recordPromise(S,"borgia","sforza",BORGIA_PRICES.sforza.label,BORGIA_PRICES.sforza.v,2000,"borgia","written",BORGIA_PRICES.sforza.hist);
           ["sanseverino","sclafenati"].forEach(function(id){if(!S.cards[id].out)S.cards[id].directive="borgia";});
@@ -4564,7 +4615,9 @@ function endGame(){
   });
   // history
   $("#endhist").innerHTML="<h3>WHAT ACTUALLY HAPPENED · AUGUST 1492</h3>"+
-    "<p>Four scrutinies. On the first (8 August), Carafa led with 9 voices; Borgia, da Costa and Michiel had 7 each; della Rovere 5; Sforza none. When Ascanio saw he could not be pope, he sold the making of one: the Vice-Chancellorship, the Palazzo Borgia, Nepi, and the bishopric of Erlau — and, Roman gossip swore, four mule-loads of silver sent to his palace by night. Orsini, Colonna, Savelli, Michiel, Riario, Pallavicini, Sanseverino and the rest were bought at listed prices; the aged Gherardo, the deciding voice, for 5,000 ducats. At dawn on <b>11 August</b>, on the fourth scrutiny and the accessus that followed, Rodrigo Borgia was elected — in the end by every voice but his own, which he gave to Carafa — and took the name <b>Alexander VI</b>. Six cardinals had refused all offers; Giuliano della Rovere withdrew to the fortress of Ostia and began, slowly, writing to France. Eleven years later he was Julius II, and in 1505 published the bull <i>Cum tam divino</i>, voiding any papal election obtained by simony.</p>";
+    "<p>Carafa led the first surviving count with nine. By the third, he and Michiel had ten apiece. Borgia had eight. A man could put several names on his paper. Sforza repeatedly named both Borgia and Carafa.</p>"+
+    "<p>On <b>11 August</b> Rome learnt that Borgia had been elected. Alexander VI made Sforza vice-chancellor. The Florentine ambassador gave Sforza much of the credit for the election. The story about mules carrying treasure comes from the diarist Infessura. The precise terms of a sale, and even what the mules carried, are much less certain than the appointment.</p>"+
+    "<p><a href='https://www.csun.edu/~hcfll004/SV1492.html'>The surviving counts and dispatches</a> · <a href='https://ora.ox.ac.uk/objects/uuid:5c8b67df-2fea-4104-baae-c3fbf5adb096'>Katharine Fellows on Borgia’s career</a></p>";
   // seed bar
   $("#endseed").textContent="Conclave seed: "+S.seed+" · played as "+me.short+(DEBUG?" · debug":"");
 }
@@ -4679,6 +4732,10 @@ function init(){
   for(const id of params.getAll("extra"))if(ABSENT_CARDINALS.some(c=>c.id===id))extraElectors.add(id);
   if(electorPool().some(c=>c.id===params.get("player")))pickedId=params.get("player");
   $("#seedin").value=params.get("seed")||"";
+  if(params.get("career")==="1"&&pickedId==="borgia"){
+    const intro=$(".sel-intro");
+    if(intro)intro.textContent="Choose Borgia to finish your career. Your household, debts and the result of the 1484 election will follow you in. The other seats start the ordinary election.";
+  }
   renderSelect();
   $("#bookbtn").addEventListener("click",openPoliticalLedger);
   $("#historybtn").addEventListener("click",openCountHistory);
@@ -4745,6 +4802,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 
 </script>
 <script src="./assets/analysis.js"></script>
+<script src="./assets/politics.js"></script>
 <script src="./assets/folio.js"></script>
 </body>
 </html>

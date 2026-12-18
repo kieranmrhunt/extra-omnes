@@ -27,6 +27,34 @@ function finish(s) {
   while(s.stage!=="verdict")vote(s);
   seal(s);
 }
+function advance(s, branch=0) {
+  const {index,money}=s;
+  assert(B.advance(s));
+  let count=0;
+  while(s.stage==="interlude"){
+    const snapshot=seal(s);
+    const page=B.interlude(s);
+    assert.deepEqual(B.interlude(snapshot),page);
+    assert.equal(page.number,++count);
+    assert.equal(page.year,s.house.year);
+    for(const key of page.refs)assert(B.sources[key][1].startsWith("https://"));
+    unchanged(s,()=>B.advance(s));
+    unchanged(s,()=>B.decide(s,3));
+    const choices=page.options.map((o,i)=>o.enabled?i:null).filter(i=>i!=null);
+    assert(choices.length);
+    const choice=choices[branch%choices.length];
+    assert(B.decide(s,choice));
+    assert(B.decide(snapshot,choice));
+    assert.deepEqual(s,snapshot);
+  }
+  assert.equal(count,[3,3,4,5][index]);
+  assert.equal(s.stage,"opening");
+  assert.equal(s.index,index+1);
+  const income=s.house.accounts.filter(a=>a.index===index).reduce((t,a)=>t+a.amount,0);
+  const expenses=s.house.events.filter(e=>e.index===index).reduce((t,e)=>t+e.cost-e.grant,0);
+  assert.equal(s.money,money+income-expenses);
+  seal(s);
+}
 
 // A place for a clerk can buy one later pledge, without charging twice.
 {
@@ -47,8 +75,9 @@ function finish(s) {
   finish(s);
   finish(copy);
   assert.deepEqual(s,copy);
-  assert(B.advance(s));
-  assert.equal(s.money,funds+6*(s.vc?120:45));
+  advance(s);
+  assert.equal(s.house.accounts[0].rate,s.vc?120:45);
+  assert.equal(s.results[0].money,funds);
   assert(B.open(s,0));
   const old=s.money;
   assert(B.action(s,"latino","pietro","ask"));
@@ -66,7 +95,7 @@ for (const i of [0,3]) {
   const s=B.create("career-"+i);
   assert(B.open(s,2));
   finish(s);
-  assert(B.advance(s));
+  advance(s);
   const gone=s.results[0].winner==="bessarion";
   assert.equal(gone,i===0);
   assert.equal(B.possible(s,2),!gone);
@@ -95,7 +124,7 @@ for (const i of [0,3]) {
   for(const i of [2,1,1,0]){
     assert(B.open(c,i));
     finish(c);
-    assert(B.advance(c));
+    advance(c);
   }
   assert(c.vc && c.abbey);
   assert.equal(c.debts.giuliano,"giuliano");
@@ -122,6 +151,32 @@ for (const i of [0,3]) {
   c.stage="verdict";
   seal(c);
   reject(c,x=>{x.results[4].rounds[0].roll.borgia=["stranger"]});
+}
+
+// A previous pope, a lost office and a depleted purse cannot block either
+// version of 1492. This path is obtained entirely from ordinary decisions.
+{
+  const c=B.create("counter-7");
+  for(const i of [0,1,1,2]){
+    assert(B.open(c,i));
+    finish(c);
+    advance(c);
+  }
+  assert.equal(c.vc,false);
+  assert.equal(c.results[3].winner,"carafa");
+  assert(!c.roll.includes("carafa"));
+  const game=full.initState("borgia",c.seed);
+  assert(full.applyCareerStart(game,seal(c)));
+  assert.equal(game.flags.priorPope,"carafa");
+  assert(!game.initialElectors.includes("carafa"));
+  assert(!game.giftsLeft.some(g=>g.id==="vc"));
+  assert(!game.assetsLeft.some(a=>a.id==="subiaco"));
+  for(const k of Object.keys(B.axes)){
+    assert.equal(game.flags.oldCollege.piccolomini[k],c.house.politics.francesco[k]);
+  }
+  assert(B.neutral(c));
+  finish(c);
+  assert.notEqual(c.results[4].winner,"carafa");
 }
 
 // Every checkpoint should reload. Count ballots independently of the game.
@@ -159,7 +214,7 @@ for(let n=0;n<36;n++){
     const result=s.results[index];
     wins[index].add(result.winner);
     seal(s);
-    if(index<4)assert(B.advance(s));
+    if(index<4)advance(s,n+index);
   }
   assert(Number.isFinite(B.score(s)));
   reject(s,x=>x.results[0].rounds[0].counts.rouen++);

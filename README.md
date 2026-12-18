@@ -1,19 +1,24 @@
 # Extra Omnes
 
-Play eleven historical papal elections in your browser. Start with [1492 as Oliviero Carafa](https://kieranmrhunt.github.io/extra-omnes/1492.html?player=carafa) and see if you can beat Borgia without buying a vote. Or [take Borgia’s side](https://kieranmrhunt.github.io/extra-omnes/borgia.html) and follow his career from 1458 to 1492.
+Play thirteen historical papal elections in your browser. Start with [1492 as Oliviero Carafa](https://kieranmrhunt.github.io/extra-omnes/1492.html?player=carafa) and see if you can beat Borgia without buying a vote. Or [take Borgia’s side](https://kieranmrhunt.github.io/extra-omnes/borgia.html) and follow his career from 1458 to 1492. Then pick up the pieces in [the two conclaves of 1503](https://kieranmrhunt.github.io/extra-omnes/1503.html).
 
 [Play the series](https://kieranmrhunt.github.io/extra-omnes/) · [Replay guide, historical sources and save notes](UPDATES.md)
 
+[What if…](https://kieranmrhunt.github.io/extra-omnes/sandbox.html) lets you watch individual elections or repeat a batch with one change. Try sending Mendoza to Rome in 1492. He was archbishop of Toledo and [one of the absentees](https://www.csun.edu/~hcfll004/SV1492.html).
+
+[Sources and experiments](docs/experiments.md) · [The Borgia household](docs/borgia.md) · [Rome in 1503](docs/1503.md) · [The modern elections](docs/modern-elections.md)
+
 ## Variant Status
 
-The [Borgia campaign](borgia.html) is in beta. Its five short chapters include three elections unique to the campaign, in 1464, 1471 and 1484. The eleven standalone games have their own release labels.
+The [Borgia campaign](borgia.html) is in beta. Its five short chapters include three elections unique to the campaign, in 1464, 1471 and 1484. The thirteen elections below can be played separately. September and October 1503 share a page.
 
 - `1492.html` — complete.
 - `in-nomine-domini-1061.html` — beta.
 - `viterbo-1268.html` — beta.
 - `april-1378.html` — beta.
 - `constance-1417.html` — complete.
-- `accession-1458.html` — beta.
+- `accession-1458.html` — complete.
+- `1503.html` — September and October, both in beta.
 - `carafa-winter-1559.html` — complete.
 - `venice-1800.html` — beta.
 - `1903.html` — complete.
@@ -24,13 +29,13 @@ The [Borgia campaign](borgia.html) is in beta. Its five short chapters include t
 
 Open `index.html` in a browser, or serve this directory with any static file server.
 
-The five trails under **Through history** link related standalone elections. Each has its own save. For a continuous career, choose **Rodrigo Borgia**. You can take the full 1492 finale if you still hold the Vice-Chancellery and nobody in its starting College has already served as pope.
+The five trails under **Through history** link related standalone elections. Each has its own save. For a continuous career, choose **Rodrigo Borgia**. You can play the short or full 1492 finale. Losing the chancery changes what you can offer Milan. Men elected pope in earlier chapters leave the College. Both endings let you take the household’s history into 1503.
 
 **Set a challenge** fixes a role, a seed and an objective. Its link carries the starting conditions only. **Save & replay** keeps earlier positions in this browser. Replaying replaces the rest of the run, so you can try another approach without duplicating your result. The directory keeps the latest 300 results in **My elections**.
 
 In 1492, **Replay this seed** brings you back to the selection screen with the same seed, cardinal and optional electors. A link such as `1492.html?player=borgia&seed=test&extra=mila` preselects that setup. Repeat `extra` to invite more than one absentee.
 
-Each standalone election still works from its HTML file alone. Keep the `assets` directory alongside the pages for the campaign, charts, common controls, photographs and engraving. For a shared record between pages, serve the directory on a single origin. Browser storage for local files varies. There’s no account or server-side save. The directory uses local storage for results and the campaign, IndexedDB for the larger checkpoints and session storage to revisit a decision. The games retain their original save controls.
+The original eleven editions retain their embedded engines. Keep `assets` alongside the pages for political memory, the campaign, 1503, the observer, charts, common controls and illustrations. The observer loads the selected election in a frame, so use the hosted game or a local static server for experiments. For a shared record between pages, serve the directory on a single origin. Browser storage for local files varies. There’s no account or server-side save. The directory uses local storage for results and the campaign, IndexedDB for the larger checkpoints and session storage to revisit a decision. The games retain their original save controls.
 
 ## Regression Harness
 
@@ -72,7 +77,7 @@ The harness fails on:
 
 The report also prints winner distributions and ballot-count summaries. Threshold policy is variant-specific: October 1978 uses the two-thirds-plus-one rule in Paul VI's *Romano Pontifici Eligendo*. The minimal-DOM bootstrap and presentation-RNG probes catch common integration errors, but they do not replace a final play-through in a current browser.
 
-The Chromium suite checks all eleven selection screens, challenge links and saved positions. It plays both campaign endings, compares earlier papers after a replay in 1417, 1903 and 2025, and checks keyboard focus, the historical trails and several desktop and mobile layouts.
+The Chromium suite checks the eleven original selection screens, challenge links and saved positions. It plays both campaign endings and the two 1503 elections, checks all thirteen observer entries, compares earlier papers after a replay in 1417, 1903 and 2025, and checks keyboard focus, the historical trails and several desktop and mobile layouts.
 
 ```bash
 npm ci
@@ -106,7 +111,8 @@ The notes in each game distinguish the surviving records from our estimates of a
 
 - **Directory artwork:** Semeghini Defendi, *Il Conclave del 1878: La sala dello scrutinio nella Cappella Sistina*, first published in *L'Illustrazione Italiana* in March 1878; public domain via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Il_Conclave_del_1878._La_sala_dello_scrutinio_nella_Cappella_Sistina_(xilografia).jpg). The deployed WebP is resized and compressed from the archival scan.
 - **1061–64:** Nicholas II's *In nomine Domini*; Peter Damian's letters and *Disceptatio synodalis*; Benzo of Alba, Bonizo of Sutri, Berthold of Reichenau and the Roman annals, read as partisan accounts; Hans-Walter Klewitz and Rudolf Hüls for the reconstructed cardinal-bishop roster; modern studies by Tilmann Schmidt and later scholarship on the Roman reform group. The decree gives the cardinal-bishops the initiative, then calls in the cardinal clerics and retains the assent of the remaining clergy and Roman people. No individual attendance or voting roll survives. The game therefore labels the six names, all private positions, the four-person readiness rule and each support estimate as reconstruction or model, while fixing the securely dated historical course in its historical mode.
-- **1492:** Francis A. Burkle-Young / *The Cardinals of the Holy Roman Church*; Ludwig von Pastor, *History of the Popes*, vol. V; Kenneth Setton; the standard 1492-conclave literature. Individual relationships, prices and dialogue are modelled where the record is incomplete.
+- **1492**. Compare the [surviving counts and the Florentine reports](https://www.csun.edu/~hcfll004/SV1492.html) with [Katharine Fellows on Borgia’s career](https://ora.ox.ac.uk/objects/uuid:5c8b67df-2fea-4104-baae-c3fbf5adb096). The game draws on Pastor and the cardinal biographies for stories of bargains. Prices and private conversations are speculative.
+- **1503**. [The two chapters](docs/1503.md) follow Burchard’s lists, surviving accounts of the scrutinies and contemporary diplomatic correspondence.
 - **1268–71:** J. P. Adams, *Sede Vacante 1268–1271*; Richard Sternfeld; Cristofori; Burkle-Young. The page itself labels documented events, modelled tallies and later legends separately.
 - **1559:** Salvador Miranda's conclave roster; Ludwig von Pastor; Kenneth Setton, *The Papacy and the Levant*; surviving diplomatic and conclave narratives. The exact ordinary ballot rolls are modelled, while the documented acclamation and confirmatory scrutiny anchor the ending.
 - **1799–1800:** J. P. Adams, *Sede Vacante 1799–1800*; Ercole Consalvi's *Mémoires*; R. Obechea on Lorenzana and the Venice conclave. Game rounds represent documented shifts rather than claiming to reproduce every lost ballot.

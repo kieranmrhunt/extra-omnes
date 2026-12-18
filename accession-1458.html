@@ -709,6 +709,7 @@ function initState(playerId,seed,mode){
 	});
 	/* the Vice-Chancellor begins with the office everyone else must be promised */
 	S.holds={vicechancery:"borgia"};
+	globalThis.window?.EOPolitics?.init(S);
 	openingLogs(S);
 	queueDecision(S,"capitulation");
 	return S;
@@ -835,6 +836,7 @@ function scoreCandidate(S,voterId,candId,running,jitter){
 	sc+=pactPull(S,voterId,candId);
 	sc+=feverUrgency(S)*((S.momentum[candId]||0)>1?0.16:0.02);
 	if(S.ill[voterId])sc-=0.5;
+	sc+=globalThis.window?.EOPolitics?.weight(S,voterId,candId,cand.faction) || 0;
 	sc+=jitter||0;
 	return sc;
 }
@@ -2924,6 +2926,7 @@ if(typeof window!=="undefined")window.EOBinding={
 };
 </script>
 <script src="./assets/analysis.js"></script>
+<script src="./assets/politics.js"></script>
 <script src="./assets/folio.js"></script>
 </body>
 </html>

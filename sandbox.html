@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17110f">
+<meta name="color-scheme" content="dark">
+<title>What if… · Extra Omnes</title>
+<link rel="stylesheet" href="./assets/analysis.css">
+<link rel="stylesheet" href="./assets/sandbox.css">
+<script defer src="./assets/analysis.js"></script>
+<script defer src="./assets/sandbox.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="./index.html">← Extra Omnes</a><span>Alternative history &nbsp; / &nbsp; Beta</span></nav>
+<header><h1>What <i>if…</i></h1><p>Change one thing. Watch the votes come in, or take a seat yourself.</p></header>
+<div class="spread">
+<section class="left" aria-label="Conditions">
+<label>Election<select id="year"></select></label>
+<form id="options" hidden>
+<fieldset id="changes">
+<div id="rules"></div>
+<div class="pair"><label>Seed<input id="seed" type="text" maxlength="80" autocomplete="off" value="vespers"></label><label>Batch size<select id="batch"><option>10</option><option>25</option><option>50</option><option selected>100</option></select></label></div>
+<div class="acts"><button type="submit" id="observe">Watch one</button><button type="button" id="simulate">Run 100</button></div>
+<div class="seat"><label>Take a seat<select id="player"></select></label><a class="btn" id="play">Play →</a></div>
+</fieldset>
+<div class="links"><button type="button" id="reset">Restore conditions</button><button type="button" id="copy">Copy link</button></div>
+</form>
+<small id="status" role="status">Opening the election…</small>
+</section>
+<section class="right">
+<article id="note"></article>
+<div id="progress" hidden><progress id="meter" value="0" max="100"></progress><span id="done"></span><button type="button" id="cancel">Stop</button></div>
+<div id="result" tabindex="-1"></div>
+<div id="report"></div>
+<details><summary>How the experiment works</summary>
+<p>Each run uses the election’s own rules and computer players. The seed fixes the draw. The first run uses the seed as written. The rest add “-2”, “-3” and so on. Run the same batch again after changing a condition to compare winners draw by draw.</p>
+<p>When an election needs someone in the player’s seat, the computer makes those choices too. Choosing a seat and a difficulty here affects your own game. Your decisions can take it in a different direction.</p>
+<p>Counts describe the game. Where a paper can carry several names, a single elector can appear in several totals. Ballot animation, networks and individual papers are reconstructions. A hundred simulated elections tell you how this model behaves.</p>
+<p><a href="https://github.com/kieranmrhunt/extra-omnes/blob/main/docs/experiments.md">Sources and modelling choices ↗</a></p>
+</details>
+</section>
+</div>
+</main>
+</body>
+</html>

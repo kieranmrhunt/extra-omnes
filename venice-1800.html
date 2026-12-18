@@ -291,6 +291,8 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
+<link rel="stylesheet" href="./assets/modern-memory.css">
+<script src="./assets/modern-memory.js"></script>
 </head>
 <body>
 <div id="toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -566,7 +568,10 @@ function scrollToTop(){if(typeof window!=="undefined"&&typeof window.scrollTo===
 function hashSeed(str){let h=1779033703^String(str).length;for(let i=0;i<String(str).length;i++){h=Math.imul(h^String(str).charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
 function mulberry32(a){let s=a>>>0;const r=function(){s|=0;s=s+0x6D2B79F5|0;r.state=s>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};r.state=s>>>0;r.set=function(v){s=v>>>0;r.state=s>>>0};return r}
 function rnd(){const v=S.rng();S.rngState=S.rng.state;return v}
-function hasArrived(id){return id!=="herzan" || !!(S&&S.flags.herzanArrived)}
+function hasArrived(id,state=S){
+	if(id==="herzan")return !!state?.flags.herzanArrived;
+	return !!state?.flags.herzanArrived||!state?.politics?.rules.ill?.includes(id);
+}
 function activeElectors(){return ELECTORS.filter(e=>hasArrived(e.id))}
 function threshold(){return Math.ceil(activeElectors().length*2/3)}
 function legalCandidateFor(voter,candidate){return !!(ID[voter]&&ID[candidate]&&voter!==candidate)}
@@ -746,7 +751,7 @@ function resolveColloquy(state,electorId,mode,candidateId=null){
 		const preference=candidateLikelihoods(elector,true).find(choice=>choice.candidate.id===candidateId);
 		const candidateFit=preference?.probability||.015;
 		const promiseBoost=mode==="promise"?.24:0;
-		const chance=clamp(.2+candidateFit*1.65+(relation+.2)*.1+(state.metrics.stature-40)/300+(state.metrics.trust-45)/420-state.metrics.exposure/520+promiseBoost,.08,.9);
+		const chance=clamp(.2+candidateFit*1.65+(relation+.2)*.1+(state.metrics.stature-40)/300+(state.metrics.trust-45)/420-state.metrics.exposure/520+promiseBoost+(notes1800?.influence(state,electorId)||0),.08,.9);
 		const roll=unitFrom(`${state.seed}|colloquy|${state.ballotNo}|${electorId}|${candidateId}|${mode}|${sequence}`);
 		const success=roll<chance;
 		result={...result,success,roll,chance};
@@ -765,6 +770,7 @@ function resolveColloquy(state,electorId,mode,candidateId=null){
 			if(success)state.obligations.push({toId:electorId,candidateId,madeAt:state.ballotNo,status:"open"});
 		}
 	}
+	notes1800?.remember(state,electorId,mode==="sound"?"met":!result.success?"refused":mode==="promise"?"promise":"pressed");
 	state.colloquies.push(result);
 	return result;
 }
@@ -838,19 +844,27 @@ function initState(playerId,seed,opts={}){
 	if(playerId==="herzan")S.ap=0;
 	if(playerId==="chiaramonti")S.support[playerId]-=.6;
 	if(playerId==="bellisomi")S.support[playerId]+=.5;
-	log(`<b>San Giorgio Maggiore, Venice.</b> With Rome lost, the College has accepted Austria’s offer of shelter. Thirty-four cardinals have reached the island. You are <b>${esc(ID[playerId].name)}</b>.`,"holy");
+	notes1800?.begin(S);
+	log(`<b>San Giorgio Maggiore, Venice.</b> With Rome lost, the College has accepted Austria’s offer of shelter. ${activeElectors().length} cardinals have reached the island. You are <b>${esc(ID[playerId].name)}</b>.`,"holy");
+	if(S.politics?.rules.ill)log(`Delayed by illness until the next scrutiny · ${S.politics.rules.ill.map(id=>esc(ID[id].short)).join(", ")}.`,"event");
 	if(playerId==="herzan")log(`You’re still on the road and will miss the first ballot. You can vote once the College admits you on <b>12 December</b>.`,"event");
 	log(`Your private objective: <b>${esc(S.player.objective.title)}</b> — ${esc(S.player.objective.text)}`,"event");
-	log(`Bellisomi has support across several factions. Vienna wants Mattei. Neither is assured of the 23 votes needed today.`,"");
+	log(`Bellisomi has support across several factions. ${S.flags.herzanForbearance?"Vienna has left Herzan a free hand.":"Vienna wants Mattei."} Neither is assured of the ${threshold()} votes needed today.`,"");
 	return S;
 }
 function scoreCandidate(voter,candidate,forecast=false){
 	if(voter.id===candidate.id)return -1e9;
 	let score = candidate.papabile*.72 + (S.support[candidate.id]||0) + (S.momentum[candidate.id]||0)*.55 + S.relationships[voter.id][candidate.id] + profileScore(voter,candidate);
-	score += historicalPhaseBias(candidate.id);
+	const history=S.politics?.rules.history??1;
+	score += historicalPhaseBias(candidate.id)*history;
+	// A stronger historical setting stiffens the early opposition to
+	// both leaders. It does not give either court an extra paper.
+	if(history>1&&candidate.id==="mattei")score-=(history-1)*1.35;
+	if(history<1&&S.ballotNo>=4)score+=(1-history)*Math.min(3,(S.lastCounts[candidate.id]||0)/6);
+	if(S.politics)score+=notes1800?.bias(S,candidate.id,voter.id)||0;
 	score += S.contingencies?.[candidate.id]||0;
 	score += (S.destiny[voter.id]?.[candidate.id]||0)*.72;
-	if(candidate.id===S.playerId)score += (S.metrics.stature-42)/12 + (S.metrics.trust-52)/18 - Math.max(0,S.metrics.exposure-45)/28;
+	if(candidate.id===S.playerId&&!notes1800?.observing)score += (S.metrics.stature-42)/12 + (S.metrics.trust-52)/18 - Math.max(0,S.metrics.exposure-45)/28;
 	if(candidate.id==="bellisomi")score += 1.9 + S.metrics.adaptation/28 - S.metrics.austrianGrip/36 - Math.max(0,S.metrics.deadlock-45)/28;
 	if(candidate.id==="mattei")score += .75 + S.metrics.austrianGrip/38 + S.metrics.temporal/46 - S.metrics.frenchAlarm/34 - S.metrics.adaptation/54;
 	if(candidate.id==="chiaramonti")score += -.4 + S.metrics.compromise/14 + Math.max(0,S.metrics.deadlock-28)/10 + S.metrics.adaptation/45 + (S.flags.consalviPlan?2.35:0);
@@ -946,7 +960,7 @@ function applyVirtualVeto(roll,playerVote=null){
 		let moved=0;
 		for(const v of roll){
 			if(counts.bellisomi<threshold())break;
-			if(v.voter===S.playerId)continue;
+			if(v.voter===S.playerId&&!notes1800?.observing)continue;
 			const voter=ID[v.voter];
 			if(v.candidate==="bellisomi" && (hasTag(voter,"Austrian")||hasTag(voter,"Mattei")||hasTag(voter,"Curia")||rnd()<.45)){
 				v.candidate = vetoReplacement(v.voter,"bellisomi",S.metrics.compromise>55&&rnd()<.45?"chiaramonti":"mattei",["chiaramonti","mattei","calcagnini","gerdil"]);
@@ -967,7 +981,7 @@ function applyVirtualVeto(roll,playerVote=null){
 		let moved=0;
 		for(const v of roll){
 			if(counts.mattei<threshold())break;
-			if(v.voter===S.playerId)continue;
+			if(v.voter===S.playerId&&!notes1800?.observing)continue;
 			const voter=ID[v.voter];
 			if(v.candidate==="mattei" && (hasTag(voter,"Bourbon")||hasTag(voter,"Accommodation")||rnd()<.38)){
 				v.candidate = vetoReplacement(v.voter,"mattei",S.metrics.compromise>50?"chiaramonti":"bellisomi",["chiaramonti","bellisomi","calcagnini","honorati"]);
@@ -979,7 +993,7 @@ function applyVirtualVeto(roll,playerVote=null){
 		if(moved){
 			S.flags.matteiBlocked=true;
 			modMetric("deadlock",7);
-			log(`Word from Madrid and fear of Paris make a Mattei election look like a provocation. His column fractures before the threshold.`,"event");
+			log(S.flags.spanishWarning?"A warning from Madrid costs Mattei his majority.":"Fear of a French response costs Mattei his majority.","event");
 		}
 	}
 	counts=countRoll(roll);
@@ -987,7 +1001,7 @@ function applyVirtualVeto(roll,playerVote=null){
 		let moved=0;
 		for(const v of roll){
 			if(counts.gerdil<threshold())break;
-			if(v.voter===S.playerId)continue;
+			if(v.voter===S.playerId&&!notes1800?.observing)continue;
 			const voter=ID[v.voter];
 			if(v.candidate==="gerdil"&&(hasTag(voter,"Austrian")||hasTag(voter,"Mattei")||rnd()<.36)){
 				v.candidate=vetoReplacement(v.voter,"gerdil","valenti",["valenti","mattei","calcagnini","chiaramonti"]);
@@ -1011,7 +1025,7 @@ function conductBallot(playerVote){
 	const scrutinyElectors=activeElectors().length;
 	const scrutinyThreshold=Math.ceil(scrutinyElectors*2/3);
 	const scrutinyDate=ballotDateFor(ballotBeingRun);
-	const playerActive=activeElectors().some(e=>e.id===S.playerId);
+	const playerActive=!notes1800?.observing&&activeElectors().some(e=>e.id===S.playerId);
 	if(playerActive&&!legalCandidateFor(S.playerId,playerVote))throw new Error(`Invalid player vote: ${S.playerId} cannot vote for ${playerVote}`);
 	const roll=activeElectors().map(voter=>({voter:voter.id,candidate:(voter.id===S.playerId&&playerVote)?playerVote:preferredCandidate(voter,false).id}));
 	applyVirtualVeto(roll,playerActive?playerVote:null);
@@ -1024,6 +1038,7 @@ function conductBallot(playerVote){
 	S.lastSounding=null;S.soundingStale=false;
 	const hist={ballot:S.ballotNo,date:scrutinyDate,counts:{...counts},roll:roll.map(v=>({...v})),threshold:scrutinyThreshold,electors:scrutinyElectors};
 	S.history.push(hist);
+	notes1800?.after(S);
 	const leader=sorted[0];
 	const second=sorted[1];
 	log(`<b>Represented scrutiny ${toRoman(S.ballotNo)}.</b> ${esc(leader.e.short)} leads with <b>${leader.n}</b>; ${esc(second.e.short)} follows on ${second.n}. The threshold is ${scrutinyThreshold}.`,"scrut",scrutinyDate);
@@ -1079,7 +1094,7 @@ function showVeniceScrutiny(record,onDone){
 function openPlayerBallot(){
 	if(!S||S.over)return;
 	if(!hasArrived(S.playerId)){
-		showModal("Still travelling to Venice",`<p>The 34 electors on the island will vote without you. If they fail to elect a pope, you’ll join them on 12 December.</p>`,[{label:"Resolve the opening round",small:"No ballot will be recorded for Herzan.",fn:()=>conductBallot(null)}]);
+		showModal("Still travelling to Venice",`<p>The ${activeElectors().length} electors on the island will vote without you. If they fail to elect a pope, you’ll join them on 12 December.</p>`,[{label:"Resolve the opening round",small:"No ballot will be recorded for Herzan.",fn:()=>conductBallot(null)}]);
 		return;
 	}
 	const candidates=ELECTORS.filter(c=>legalCandidateFor(S.playerId,c.id)).sort((a,b)=>b.papabile-a.papabile||a.rank-b.rank);
@@ -1112,9 +1127,13 @@ function applyPoliticalTriggers(leader,second){
 	}
 	if(!S.flags.imperialBloc&&S.flags.herzanArrived&&(S.flags.bellisomiAlarm||S.metrics.austrianGrip>=68||S.ballotNo>=3)){
 		S.flags.imperialBloc=true;
-		modSupport("mattei",.75);
-		modMetric("austrianGrip",5);
-		log(`Herzan's rooms become the centre of a disciplined imperial resistance. Mattei is no longer merely Vienna's preference; he is the instrument by which Bellisomi can be stopped.`,"event");
+		if(S.politics?.rules.power==="Vienna"&&!S.politics.rules.pressure){
+			log("Mattei’s friends count the men opposed to Bellisomi. They will have to manage without a letter from the emperor.","event");
+		}else{
+			modSupport("mattei",.75);
+			modMetric("austrianGrip",5);
+			log("Herzan gathers the imperial party in his rooms. A vote for Mattei may be enough to stop Bellisomi.","event");
+		}
 	}
 	if(!S.flags.committeeTalk&&(S.metrics.deadlock>=38||(S.flags.imperialBloc&&S.ballotNo>=4))){
 		S.flags.committeeTalk=true;
@@ -1122,7 +1141,8 @@ function applyPoliticalTriggers(leader,second){
 		["gerdil","valenti","calcagnini","honorati","borgia","archetti"].forEach(id=>modSupport(id,.3));
 		log(`A paper without signatures begins circulating: Gerdil, Valenti, Calcagnini, Honorati, Borgia, Archetti. Even some of Bellisomi’s and Mattei’s supporters are looking for another name.`,"event");
 	}
-	if(!S.flags.spanishWarning&&((counts.mattei||0)>=17||(S.flags.committeeTalk&&S.metrics.frenchAlarm>=42)||S.ballotNo>=6)){
+	const silentMadrid=S.politics?.rules.power==="Madrid"&&S.politics.rules.pressure===0;
+	if(!silentMadrid&&!S.flags.spanishWarning&&((counts.mattei||0)>=17||(S.flags.committeeTalk&&S.metrics.frenchAlarm>=42)||S.ballotNo>=6)){
 		S.flags.spanishWarning=true;
 		modMetric("frenchAlarm",8);
 		modSupport("gerdil",.45);
@@ -1196,11 +1216,13 @@ function resolveIncomingApproach(choice,candidateId=null){
 		if(choice==="honour"){
 			if(!spendAP())return null;
 			S.obligations.splice(index,1);
+			notes1800?.remember(S,visitor.id,"honoured");
 			modSupport(alternative,1.15);
 			modRelationship(S.playerId,visitor.id,.25);
 			modMetric("trust",3);
 			log(`You make room for <b>${esc(visitor.short)}</b> to speak for ${esc(ID[alternative].short)}. He considers your promise discharged.`,"deal");
 		}else{
+			notes1800?.remember(S,visitor.id,"exposed");
 			modRelationship(S.playerId,visitor.id,-.2);
 			modMetric("trust",-3);
 			log(`${esc(visitor.short)} folds the paper and takes it away. You still owe him a hearing.`,"event");
@@ -1287,7 +1309,7 @@ function updateAfterFailedBallot(leader,second){
 	Object.keys(S.momentum).forEach(k=>S.momentum[k]*=.82);
 	modMomentum(leader.id,1.0);
 	applyPoliticalTriggers(leader,second);
-	queueIncomingApproach();
+	if(!notes1800?.observing)queueIncomingApproach();
 	if(S.headless&&S.pendingApproach){
 		const approach=S.pendingApproach;
 		if(approach.type==="third-name")resolveIncomingApproach("name",S.playerId==="chiaramonti"?"chiaramonti":"borgia");
@@ -1607,6 +1629,7 @@ function render(){
 	renderMeters();
 	renderBoard();
 	renderPressures();
+	notes1800?.render(S);
 	const canAct=!S.over&&hasArrived(S.playerId)&&S.ap>0;
 	["actSound","actColloquy","actNetwork","actCompromise","actConsalvi","actSupplies","actPrayer"].forEach(id=>$("#"+id).disabled=!canAct);
 	const fund=S.flags.winterFund;
@@ -1824,8 +1847,8 @@ function showModal(title,html,choices=[],extraClass="",options={}){
 function closeModal(){const overlays=[...document.querySelectorAll(".overlay")];const previous=overlays.length?overlays[overlays.length-1]._previousFocus:null;overlays.forEach(x=>x.remove());if(previous&&previous.isConnected&&typeof previous.focus==="function")previous.focus()}
 function isRecord(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
 function finiteMap(obj,keys,bounds=null){return isRecord(obj)&&keys.every(k=>typeof obj[k]==="number"&&Number.isFinite(obj[k])&&(!bounds||(obj[k]>=bounds[0]&&obj[k]<=bounds[1])))}
-function savedVeniceRollIsValid(roll,ballot){
-	const expected=ELECTORS.filter(e=>ballot>1||e.id!=="herzan").map(e=>e.id);
+function savedVeniceRollIsValid(roll,ballot,late=[]){
+	const expected=ELECTORS.filter(e=>ballot>1||(e.id!=="herzan"&&!late.includes(e.id))).map(e=>e.id);
 	if(!Array.isArray(roll)||roll.length!==expected.length)return false;
 	const seen=new Set();return roll.every(v=>isRecord(v)&&expected.includes(v.voter)&&!seen.has(v.voter)&&seen.add(v.voter)&&ID[v.candidate]&&v.candidate!==v.voter);
 }
@@ -1835,6 +1858,9 @@ function savedCountsMatch(counts,roll){
 	return ELECTORS.every(e=>counts[e.id]===rebuilt[e.id]);
 }
 function validateVeniceSave(data){
+	if(notes1800&&!notes1800.valid(data?.politics))return false;
+	const late=data?.politics?.rules?.ill||[];
+	if(!Array.isArray(late)||late.includes(data?.playerId))return false;
 	const ids=ELECTORS.map(e=>e.id),metricKeys=Object.keys(METRIC_LABELS);
 	if(!isRecord(data)||data.schemaVersion!==SAVE_SCHEMA||data.version!=="venice-1800-v4"||typeof data.seed!=="string"||!data.seed||!ID[data.playerId])return false;
 	if(!Number.isInteger(data.ballotNo)||data.ballotNo<0||data.ballotNo>100||!Number.isInteger(data.ap)||data.ap<0||data.ap>3||typeof data.over!=="boolean")return false;
@@ -1860,15 +1886,15 @@ function validateVeniceSave(data){
 		if(!data.obligations.some(d=>d.toId===visitorId&&d.candidateId===original&&d.madeAt<data.ballotNo))return false;
 	}
 	for(let i=0;i<data.history.length;i++){
-		const h=data.history[i],electors=i===0?34:35,required=Math.ceil(electors*2/3);
-		if(!isRecord(h)||h.ballot!==i+1||h.electors!==electors||h.threshold!==required||typeof h.date!=="string"||!savedVeniceRollIsValid(h.roll,h.ballot)||!savedCountsMatch(h.counts,h.roll))return false;
+		const h=data.history[i],electors=i===0?34-late.length:35,required=Math.ceil(electors*2/3);
+		if(!isRecord(h)||h.ballot!==i+1||h.electors!==electors||h.threshold!==required||typeof h.date!=="string"||!savedVeniceRollIsValid(h.roll,h.ballot,late)||!savedCountsMatch(h.counts,h.roll))return false;
 	}
-	if(data.history.length){const last=data.history[data.history.length-1];if(!savedVeniceRollIsValid(data.lastRoll,last.ballot)||!savedCountsMatch(data.lastCounts,data.lastRoll)||JSON.stringify(last.roll)!==JSON.stringify(data.lastRoll)||JSON.stringify(last.counts)!==JSON.stringify(data.lastCounts))return false}
+	if(data.history.length){const last=data.history[data.history.length-1];if(!savedVeniceRollIsValid(data.lastRoll,last.ballot,late)||!savedCountsMatch(data.lastCounts,data.lastRoll)||JSON.stringify(last.roll)!==JSON.stringify(data.lastRoll)||JSON.stringify(last.counts)!==JSON.stringify(data.lastCounts))return false}
 	else if(data.lastRoll!==null||!isRecord(data.lastCounts)||Object.keys(data.lastCounts).length)return false;
-	const firstWinner=data.history[0]&&Object.values(data.history[0].counts).some(n=>n>=23);
+	const firstWinner=data.history[0]&&Object.values(data.history[0].counts).some(n=>n>=data.history[0].threshold);
 	if(data.ballotNo>0&&!firstWinner&&!data.flags.herzanArrived)return false;
 	if(data.lastSounding!==null){
-		const sounding=data.lastSounding,active=data.flags.herzanArrived?35:34,seen=new Set();
+		const sounding=data.lastSounding,active=data.flags.herzanArrived?35:34-late.length,seen=new Set();
 		if(!isRecord(sounding)||sounding.ballot!==data.ballotNo+1||!["opening","blockade","alternatives","settlement"].includes(sounding.phase)||!["low","moderate"].includes(sounding.confidence)||!Array.isArray(sounding.rows)||sounding.rows.length<1||sounding.rows.length>8)return false;
 		if(!sounding.rows.every(row=>isRecord(row)&&ID[row.id]&&!seen.has(row.id)&&seen.add(row.id)&&Number.isInteger(row.low)&&Number.isInteger(row.high)&&row.low>=0&&row.high<=active&&row.low<=row.high))return false;
 	}else if(data.soundingStale)return false;
@@ -2162,8 +2188,51 @@ function runHeadless(seed,playerId,maxBallots=20){
 const VENICE_1800_ENGINE={ELECTORS,ID,initState,conductBallot,runHeadless,activeElectors,threshold,legalCandidateFor,validateBallotRoll,validateVeniceSave,forecastCounts,makeSounding,phaseForState,playerNetworks,networkAccess,networkFit,resolveNetworkAction,resolveWinterSupplies,privateIntention,resolveColloquy,leverageFor,resolveLeverage,resolveHerzanTreatment,alignmentWithPlayer,supportBriefCandidates,positionMetricDetail,portraitFor,axisPosition,choosePapalName,feastName1800,papalNameOptions1800,evaluateObjective,scoreGame,seriesScoreForVerdict,getState:()=>S};
 if(typeof module!=="undefined")module.exports=VENICE_1800_ENGINE;
 if(typeof window!=="undefined")window.__om=VENICE_1800_ENGINE;
-if(typeof document!=="undefined")wire();
 
+// Vienna favoured Mattei, while much of the Spanish interest was with
+// Bellisomi. Neither court could simply cast a block of papers.
+const notes1800=globalThis.window?.EOModern?.register({
+	year:1800,delays:true,alreadyLate:"herzan",winner:"chiaramonti",threshold:THRESHOLD,anchor:"#phaseLabel",scale:1.35,
+	people:ELECTORS.map(e=>({
+		id:e.id,name:e.name,short:e.short,standing:e.papabile*9,
+		faction:["Austrian","Bourbon","Bellisomi","Mattei","Compromise","Curia","Roman"].find(t=>hasTag(e,t))||"Unattached"
+	})),
+	powers:["Vienna","Madrid"],
+	pressure:(p,key)=>{
+		if(key==="Vienna")return p.id==="mattei"?1:p.id==="bellisomi"||p.id==="gerdil"?-.5:0;
+		return p.id==="bellisomi"?1.3:p.id==="mattei"?-1:0;
+	},
+	prepare:(s,o)=>{
+		if(o.power==="Vienna"){
+			modMetric("austrianGrip",(o.pressure-1)*23);
+			if(!o.pressure)s.flags.herzanForbearance=true;
+		}
+	},
+	title:"In the cloister",read:()=>S,render,
+	history:"Vienna favoured Mattei. Bellisomi could look to the Spanish interest. A handful of uncommitted men could keep both waiting.",
+	sourceName:"Treccani, Pio VII",source:"https://www.treccani.it/enciclopedia/papa-pio-vii_%28Dizionario-Biografico%29/",
+	note:"A man who dines with the Austrians may have his own views about Mattei.",
+	affinity:(s,id)=>Math.round(7*s.relationships[id][s.playerId]),
+	present:(s,id)=>hasArrived(id,s),
+	can:s=>s.ap>0,spend:spendAP,
+	contact:(s,id,event)=>{
+		modRelationship(s.playerId,id,event==="refused"?-.10:.16);
+		if(event==="discreet"){
+			s.intel[id]={...privateIntention(id,s),heardAt:s.ballotNo};
+			modMetric("secrecy",2);
+		}else modMetric("exposure",2);
+	},
+	log:(s,text)=>log(esc(text),"deal"),
+	simulate(seed){
+		const live=S;
+		try{
+			initState("albani",seed,{headless:true});
+			while(!S.over&&S.ballotNo<40)conductBallot(null);
+			return S;
+		}finally{S=live}
+	}
+});
+if(typeof document!=="undefined")wire();
 /* The directory adds shared controls. A downloaded election also works alone. */
 if(typeof window!=="undefined")window.EOBinding={
   year:1800, read:()=>S, people:()=>ELECTORS,
@@ -2174,6 +2243,7 @@ if(typeof window!=="undefined")window.EOBinding={
 };
 </script>
 <script src="./assets/analysis.js"></script>
+<script src="assets/politics.js"></script>
 <script src="./assets/folio.js"></script>
 </body>
 </html>

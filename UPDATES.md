@@ -1,4 +1,12 @@
-# Extra Omnes · Five elections with Rodrigo Borgia
+# Extra Omnes · A promise for the next conclave
+
+[September 1503](https://kieranmrhunt.github.io/extra-omnes/1503.html) opens with a vacancy and a French army close by. As Ascanio Sforza, try to keep faith with the French on your first paper and keep their candidate out of the papacy. If you manage it, see which promises follow you into October. You can also [start in October](https://kieranmrhunt.github.io/extra-omnes/1503.html?month=october).
+
+[What if…](https://kieranmrhunt.github.io/extra-omnes/sandbox.html?year=1492&seed=vespers) runs the election without you. Choose **Run 100**, turn Milan’s pressure down to **None**, then run the same batch. A change in the winner of an individual election can disappear in the overall figures. Inspect the draws marked “was” to find one.
+
+From Viterbo to the Carafa winter, open **Favours** to give another man your word. Honour it and you can ask him to support a candidate at the next scrutiny. In the last four games **Private notes** keeps track of conversations, introductions and indiscretions.
+
+## Five elections with Rodrigo Borgia
 
 [Begin in 1458](https://kieranmrhunt.github.io/extra-omnes/borgia.html). Your uncle is dead. A French cardinal has just offered your job to somebody else. There are thirty-four years to go until the election of Alexander VI.
 
@@ -6,7 +14,7 @@
 * In [1471](https://www.csun.edu/~hcfll004/SV1471.html), try to secure the abbey of Subiaco. One account has Bessarion refusing the terms offered by Borgia and his colleagues. There are reasons to doubt it. The conditions in the game are invented.
 * In [1484](https://www.csun.edu/~hcfll004/SV1484.html), Giuliano della Rovere wants you to go round the cells with him. Consider what he might expect of you at the next vacancy.
 
-These are short elections with one name per paper. The College changes between chapters. Previous winners leave it, and new cardinals can remember what you did for their families. The dates of vacancies and the arrival of new electors follow the historical calendar even if you elect somebody else. If you keep your office and the 1492 College is intact, you can take your household and your debts into the full game.
+These are short elections with one name per paper. The College changes between chapters. Previous winners leave it, and new cardinals can remember what you did for their families. The dates of vacancies and the arrival of new electors follow the historical calendar even if you elect somebody else. There are fifteen [household decisions](docs/borgia.md) between elections. Your office and your income can change hands. Whichever route you took, you can finish with the full election of 1492 and carry your record into 1503.
 
 ## Try a different decision
 
@@ -14,7 +22,7 @@ These are short elections with one name per paper. The College changes between c
 
 In 1492, 1903 and October 1978 you can support the winner on several ballots and finish as a loyal supporter. To earn credit for making a pope you’ll need evidence that you brought other electors with you, or a decisive committee vote in 1492. The record shows how they voted. It can’t prove what they would have done without you.
 
-## Eleven elections to try again
+## The earlier editions
 
 [Open the games](https://kieranmrhunt.github.io/extra-omnes/) or pick an election below. To see how much difference one decision makes, keep the same cardinal and seed, then change just that move. The sources tell us rather more about the votes than about what was said over supper.
 

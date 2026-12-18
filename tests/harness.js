@@ -1352,7 +1352,7 @@ function checkStaticFiles() {
 	const browserSmoke = fs.readFileSync(path.join(ROOT, "tests", "browser-smoke.js"), "utf8");
 	const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 	const workflow = fs.readFileSync(path.join(ROOT, ".github", "workflows", "conclave-checks.yml"), "utf8");
-	assert(packageJson.scripts && packageJson.scripts["test:browser"] === "node tests/browser-smoke.js && node tests/series-browser.js && node tests/constance-browser.js && node tests/modern-browser.js", "project: browser regression script is not wired through package.json");
+	assert(packageJson.scripts && packageJson.scripts["test:browser"] === "node tests/browser-smoke.js && node tests/series-browser.js && node tests/constance-browser.js && node tests/modern-browser.js && node tests/modern-sandbox.js && node tests/1503-browser.js && node tests/sandbox-browser.js", "project: browser regression script is not wired through package.json");
 	assert(/checkConstanceChooserReturn/.test(browserSmoke) && /checkStickyChooser/.test(browserSmoke) && /checkCarafaStart/.test(browserSmoke) && /all-card-selection-ages/.test(browserSmoke), "project: browser suite lacks chooser-return, portrait-stacking, mobile-start, or selection-age coverage");
 	assert(/browser-smoke:/.test(workflow) && /weekly-all-player:/.test(workflow) && /schedule:/.test(workflow), "project: CI lacks browser or scheduled all-player gates");
 	const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -1382,13 +1382,13 @@ function checkStaticFiles() {
 	const romanDates = {1061:"MLXI",1268:"MCCLXVIII",1378:"MCCCLXXVIII",1417:"MCDXVII",1458:"MCDLVIII",1492:"MCDXCII",1559:"MDLIX",1800:"MDCCC",1903:"MCMIII",1978:"MCMLXXVIII",2025:"MMXXV"};
 	for (const [year, roman] of Object.entries(romanDates)) assert(index.includes(`<span class="year">${year}</span><span class="roman">${roman}</span>`), `index: missing Roman date ${roman} for ${year}`);
 	assert(index.includes("The Keys of Heaven"), "index: 1492 still lacks its distinctive title");
-	for (const name of ["constance-1417", "1903", "1492"]) {
+	for (const name of ["constance-1417", "accession-1458", "1903", "1492"]) {
 		const card=index.split('class="card" href="./'+name+'.html">')[1]?.split("</a>")[0];
 		assert(card?.includes('<span class="status">Complete</span>'), name+": expected Complete status");
 	}
-	assert(index.includes('href="./borgia.html"'),"index: no campaign entry");
+	for(const name of ["borgia","sandbox","1503"])assert(index.includes('href="./'+name+'.html"'),"index: no "+name+" entry");
 	assert(/aria-labelledby="complete-heading"[\s\S]*?class="card" href="\.\/carafa-winter-1559\.html"[\s\S]*?<span class="status">Complete<\/span>/.test(index), "index: Carafa Winter 1559 is not promoted to complete");
-	for (const [status, expected] of Object.entries({ complete: 4, beta: 7 })) {
+	for (const [status, expected] of Object.entries({ complete: 5, beta: 6 })) {
 		const section = index.match(new RegExp(`<section class="status-group" aria-labelledby="${status}-heading">([\\s\\S]*?)<\\/section>`));
 		assert(section, `index: ${status} status section is missing`);
 		const cards = (section[1].match(/<a class="card(?: [^"]*)?"/g) || []).length;

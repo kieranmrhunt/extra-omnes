@@ -39,7 +39,24 @@ function recordCareer(s){
     remember({id,at:Date.now(),year:r.year,player:"Borgia · career",winner:name,won:r.winner==="borgia",maker:r.broker,matched:r.winner===actual,seed:s.seed});
   }
 }
-window.EOFolio={recordCareer};
+function passLegacy(s){
+  if(!s||s.results?.length!==5)return false;
+  const {seed,friends,debts,owed,house,mode}=s;
+  const last=s.results[4],money=last.long?last.money:s.money;
+  return put("eo.legacy.1503",{seed,winners:s.results.map(r=>r.winner||null),money,friends,debts,owed,house,mode,
+    family:house?.kin||{},trust:Object.fromEntries(Object.entries(house?.politics||{}).map(([k,v])=>[k,v.trust]))});
+}
+function recordAutumn(s){
+  const e=window.EO1503;
+  if(!e||!s?.over)return;
+  const month=s.month==="october"?"October":"September";
+  const id=JSON.stringify(["autumn",s.seed,s.month,s.mode,s.player]);
+  const r={id,at:Date.now(),year:1503,player:month+" · "+e.label(s.player),
+    winner:s.winner?e.label(s.winner):"No election",won:s.winner===s.player,
+    matched:s.winner===e.historicalWinner(s.month),seed:s.seed,mandate:e.ambition(s)};
+  return remember(r);
+}
+window.EOFolio={recordCareer,passLegacy,recordAutumn};
 function directory(){
   const paths=$(".paths");
   if(!paths)return;
@@ -58,6 +75,9 @@ function directory(){
     }
     const career=get(careerKey);
     if(career?.state&&career.state.results?.length<5)unfinished.push({at:career.at,label:"Borgia · "+[1458,1464,1471,1484,1492][career.state.index],url:"borgia.html?continue=1"});
+    const autumn=get("eo.1503.v1")?.state;
+    if(autumn&&["september","october"].includes(autumn.month)&&!["end","verdict","done"].includes(autumn.phase))
+      unfinished.push({at:0,label:"1503 · "+(autumn.month==="october"?"October":"September"),url:"1503.html?resume=1"});
     unfinished.sort((a,b)=>b.at-a.at);
     const resumes=unfinished.map(x=>`<a href="./${x.url}">${safe(x.label)} →</a>`).join("");
     const won=history.filter(x=>x.won).length, made=history.filter(x=>x.maker).length, matched=history.filter(x=>x.matched).length;
@@ -66,7 +86,7 @@ function directory(){
       <details><summary>My elections · ${history.length} recorded</summary>
       <p>${won} elected pope · ${made} as pope-maker · ${matched} historical winners</p>
       <p>Results stay in this browser. Replaying a saved decision updates that run. The record keeps the latest 300 results. Playing times are estimates.</p>
-      ${history.map(r=>`<div class="eo-line"><b>${safe(r.year)} · ${safe(r.player)}</b><span>${safe(r.winner)}${r.goal?" · "+(r.success?"challenge met":"challenge missed"):""}${r.won?" · elected":r.maker?" · pope-maker":""}${r.matched?" · historical":""}</span></div>`).join("")}
+      ${history.map(r=>`<div class="eo-line"><b>${safe(r.year)} · ${safe(r.player)}</b><span>${safe(r.winner)}${r.goal?" · "+(r.success?"challenge met":"challenge missed"):""}${r.won?" · elected":r.maker?" · pope-maker":r.mandate?" · personal aim met":""}${r.matched?" · historical":""}</span></div>`).join("")}
       </details>`;
   }
   refresh();window.addEventListener("pageshow",refresh);window.addEventListener("storage",refresh);
@@ -179,7 +199,7 @@ function write(s,manual=false){
 function startTracking(s,existing){
   game=s;finished=null;
   runId=existing?.id||makeId();timeline=existing?.timeline||[];checkpoints=existing?.checkpoints||[];
-  initial=existing?.initial||{player:playerOf(s),seed:s.seed,mode:s.mode||(s.historicalMode?"historical":"open"),extra:s.extraElectors||s.extra||[],goal:activeChallenge};
+  initial=existing?.initial||{rules:s.counsel?.rules||s.politics?.rules||window.EOOptions,player:playerOf(s),seed:s.seed,mode:s.mode||(s.historicalMode?"historical":"open"),extra:s.extraElectors||s.extra||[],goal:activeChallenge};
   priorLog=0;signature="";stamp="";inputLabel="";
 }
 function restore(record){
@@ -322,7 +342,7 @@ function summary(s){
     }
   }
   data.decisions=keyLines.slice(0,3);
-  data.promises=promiseReport(s,data);
+  data.promises=promiseReport(s,data).concat(window.EOPolitics?.lines(s,labelFor)||[]);
   return data;
 }
 function finishCampaign(s,report){
@@ -334,6 +354,21 @@ function finishCampaign(s,report){
   const convert=id=>({piccolomini:"francesco",cibo:"cibo2",dellaporta:"porta"}[id]||id);
   const rewrite=(o,map)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[convert(k),map(v)]));
   const rounds=report.rounds.map(r=>({...r,counts:rewrite(r.counts,v=>v),roll:rewrite(r.roll,v=>asArray(v).map(convert))}));
+  // Work from the household at the beginning of the chapter. A replay can
+  // replace a result, but can never collect the same favour twice.
+  if(c.house?.politics&&window.EOPolitics){
+    if(!saved.beforeLong)saved.beforeLong={house:c.house,debts:c.debts,owed:c.owed};
+    const {house,debts,owed}=JSON.parse(JSON.stringify(saved.beforeLong));
+    c.house=house;c.debts=debts;c.owed=owed;
+    for(const id of s.initialElectors){
+      const key=convert(id);
+      if(id==="borgia"||!house.politics[key])continue;
+      const next=window.EOPolitics.assess(s,id);
+      if(owed[key]&&!s.flags.favours?.[id])delete owed[key];
+      if(debts[key]&&!s.flags.debts?.[id])delete debts[key];
+      house.politics[key]=next;
+    }
+  }
   c.results.push({year:1492,winner:convert(report.winner),broker:report.maker,long:true,rounds,
     money:Math.max(0,s.cash||0),vc:c.vc,abbey:c.abbey,choice:"You played the full 1492 election."});
   c.stage="verdict";saved.at=Date.now();
@@ -344,6 +379,12 @@ function challengeURL(options){
   q.set("challenge",options.goal||"history");q.set("player",options.player);q.set("seed",options.seed);
   if(options.mode)q.set("mode",options.mode);
   for(const id of options.extra||[])q.append("extra",id);
+  const rules=options.rules||window.EOOptions;
+  if(rules){
+    q.set("scenario","1");
+    for(const key of ["faction","factionWeight","difficulty","power","pressure","history"])if(rules[key]!=null)q.set(key,rules[key]);
+    for(const id of rules.ill||[])q.append("ill",id);
+  }
   return url.href;
 }
 function achieved(data,s){
@@ -410,7 +451,12 @@ function renderMenu(element,after){
   const save=element.querySelector('[data-act="save"]');
   if(save)save.onclick=()=>{write(b.read(),true);element.closest("dialog")?.close()};
   const rewind=element.querySelector('[data-act="jump"]');
-  if(rewind)rewind.onclick=()=>{if(after||confirm("Replay from this decision? Later progress in this run will be replaced."))jump(+element.querySelector("select").value)};
+  if(rewind)rewind.onclick=()=>{if(after||confirm("Replay from this decision? Later progress in this run will be replaced."))jump(+element.querySelector(".eo-scrutiny").value)};
+  if(!after&&window.EOPolitics&&y!==1061){
+    const actions=html("div","eo-meet","");
+    element.prepend(actions);
+    window.EOPolitics.draw(actions,b.read(),labelFor,()=>write(b.read()));
+  }
   shareFields(element.querySelector(".eo-share"),initial,false);
 }
 function openMenu(){
@@ -423,7 +469,7 @@ function openMenu(){
 }
 function addControl(){
   if($("#eo-inplay"))return;
-  const button=html("button","eo-small","Save &amp; replay");
+  const button=html("button","eo-small",window.EOPolitics&&y!==1061?"Favours · save &amp; replay":"Save &amp; replay");
   button.id="eo-inplay";button.type="button";button.onclick=openMenu;
   const anchor=$("#savebtn,#saveBtn,#rulesbtn2,#quitLink,#btnCode,#rulesBtn2");
   if(anchor)anchor.after(button);
@@ -455,6 +501,15 @@ function renderSetup(){
     <button type="button" aria-expanded="false" class="eo-challenge">Set a challenge</button>
     <span class="eo-resume"></span></div><div class="eo-compose" hidden></div>`);
   picker.id="eo-setup";anchor.before(picker);
+  const settings=window.EOOptions;
+  const controls=picker.querySelector(".eo-row");
+  const lab=html("a","eo-lab","What if…");lab.href="./sandbox.html?year="+y;controls.append(lab);
+  if(y!==1061){
+    const level=html("select","eo-level",fieldOptions([["historian","Historian"],["cardinal","Cardinal"],["machiavellian","Machiavellian"]],settings?.difficulty||"cardinal"));
+    level.setAttribute("aria-label","Difficulty");level.title="Historian gives you a friendlier hearing. Machiavellian makes canvassing harder and information scarcer.";
+    level.onchange=()=>{window.EOOptions={...window.EOOptions,difficulty:level.value}};
+    controls.append(level);
+  }
   const regular=people.filter(c=>!c.optional&&c.playable!==false);
   const random=picker.querySelector(".eo-random");
   if(random)random.onclick=()=>{
@@ -471,6 +526,20 @@ function renderSetup(){
     compose.hidden=!compose.hidden;toggle.setAttribute("aria-expanded",String(!compose.hidden));
     if(!compose.hidden&&!compose.children.length)shareFields(compose,{...opts,seed:params.get("seed")||seedBox()?.value||opts.seed,mode:params.get("mode")||nativeMode()},true);
   };
+  if(settings&&params.get("scenario")==="1"&&opts.seed&&people.some(c=>keyFor(c)===opts.player)&&!params.has("challenge")){
+    const go=html("button","eo-take","Play as "+safe(labelFor(opts.player))+" · "+safe(opts.seed));
+    go.type="button";go.onclick=()=>launch({...opts,goal:""});
+    const brief=html("p","eo-brief","What if… · "+[
+      params.get("mode")==="open"?"Open course":null,
+      settings.factionWeight?settings.faction+" "+(settings.factionWeight>0?"+":"")+settings.factionWeight:null,
+      settings.power?settings.power+" ×"+settings.pressure:null,
+      settings.ill.length?"Sitting out the first vote · "+settings.ill.map(labelFor).join(", "):null,
+      opts.extra.length?"Additional electors · "+opts.extra.map(labelFor).join(", "):null,
+      y>=1800?"Historical pull ×"+settings.history:null
+    ].filter(Boolean).map(safe).join(" · "));
+    brief.append(" ",go);picker.prepend(brief);
+    lab.href="./sandbox.html?year="+y+"&"+params.toString();
+  }
   if(Object.hasOwn(objectives,params.get("challenge")||"")&&opts.seed){
     toggle.click();
     // The received link is a particular draw. To set up another, return to the ordinary chooser.
@@ -506,6 +575,13 @@ function watch(){
     return;
   }
   addControl();
+  const letters=s.counsel?.letters;
+  if(window.EOPolitics&&$("#eo-inplay")&&letters?.length){
+    const pledge=letters.at(-1);
+    const label=pledge.round===rawRounds(s).length?(pledge.call?"Asked ":"Promised ")+labelFor(pledge.to):"Favours";
+    const button=$("#eo-inplay"),text=label+" · save & replay";
+    if(button.textContent!==text)button.textContent=text;
+  }
   if(!safePoint(s))return;
   trackAction(s);
   const label=roundKey(s);
@@ -521,6 +597,8 @@ let timer;
 function schedule(){clearTimeout(timer);timer=setTimeout(watch,30)}
 function boot(){
   people=b.people();
+  window.EOPolitics?.bind(rounds,historicalId);
+  if(params.get("observe")==="1"&&window!==window.parent)return;
   names={...Object.fromEntries(people.map(c=>[keyFor(c),c.short||c.name])),prignano:"Prignano",visconti:"Visconti",anselm:"Anselm of Baggio",hildebrandus:"Hildebrand"};
   document.addEventListener("click",e=>{
     if(!(e.target instanceof Element)||e.target.closest(".eo-archive,.eo-setup,.eo-small,.eo-notice"))return;

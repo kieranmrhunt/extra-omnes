@@ -6,6 +6,15 @@ const params=new URLSearchParams(location.search);
 let s=null, points=[], visit="", invalid=false, saveError=false;
 const idName=id=>esc(N[id]||"No election");
 const year=()=>B.chapter(s).year;
+const money=n=>n.toLocaleString("en-GB")+" ducats";
+const dateOf=x=>x.stage==="interlude"?B.interlude(x).year:B.chapter(x).year;
+const correspondent=v=>s.house.year<1480&&["colonna","savelli","orsini","conti"].includes(v)?
+  "House of "+({colonna:"Colonna",orsini:"Orsini"}[v]||N[v]):N[v];
+const when=x=>x.stage==="interlude"?"Between elections · "+dateOf(x):String(B.chapter(x).year);
+const source=ref=>{
+  const [title,url]=B.sources[ref];
+  return `<a href="${url}" target="_blank" rel="noopener">${esc(title)}</a>`;
+};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const people=ids=>ids.map(idName).join(", ");
 const list=items=>items.length?"<ul>"+items.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"";
@@ -23,51 +32,108 @@ function read(){
 function store(){
   try{
     localStorage.setItem(B.key,JSON.stringify({state:s,points,at:Date.now()}));
-    $("saved").textContent="Saved · "+year();saveError=false;
+    $("saved").textContent="Saved · "+dateOf(s);saveError=false;
   }catch(_){$("saved").textContent="Couldn’t save. Keep this tab open.";saveError=true}
 }
 function bookmark(){
-  points.push({label:year()+" · "+(s.stage==="opening"?"Opening":"Before ballot "+(s.rounds.length+1)),state:clone(s)});
+  const name=s.stage==="interlude"?B.interlude(s).title:s.stage==="opening"?"Opening":"Before ballot "+(s.rounds.length+1);
+  points.push({label:dateOf(s)+" · "+name,state:clone(s)});
 }
 function strip(){
-  $("years").innerHTML=B.chapters.map((c,i)=>`<span class="${!s?"":s.index===i?"now":i<s.index?"done":""}">${c.year}</span>`).join("");
+  $("years").innerHTML=B.chapters.map((c,i)=>`<span class="${!s?"":s.index===i?"now":i<s.index?"done":""}">${c.year}${s?.index===i&&s.stage==="interlude"?" →":""}</span>`).join("");
 }
 function home(){
   s=null;
+  document.body.classList.remove("playing");
   const r=read();
   strip();
   $("intro").hidden=false;$("record").innerHTML="";
   $("scene").innerHTML=`<div class="shell"><article><h2>Five elections in Rome</h2>
-    ${r?`<button class="option primary" data-go="continue">${r.state.results.length===5?"Read your completed career":"Continue in "+B.chapter(r.state).year}<span>${r.state.money} ducats · ${esc(r.state.seed)}</span></button>`:""}
-    <p>Decide whom to trust at twenty-seven, and find out whether it was wise at sixty-one.</p>
+    ${r?`<button class="option primary" data-go="continue">${r.state.results.length===5?"Read your completed career":"Continue in "+dateOf(r.state)}<span>${money(r.state.money)} · ${esc(r.state.seed)}</span></button>`:""}
+    <p>Between elections you’ll have fifteen decisions to make. You can mortgage your palace to pay for a galley, find a post for a friend’s clerk or buy your son a duchy. Try explaining the bill to whoever gets elected next.</p>
     <label>Seed <input id="seed" maxlength="100" value="${esc((params.get('seed')||'').slice(0,100))}" placeholder="Optional"></label>
     <button class="primary" data-go="new">Begin in 1458</button>
     ${r||invalid?'<p class="tag">A new career replaces this browser’s campaign. Your standalone saves are separate.</p>':""}
     ${invalid?'<p role="alert">We couldn’t read your previous career.</p>':""}
     </article><aside><h3>Appointments</h3>${B.chapters.map(c=>`<p><small>${c.year}</small><br>${esc(c.title)}</p>`).join("")}</aside></div>`;
-  if(params.get("continue")==="1"&&r)resume(r);
+  if((params.get("continue")==="1"||params.get("completed")==="1"&&r?.state.results.length===5)&&r)resume(r);
 }
-function resume(r){s=r.state;points=r.points.filter(p=>B.valid(p.state));visit="";render()}
+function resume(r){if(!r)return home();s=B.upgrade(r.state);points=r.points.filter(p=>p&&B.valid(p.state));visit="";render()}
+function accounts(){
+  const h=s.house;
+  const r=s.results.at(-1);
+  if(r?.long)return `<small>After the full election</small><h2>${money(r.money)}</h2>
+    <p class="tag">You took ${money(s.money)} in household savings into the full game. The balance above includes your election funds.</p>`;
+  const entries=B.receipts(s).map(([title,amount])=>`<div><span>${esc(title)}</span><b>${amount}</b></div>`).join("");
+  const recent=h.accounts.at(-1);
+  const years=recent&&recent.to===h.year?`<p class="tag">${recent.from}–${recent.to} · ${money(recent.amount)} received</p>`:"";
+  return `<small>Household accounts</small><h2>${money(s.money)}</h2>
+    <details class="income"><summary>${money(B.annual(s))} a year</summary><div class="entries">${entries}</div>
+      <p>Annual sums are estimates for play, after ordinary expenses.</p></details>${years}
+    <p>${s.vc?"Vice-Chancellor":"You lost the Vice-Chancellery."}${s.abbey?"<br>Abbey of Subiaco":""}${h.mortgage?"<br>Palace under mortgage":""}</p>`;
+}
+function household(){
+  const h=s.house, entries=[];
+  if(h.kin.gandia)entries.push((h.year>=1488?"Giovanni":"Pedro Luis")+" · Duke of Gandía");
+  if(h.kin.cesare)entries.push("Cesare · at Pisa");
+  if(h.kin.lucrezia)entries.push("Lucrezia · Centelles agreement honoured");
+  if(h.doubleContract)entries.push("Lucrezia · two contracts outstanding");
+  const deals=Object.entries(h.alliances).map(([id,a])=>correspondent(id)+" · "+({kept:"allied",broken:"trust broken",retired:"no longer voting"})[a]);
+  return (entries.length?"<h3>Family</h3>"+list(entries):"")+(deals.length?"<h3>Alliances</h3>"+list(deals):"");
+}
 function sidebar(){
   const rows=s.roll.filter(v=>v!=="borgia"&&(s.friends[v]||s.owed[v]||s.debts[v])).map(v=>N[v]+" · "+relationship(v));
-  return `<aside><small>Household accounts</small><h2>${s.money.toLocaleString("en-GB")} ducats</h2>
-  <p>${s.vc?"Vice-Chancellor":"You lost the Vice-Chancellery."}${s.abbey?"<br>Abbey of Subiaco":""}</p>
-  <h3>In the chapel</h3>${rows.length?list(rows):"<p>You have no outstanding business here.</p>"}
+  if(s.stage==="interlude")return `<aside>${accounts()}${household()}<h3>Next conclave</h3><p>${B.chapters[s.index+1].year} · aged ${B.chapters[s.index+1].age}</p></aside>`;
+  return `<aside>${accounts()}${household()}
+  <details><summary>In the chapel · ${rows.length} contacts</summary>${rows.length?list(rows):"<p>You have no outstanding business here.</p>"}</details>
   <details><summary>All ${s.roll.length} electors</summary><p>${people(s.roll)}</p>${s.index?`<p><b>New to this election</b><br>${people(s.newcomers)}</p><p><b>No longer present</b><br>${people(s.left)}</p>`:""}</details>
   <p class="note">${esc(B.chapter(s).note)} <a href="https://www.csun.edu/~hcfll004/SV${year()}.html" target="_blank" rel="noopener">Read the account</a></p>
   </aside>`;
 }
 function relationship(v){
-  const regard=s.friends[v]||0;
-  return [regard>0?"friendly":regard<0?"hostile":"untried",s.owed[v]?"owes you since "+s.owed[v]:"",s.debts[v]?"you owe a hearing":""].filter(Boolean).join(", ");
+  const p=B.assessment(s,v);
+  return [p.regard>50?"friendly":p.regard<50?"hostile":"uncommitted",p.trust<35?"doubts your word":"",s.owed[v]?"owes you since "+s.owed[v]:"",s.debts[v]?"you owe a hearing":""].filter(Boolean).join(", ");
 }
 function longFinale(){
   if(s.index!==4)return "";
-  if(!s.vc)return '<p class="note">The longer game starts with Borgia in office. Since you lost the Vice-Chancellery, you’ll finish here.</p>';
-  const absent=s.results.some(r=>B.chapter(s).roll.split(" ").includes(r.winner));
-  if(absent||saveError)return '<p class="note">The full 1492 game needs the historical College and a saved campaign. Continue here with your own College.</p>';
   const url="1492.html?"+new URLSearchParams({player:"borgia",seed:s.seed,career:"1"});
-  return `<p class="note">Prefer the full election? Take your household and your obligations into the longer game with three names per paper.</p><a class="cta" href="${esc(url)}">Play the full 1492 finale</a>`;
+  return `<p class="note">Prefer the full election? Take your household, your allies and any outstanding debts into the longer game with three names per paper.</p><a class="cta" data-go="full" href="${esc(url)}">Play the full 1492 finale</a><p id="handoff" role="alert"></p>`;
+}
+function effectText(o){
+  const parts=[];
+  if(o.post)parts.push(B.offices[o.post][0]+" · +"+B.offices[o.post][1]+" a year");
+  if(o.mortgage!==undefined)parts.push(o.mortgage?"−24 a year until redeemed":"+24 a year");
+  if(o.keep)parts.push("Ally with "+correspondent(o.keep));
+  if(o.breakWith)parts.push("Break with "+correspondent(o.breakWith));
+  if(o.favour)parts.push(N[o.favour]+(s.owed[o.favour]?" still owes a favour":" owes a favour"));
+  if(o.owe)parts.push((s.debts[o.owe]?"Still owe ":"Owe ")+N[o.owe]+" an hour");
+  if(o.kin==="gandia")parts.push("A hereditary title");
+  if(o.flag==="florence")parts.push("Florentine support in 1492");
+  const words={regard:"regard",trust:"trust",debt:"obligation",viability:"prospects",fear:"fear"};
+  for(const [v,diff] of Object.entries(o.effects||{})){
+    if(s.results.some(r=>r.winner===v))continue;
+    parts.push(correspondent(v)+" · "+Object.entries(diff).map(([k,n])=>words[k]+(n>0?" +":" ")+n).join(", "));
+  }
+  return parts.join("   /   ");
+}
+function intervalBody(page){
+  const reign=page.reign;
+  const heading=reign.winner?"Under "+idName(reign.winner):"An unsettled election";
+  const responses=page.options.map((o,i)=>{
+    const price=o.cost-o.grant;
+    const bill=price>0?money(price):price<0?"Receive "+money(-price):"No cost";
+    return `<button class="option decision" data-go="interlude" data-i="${i}" ${o.enabled?"":"disabled"}>
+      <span class="row"><b>${esc(o.title)}</b><em>${bill}</em></span>
+      ${o.grant?`<span class="grant">Includes ${money(o.grant)} from the pope · prospects +3</span>`:""}
+      <span>${esc(effectText(o))}</span>${o.enabled?"":"<span>Short by "+money(price-s.money)+"</span>"}</button>`;
+  }).join("");
+  return `<p class="lineage"><b>${heading}.</b> ${esc(reign.note)}${reign.winner?" He’ll help pay for work involving "+esc(B.interests[reign.topic])+".":""}</p>
+    <p>${esc(page.text)}</p>
+    <div class="row purse"><span>Available · ${money(s.money)}</span><span>+${money(B.annual(s))} a year</span></div>
+    ${responses}
+    <details class="source"><summary>What happened in ${page.year}?</summary>
+      <p>${esc(page.note)}</p><p>These particular offers, prices and replies are invented.</p>
+      <div class="links">${page.refs.map(source).join("")}</div></details>`;
 }
 function opening(c){
   const prior=s.results.filter(r=>r.winner).map(r=>r.winner);
@@ -83,10 +149,16 @@ function opening(c){
 }
 function audience(){
   return `<h3>An old debt</h3><p>${idName(s.caller)} wants the hour you owe him. Will you use it to canvass for ${idName(s.debts[s.caller])}?</p>
-    <button class="option" data-go="answer" data-i="1">Give him the hour</button><button class="option" data-go="answer" data-i="0">Send him away<span>He’ll speak against your candidate.</span></button>`;
+    ${attitude(s.caller)}
+    <button class="option" data-go="answer" data-i="1">Give him the hour<span>Gain his trust and an ally.</span></button><button class="option" data-go="answer" data-i="0">Send him away<span>Break with him. He’ll speak against your candidate.</span></button>`;
 }
 function options(ids,chosen,info){
   return ids.map(v=>`<option value="${esc(v)}" ${chosen===v?"selected":""}>${idName(v)}${info?" · "+esc(relationship(v)):""}</option>`).join("");
+}
+function attitude(v){
+  const p=B.assessment(s,v);
+  return `<div class="axes"><small>How ${idName(v)} sees you</small>
+    ${Object.entries(B.axes).map(([key,label])=>`<div class="axis"><span>${label}</span><meter aria-label="${label}" class="${key}" min="0" max="100" value="${p[key]}"></meter><b>${p[key]}</b></div>`).join("")}</div>`;
 }
 function canvass(c){
   const available=s.roll.filter(v=>v!=="borgia"&&!s.visited.includes(v)).sort((a,b)=>Number(!!s.owed[b])-Number(!!s.owed[a]));
@@ -98,6 +170,7 @@ function canvass(c){
   <label>Whose election are you working for?<select id="cause">${options(s.contenders,s.focus)}</select></label>
   <label>Arrange a meeting with<select id="visit">${options(available,visit,true)}</select></label>
   <div id="visits"></div></div>`:"<p>The scrutators are ready.</p>"}
+  ${s.house.pact?`<p class="lineage">You promised ${idName(s.house.pact.v)} you’d vote for ${idName(s.house.pact.id)}. Voting otherwise will cost you his trust.</p>`:""}
   <label class="note">Your own paper<select id="vote"><option value="">Leave it blank</option>${options(s.contenders.filter(v=>v!=="borgia"),s.focus)}</select></label>
   <button data-go="vote" class="primary">Cast ballot ${s.rounds.length+1}</button>${s.hours?' <span class="tag">Unused hours expire.</span>':""}`;
 }
@@ -105,20 +178,27 @@ function updateActions(){
   const id=$("cause").value,v=$("visit").value;
   const acts=[
     ["speak","Make the case for "+N[id],"Use your standing with "+N[v]+" to canvass his friends.",v===id],
+    ["pact",s.house.alliances[v]==="kept"?"Renew your alliance":"Agree a joint vote",B.canPact(s,v,id)?
+      "Pledge your next vote to "+N[id]+" in return for his. Once per man in this election.":
+      s.house.pact?"You have already given your word.":v===id||id==="borgia"?"Choose a third man you can both vote for.":B.assessment(s,v).trust<35?"He no longer trusts you.":"You’ve already made a pact with him in this election.",!B.canPact(s,v,id)],
     ["ask",s.owed[v]?"Call in the favour from "+s.owed[v]:"Offer 250 ducats for his support",s.owed[v]?"Ask for a place on his ballot.":s.index===4?"He may refuse.":"He may want your help in a later election.",v===id||!s.owed[v]&&s.money<250],
     ["favour","Find a post for his clerk","Spend 150 ducats. He’ll owe you a favour.",s.money<150||s.owed[v]],
     ["listen","Sound him out","Find out which candidate he favours. He may mislead you.",false]
   ];
-  $("visits").innerHTML=acts.map(([k,label,tip,no])=>`<button data-go="visit" data-kind="${k}" class="option" ${no?"disabled":""}>${esc(label)}<span>${esc(tip)}</span></button>`).join("");
+  $("visits").innerHTML=attitude(v)+acts.map(([k,label,tip,no])=>`<button data-go="visit" data-kind="${k}" class="option" ${no?"disabled":""}>${esc(label)}<span>${esc(tip)}</span></button>`).join("");
 }
 function verdict(c){
   const r=s.results.at(-1);
   return `<small>${year()} · ${r.rounds.length} ${r.rounds.length===1?"ballot":"ballots"}</small><h2>${r.winner==="borgia"?"Habemus papam. You are elected.":r.winner?idName(r.winner)+" is elected":"The College is still divided"}</h2>
     <p>${r.winner===c.actual?"The historical choice, "+c.pope+".":"The historical choice was "+idName(c.actual)+", "+c.pope+"."}
-    ${r.broker?"Your declared supporters and your own vote covered the winning margin.":""}
+    ${r.broker?r.long?"You helped make the pope in the full election.":"Without you and the men you brought with you, he’d have fallen short of two thirds.":""}
     ${!s.vc&&s.index===0?"Rouen has given Avignon your office. Your income will fall.":""}${s.index===2&&s.abbey?"The new pope grants you Subiaco. Its revenues will help pay for your next election.":""}</p>
-    ${s.index<4?`<button data-go="advance" class="primary">Continue to ${B.chapters[s.index+1].year} →</button>`:
+    ${s.index<4?`<p class="lineage">${esc(B.patron(s).note)}${r.winner?" He’ll contribute "+money(B.patron(s).grant)+" towards projects that interest him.":""}</p>
+    <button data-go="advance" class="primary">Between elections · ${year()}–${B.chapters[s.index+1].year} →</button>`:
     `<h3>Thirty-four years in the College</h3><p>${s.results.filter(r=>r.broker).length} decisive interventions · ${s.results.filter((r,i)=>r.winner===B.chapters[i].actual).length} historical winners · ${Math.min(100,B.score(s))}/100</p>
+    ${household()}
+    <a class="cta" role="button" data-go="legacy" href="1503.html?career=1">Continue to September 1503</a>
+    <p id="handoff" role="alert"></p>
     <button data-go="again">Another career</button>`}
     <div id="analysis"></div>`;
 }
@@ -129,19 +209,40 @@ function report(container,r){
     promises:r.rounds.flatMap((v,i)=>[...Object.entries(v.pledges||{}).map(([x,id])=>"Ballot "+(i+1)+" · "+N[x]+(v.roll[x]===id?" kept his word for ":" failed to support ")+N[id]+"."),...(v.rumours||[]).map(t=>N[t.v]+" suggested "+N[t.id]+" and voted for "+(N[v.roll[t.v]]||"nobody")+".")]),
     historical:N[c.actual]+" became "+c.pope+". "+c.note});
 }
+function archivedDecision(e){
+  const {note,refs}=B.archive(e);
+  return `<section><small>${e.year} · ${esc(e.title)}</small><p><b>${esc(e.choice)}</b> ${esc(e.outcome)}</p>
+    <p class="tag">${money(e.before)} − ${e.cost} expenses + ${e.grant} grant = ${money(e.balance)}</p>
+    <details class="source"><summary>What happened in ${e.year}?</summary><p>${esc(note)}</p>
+    <div class="links">${refs.map(source).join("")}</div></details></section>`;
+}
+function annals(){
+  const h=s.house;
+  return B.chapters.slice(0,s.results.length).map((c,i)=>{
+    const r=s.results[i], events=h.events.filter(e=>e.index===i), pacts=h.pacts.filter(p=>p.year===c.year);
+    const votes=pacts.map(p=>`<p>Ballot ${p.ballot} · You ${p.kept?"kept":"broke"} your promise to ${idName(p.v)} to vote for ${idName(p.id)}.</p>`).join("");
+    return `<details data-result="${i}"><summary>${r.year} · ${idName(r.winner)} · ${money(r.money)}</summary><p>${esc(r.choice)}</p>${votes}<div class="report"></div></details>`+
+      (events.length?`<details class="between"><summary>${c.year}–${B.chapters[i+1].year} · Household papers (${events.length})</summary>
+        ${events.map(archivedDecision).join("")}</details>`:"");
+  }).join("");
+}
 function render(){
-  strip();$("intro").hidden=true;
+  strip();$("intro").hidden=true;document.body.classList.add("playing");
   const c=B.chapter(s);
-  const body=s.stage==="opening"?opening(c):s.stage==="caller"?audience():s.stage==="canvass"?canvass(c):verdict(c);
-  $("scene").innerHTML=`<div class="status row"><span>${year()} · aged ${c.age} · ${esc(s.seed)}</span><button data-go="save">Save career</button></div>
-    <div class="shell"><article><h2 id="heading" tabindex="-1">${esc(c.title)}</h2>${list(s.notes)}${body}</article>${sidebar()}</div>`;
+  const page=B.interlude(s);
+  const title=page?.title||(s.index===4&&!s.vc?"One last offer":s.index===1&&s.roll.length<20?"The senior agreement":c.title);
+  const body=page?intervalBody(page):s.stage==="opening"?opening(c):s.stage==="caller"?audience():s.stage==="canvass"?canvass(c):verdict(c);
+  const label=page?`<div class="row location"><small>${esc(page.place)} · ${esc(page.date)}${String(page.date).includes(page.year)?"":" "+page.year}</small><small>${page.number} of ${page.total}</small></div>`:"";
+  const notes=page&&s.notes.length?`<div class="dispatch">${s.notes.map(esc).join(" ")}</div>`:list(s.notes);
+  $("scene").innerHTML=`<div class="status row"><span>${when(s)} · aged ${dateOf(s)-1431}<span class="seed"> · ${esc(s.seed)}</span></span><button data-go="save">Save career</button></div>
+    <div class="shell"><article class="${page?"interlude":""}">${label}<h2 id="heading" tabindex="-1">${esc(title)}</h2>${notes}${body}</article>${sidebar()}</div>`;
   if($("visits"))updateActions();
   $("record").innerHTML=`<div class="panel"><h3>Family papers</h3>
-  ${s.results.map((r,i)=>`<details data-result="${i}"><summary>${r.year} · ${idName(r.winner)} · ${r.money} ducats</summary><p>${esc(r.choice)}</p><div></div></details>`).join("")}
+  ${annals()}
   <label>Replay from a decision<select id="point">${points.map((p,i)=>`<option value="${i}" ${i===points.length-1?"selected":""}>${esc(p.label)}</option>`).join("")}</select></label>
   <button data-go="replay">Return to this point</button> <span class="tag">Replaces later progress.</span>
-  <p><button data-go="share">Copy campaign link</button> <a href="./index.html">Back to the directory</a></p><span role="status" id="message"></span></div>`;
-  for(const el of document.querySelectorAll("[data-result]"))el.ontoggle=()=>{if(el.open&&!el.querySelector("div").children.length)report(el.querySelector("div"),s.results[Number(el.dataset.result)])};
+  <p class="tag">Seed · ${esc(s.seed)}</p><p><button data-go="share">Copy campaign link</button> <a href="./index.html">Back to the directory</a></p><span role="status" id="message"></span></div>`;
+  for(const el of document.querySelectorAll("[data-result]"))el.ontoggle=()=>{if(el.isConnected&&el.open&&!el.querySelector(".report").children.length)report(el.querySelector(".report"),s.results[Number(el.dataset.result)])};
   if($("analysis"))report($("analysis"),s.results.at(-1));
   if(s.results.length===5)window.EOFolio?.recordCareer(s);
   $("heading").focus({preventScroll:true});
@@ -156,6 +257,16 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-go]");
   if(!b||b.disabled)return;
   const op=b.dataset.go,i=Number(b.dataset.i);
+  if(op==="full"||op==="legacy"){
+    store();
+    if(op==="full"&&saveError){
+      e.preventDefault();$("handoff").textContent="This browser couldn’t save your household for the longer game. You can still finish the election here.";
+    }
+    if(op==="legacy"&&window.EOFolio?.passLegacy?.(s)===false){
+      e.preventDefault();$("handoff").textContent="The papers couldn’t be passed on in this browser. Your campaign is still here.";
+    }
+    return;
+  }
   if(op==="continue")return resume(read());
   if(op==="again"){history.replaceState(null,"","borgia.html");home();return}
   if(op==="new"){
@@ -164,12 +275,13 @@ document.addEventListener("click",async e=>{
   }else if(op==="opening"){if(!B.open(s,i))return;bookmark()}
   else if(op==="neutral"){B.neutral(s);bookmark()}
   else if(op==="advance"){if(!B.advance(s))return;bookmark()}
+  else if(op==="interlude"){if(!B.decide(s,i))return;visit="";bookmark()}
   else if(op==="answer")B.answer(s,i===1);
   else if(op==="visit"){if(!B.action(s,$("visit").value,$("cause").value,b.dataset.kind))return}
   else if(op==="vote"){if(!B.cast(s,$("vote").value))return;if(s.stage!=="verdict")bookmark()}
   else if(op==="replay"){
     const k=Number($("point").value);if(!points[k]||!confirm("Go back to "+points[k].label+" and discard the later turns?"))return;
-    s=clone(points[k].state);points=points.slice(0,k+1);
+    s=B.upgrade(clone(points[k].state));points=points.slice(0,k+1);visit="";
   }else if(op==="share"){
     const u=new URL(linkFor("borgia.html",s.seed),location.href).href;
     try{await navigator.clipboard.writeText(u);$("message").textContent="Link copied. It starts in 1458 with your seed."}catch(_){$("message").textContent=u}return;
@@ -180,6 +292,7 @@ document.addEventListener("click",async e=>{
     status.scrollIntoView({block:"start"});
   }
 });
-$("sources").innerHTML=B.chapters.map(c=>`<a href="https://www.csun.edu/~hcfll004/SV${c.year}.html">${c.year} · Adams</a>`).join("");
+$("sources").innerHTML=B.chapters.map(c=>`<a href="https://www.csun.edu/~hcfll004/SV${c.year}.html" target="_blank" rel="noopener">${c.year} · Adams</a>`).join("")+
+  Object.keys(B.sources).map(source).join("");
 home();
 })();

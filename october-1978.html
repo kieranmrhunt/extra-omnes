@@ -362,6 +362,8 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
+<link rel="stylesheet" href="./assets/modern-memory.css">
+<script src="./assets/modern-memory.js"></script>
 </head>
 <body>
 <div id="toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -718,7 +720,7 @@ function networkAccess(network,assuranceKey=null){
 	if(player.tags.includes(network))chance+=.42;
 	if(assuranceKey&&ASSURANCES[assuranceKey]&&ASSURANCES[assuranceKey].tags.some(t=>player.tags.includes(t)))chance+=.07;
 	chance+=(S.metrics.trust-50)*.003+(S.metrics.discretion-50)*.002-S.metrics.exposure*.002;
-	return clamp(chance,.14,.92);
+	return clamp(chance+(notes1978?.difficulty(S)||0),.14,.92);
 }
 function causeContext(id){
 	if(id===S.playerId)return "You · your own cause";
@@ -739,6 +741,7 @@ function initState(playerId, seed, opts={}){
 	// hidden providential variance: every elector can have a seed where the room happens to be open to him.
 	if(!S.neutralCalibration&&S.destiny[playerId]>.93){S.visibility[playerId]+=4.5;S.metrics.stature+=8;S.flags.providential=true}
 	if(playerId==="wojtyla")S.visibility[playerId]+=1.5;
+	notes1978?.begin(S);
 	log(`<b>14 October 1978.</b> The doors close after <i>Extra omnes</i>. All 111 electors are present. The beds in the Apostolic Palace have scarcely had time to air since August. You are <b>${esc(ID[playerId].name)}</b>.`,"holy");
 	if(S.flags.providential)log(`Several men outside your usual circle have asked about you. You may have rather more support than you thought.`,"event");
 	log(`Your private objective: <b>${esc(S.player.objective.title)}</b> — ${esc(S.player.objective.text)}`,"event");
@@ -826,7 +829,14 @@ function workNetwork(network, assuranceKey, candidateId){
 function historicalBonus(id, voter){
 	const b = utilityBallotNo();
 	const phase = HISTORICAL_PHASES[Math.min(b, HISTORICAL_PHASES.length-1)] || {};
-	let x = phase[id] || 0;
+	const historical=S.politics?.rules.history??1;
+	// Strengthening the reconstruction should deepen the early deadlock.
+	// Doubling the Italian leaders' individual scores would instead allow
+	// Benelli to sweep to a majority before the opening for a third name.
+	const weight=historical<=1||id==="wojtyla"&&b>=7?historical:1+.18*(historical-1);
+	let x=(phase[id]||0)*weight;
+	// In a freer contest, late convergence follows yesterday's count.
+	if(historical<1&&b>=6)x+=(1-historical)*Math.min(12,(b-5)*(S.lastCounts[id]||0)/15);
 	const appeal=S.flags.appeals?.[id];
 	if(appeal?.ballot===b)x+=.85+.3*Math.min(3,appeal.audiences);
 	if(id===S.playerId&&!S.neutralCalibration){
@@ -835,8 +845,8 @@ function historicalBonus(id, voter){
 		if(S.player.withdrawn)x-=20;
 	}
 	// events that make Wojtyla plausible after deadlock, unless player has successfully built another bridge.
-	const playerThreat = S.playerId!=="wojtyla" && (S.lastCounts[S.playerId]||0)>28;
-	if(id==="wojtyla" && b>=5 && !playerThreat){
+	const playerThreat = !notes1978?.observing && S.playerId!=="wojtyla" && (S.lastCounts[S.playerId]||0)>28;
+	if(id==="wojtyla" && b>=5 && !playerThreat&&historical>0){
 		x += clamp((S.metrics.nonItalian-20)/10,0,2.8);
 		x += clamp((S.metrics.worldChurch-38)/12,0,2.2);
 		if(S.lastCounts.siri>28 && S.lastCounts.benelli>25)x+=1.5;
@@ -879,6 +889,7 @@ function baseUtility(voter,cand){
 	if(cand==="wojtyla" && S.ballotNo<4 && v.country==="Italy")u -= 2.0;
 	if(cTags.has("Young") && c.papabile<5)u-=1.8;
 	if(cTags.has("Elder") && c.age>=77)u-=1.4;
+	if(S.politics)u+=notes1978?.bias(S,cand,voter)||0;
 	if(S.transfers[voter]===cand)u+=5;
 	if(S.player.transferTo===cand && voter!==S.playerId)u+= (S.lastCounts[S.playerId]||0)*.055;
 	return u;
@@ -886,8 +897,9 @@ function baseUtility(voter,cand){
 function voterUtility(voter,cand){return baseUtility(voter,cand)}
 function ballotScore(voter,cand,ballotNo){return baseUtility(voter,cand)+ballotNoise(ballotNo,voter,cand)}
 function activeCandidatePool1978(playerVote){
-	const required=new Set([S.playerId,playerVote,S.player.transferTo,"siri","benelli","wojtyla","colombo","pignedoli","lorscheider"].filter(Boolean));
+	const required=new Set([notes1978?.observing?null:S.playerId,playerVote,S.player.transferTo,"siri","benelli","wojtyla","colombo","pignedoli","lorscheider"].filter(Boolean));
 	if(S.flags.visit?.backed&&utilityBallotNo()===3)required.add(S.flags.visit.backed);
+	for(const a of S.politics?.appeals||[])required.add(a.target);
 	if(S.flags.supper && [5,6].includes(utilityBallotNo()))required.add(S.flags.supper.id);
 	for(const [id,appeal] of Object.entries(S.flags.appeals||{}))if(appeal.ballot===utilityBallotNo())required.add(id);
 	ELECTOR_IDS_1978.forEach(function(id){if(Object.keys(S.candidateMods[id]||{}).length||Object.values(S.transfers).includes(id))required.add(id)});
@@ -936,6 +948,7 @@ function runBallot(playerVote){
 	for(const id of ELECTOR_IDS_1978)S.momentum[id]=S.momentum[id]*.35 + (counts[id]||0)/16;
 	S.lastRoll=roll;S.lastCounts=counts;const hist={ballot:S.ballotNo,roll:{...roll},counts:{...counts},label:BALLOT_LABELS[S.ballotNo]||`Ballot ${S.ballotNo}`};
 	S.history.push(hist);
+	notes1978?.after(S);
 	if(hist.ballot===3&&S.flags.visit?.backed)log("<b>At lunch.</b> "+esc(visitResult1978(S.flags.visit)),"event");
 	if(hist.ballot===5 && S.flags.supper){
 		const {id}=S.flags.supper;
@@ -960,7 +973,7 @@ function runBallot(playerVote){
 	}
 }
 function postBallotEffects(sorted){
-	if(S.ballotNo===2)offerVisit1978(sorted);
+	if(S.ballotNo===2&&!notes1978?.observing)offerVisit1978(sorted);
 	if(S.ballotNo===1)log(`Count the votes for Siri and Benelli separately. How many would each need from the other’s supporters to get to 75?`,"event");
 	if(S.ballotNo===2 && (S.lastCounts.siri||0)>30)log(`Siri has more than thirty votes. Try asking a supporter of the Council what it would take to bring him round.`,"event");
 	if(S.ballotNo===3 && (S.lastCounts.benelli||0)>28)log(`Benelli has held the attention of the College. Some of his former colleagues in the Curia would still prefer almost anyone else.`,"event");
@@ -1067,14 +1080,14 @@ function soundingSummary(report){
 	if(report.depth===1)return `Possible pull towards ${names.join(", ")}. ${report.confidence} confidence; order within the cluster is uncertain.${stale}`;
 	return `Apparent lean towards ${names[0]}, with ${names[1]} still plausible. ${report.confidence} confidence, not a known ballot.${stale}`;
 }
-function doSound(){if(!actionEnabled())return;pickCardinal("Sound out an elector",id=>{if(!spendAP())return;S.intel[id]=Math.min(3,S.intel[id]+1);S.relationships[id][S.playerId]+=.45;S.relationships[S.playerId][id]+=.2;const report=makeSounding(id,S.intel[id]);S.soundings[id]=report;log(`You speak privately with <b>${esc(ID[id].short)}</b>. ${esc(soundingSummary(report))}`,"deal");renderAll()},{exclude:e=>e.id===S.playerId})}
+function doSound(){if(!actionEnabled())return;pickCardinal("Sound out an elector",id=>{if(!spendAP())return;S.intel[id]=Math.min(3,S.intel[id]+1);S.relationships[id][S.playerId]+=.45;S.relationships[S.playerId][id]+=.2;const report=makeSounding(id,S.intel[id]);S.soundings[id]=report;notes1978?.remember(S,id,"met");log(`You speak privately with <b>${esc(ID[id].short)}</b>. ${esc(soundingSummary(report))}`,"deal");renderAll()},{exclude:e=>e.id===S.playerId})}
 function doNetwork(){if(!actionEnabled())return;pickCardinal("Work for whose cause?",candidateId=>pickNetwork(network=>pickAssurance(assurance=>{if(workNetwork(network,assurance,candidateId))renderAll()},`What will you tell the ${displayLabel(network)} electors about ${ID[candidateId].short}?`,network),candidateId),{cause:true,exclude:e=>S.player.withdrawn&&e.id===S.playerId})}
 function doFloat(){
 	if(!actionEnabled())return;
 	pickCardinal("Promote whose name?",id=>{if(promoteName1978(id))renderAll()},
 		{cause:true,promote:true,exclude:e=>S.player.withdrawn&&e.id===S.playerId});
 }
-function doDiscourage(){if(!actionEnabled())return;pickCardinal("Discourage which rival?",id=>{if(!spendAP())return;const caught=rnd()<(.25 + S.metrics.exposure/220 - S.metrics.discretion/300);S.visibility[id]-=caught?.5:1.5;S.momentum[id]-=caught?.2:1.3;adjustMetric("exposure",caught?9:4);if(caught)S.relationships[id][S.playerId]-=1.0;log(caught?`Your doubts about <b>${esc(ID[id].short)}</b> are traced back to you. The rival is bruised, but so are you.`:`A careful objection lands against <b>${esc(ID[id].short)}</b>. Nobody knows it began with you; everyone repeats it by dinner.`,caught?"event":"deal");renderAll()},{exclude:e=>e.id===S.playerId})}
+function doDiscourage(){if(!actionEnabled())return;pickCardinal("Discourage which rival?",id=>{if(!spendAP())return;const caught=rnd()<(.25 + S.metrics.exposure/220 - S.metrics.discretion/300 - (notes1978?.difficulty(S)||0));S.visibility[id]-=caught?.5:1.5;S.momentum[id]-=caught?.2:1.3;adjustMetric("exposure",caught?9:4);if(caught){S.relationships[id][S.playerId]-=1.0;notes1978?.remember(S,id,"exposed")}log(caught?`Your doubts about <b>${esc(ID[id].short)}</b> are traced back to you. The rival is bruised, but so are you.`:`A careful objection lands against <b>${esc(ID[id].short)}</b>. Nobody knows it began with you; everyone repeats it by dinner.`,caught?"event":"deal");renderAll()},{exclude:e=>e.id===S.playerId})}
 function doRest(){if(!actionEnabled())return;if(!spendAP())return;adjustMetric("fatigue",-9);adjustMetric("exposure",-6);adjustMetric("trust",3);const e=ID[S.playerId];if(e.tags.includes("Religious")||e.tags.includes("Pastor"))adjustMetric("stature",1.5);log(`You withdraw to prayer and rest. In this conclave a man who stops talking sometimes becomes more credible.`,"holy");renderAll()}
 function doTransfer(){if(!actionEnabled())return;if(S.player.withdrawn){toast("Your support has already been transferred.");return}pickCardinal("Transfer your support to…",id=>{if(!spendAP())return;S.player.withdrawn=true;S.player.withdrawnAtBallot=S.ballotNo;S.player.transferTo=id;S.transfers[S.playerId]=id;S.visibility[S.playerId]-=4;S.visibility[id]+=2.2;S.momentum[id]+=1.8;adjustMetric("trust",6);adjustMetric("exposure",-8);log(`You signal that your own candidacy should not block <b>${esc(ID[id].short)}</b>. Your votes, such as they are, now have somewhere to go.`,"deal");renderAll()},{exclude:e=>e.id===S.playerId})}
 function topPreference(voter){let best=null,score=-1e9;for(const e of ELECTORS){const u=voterUtility(voter,e.id);if(u>score){score=u;best=e.id}}return best}
@@ -1250,6 +1263,7 @@ function answerVisit1978(reply){
 		const id=v.witness;
 		S.intel[id]=Math.max(2,S.intel[id]);
 		S.soundings[id]=v.check=makeSounding(id,S.intel[id]);
+		notes1978?.remember(S,id,"discreet");
 		log("You take <b>"+esc(ID[id].short)+"</b> aside. "+esc(soundingSummary(v.check)),"deal");
 		return true;
 	}
@@ -1258,6 +1272,7 @@ function answerVisit1978(reply){
 	const name=counter?v.check?.candidates[0]:v.id;
 	if(!name||counter&&(name===v.id||name===S.playerId||name===v.visitor)||!spendAP())return false;
 	v.backed=name;
+	notes1978?.remember(S,v.visitor,counter?"refused":"helped");
 	adjustMetric("exposure",counter?2:4);
 	adjustMetric("trust",counter?-2:2);
 	log("You "+(counter?"take a different name back to ":"join ")+esc(ID[v.visitor].short)+". The two of you discuss <b>"+esc(ID[name].short)+"</b> with his colleagues before the afternoon vote.","deal");
@@ -1429,7 +1444,7 @@ function renderPlayerBox(){
 	const voteLine=S.history.length?`<br><span class="dim">Latest scrutiny support: <b>${votes}</b> of ${THRESHOLD} needed.</span>`:"";
 	$("#playerBox").innerHTML=`<div class="identity-row">${portraitMarkup(e.id)}<div><b>${esc(e.name)}</b><br><span class="dim">${esc(e.office)}</span><br><span class="goldtx">Your networks</span><br>${playerNetworks().map(displayLabel).map(esc).join(" · ")||"No strong network recorded"}<br><span class="goldtx">${esc(S.player.objective.title)}</span><br>${esc(S.player.objective.text)}${voteLine}${S.player.withdrawn?`<br><b class="greentx">Transferred to ${esc(ID[S.player.transferTo].short)}</b>`:""}</div></div>`
 }
-function renderAll(){if(!S)return;$("#dateLabel").textContent=S.over?`Elected on scrutiny ${roman(S.ballotNo)}`:phaseName()+` · scrutiny ${S.ballotNo+1} pending`;$("#apwrap").innerHTML=`Conversation windows ${S.ap} `+"<span class='pip'></span>".repeat(S.ap)+"<span class='pip spent'></span>".repeat(Math.max(0,3-S.ap));renderRoster();renderLog();renderMeters();renderBoard();renderNetworkSummary();renderPlayerBox();$("#ballotBtn").disabled=S.over;["actSound","actNetwork","actFloat","actDiscourage","actRest"].forEach(id=>{const b=$("#"+id);if(b)b.disabled=!actionEnabled()});const transfer=$("#actTransfer");transfer.disabled=!actionEnabled()||S.player.withdrawn;transfer.textContent=S.player.withdrawn?`Support transferred to ${ID[S.player.transferTo].short}`:"Transfer support";}
+function renderAll(){if(!S)return;notes1978?.render(S);$("#dateLabel").textContent=S.over?`Elected on scrutiny ${roman(S.ballotNo)}`:phaseName()+` · scrutiny ${S.ballotNo+1} pending`;$("#apwrap").innerHTML=`Conversation windows ${S.ap} `+"<span class='pip'></span>".repeat(S.ap)+"<span class='pip spent'></span>".repeat(Math.max(0,3-S.ap));renderRoster();renderLog();renderMeters();renderBoard();renderNetworkSummary();renderPlayerBox();$("#ballotBtn").disabled=S.over;["actSound","actNetwork","actFloat","actDiscourage","actRest"].forEach(id=>{const b=$("#"+id);if(b)b.disabled=!actionEnabled()});const transfer=$("#actTransfer");transfer.disabled=!actionEnabled()||S.player.withdrawn;transfer.textContent=S.player.withdrawn?`Support transferred to ${ID[S.player.transferTo].short}`:"Transfer support";}
 function openManual(){
 	openModal("The October conclave", `<div class="manual"><p><b>Ballots and secrecy:</b> each of the 111 electors writes one name. You see the totals after each count. The individual papers in your game remain sealed until the election ends. The historical votes are unknown.</p><p><b>Conversations.</b> You have three between ballots, falling to two after scrutiny VI. Decide whom to approach before you use the last one.</p><p><b>All 111 are eligible.</b> You can vote for any other eligible cardinal. For each ballot the game draws up a shortlist of about 24 names for the other voters to consider. It includes you, the name on your paper, the men you have promoted for this count and those to whom you have directed support.</p><h4>Reading the room</h4><p><b>Soundings</b> tell you what an elector seems to think today. A second conversation narrows the list, but he may still change his mind before he votes.</p><p><b>Networks</b> are relationships and shared ecclesial concerns. Your own networks are marked. Membership, trust and discretion raise the displayed chance of full access; high exposure lowers it.</p><p><b>Votes</b> count the papers cast in this game. <b>Meters</b> show what is influencing the electors. A high Italian lock, for instance, makes it harder to persuade them to vote for a foreigner.</p><p><b>Opening prospects</b> describe how likely a man seems to be elected when the doors close. That can change quite quickly.</p><p><b>Dossiers</b> give estimates of a cardinal’s views. A strong preference for the Council’s reforms tells you little about how much he cares about the issue.</p><p><b>The historical pull:</b> Siri and Benelli begin strong, the Italian lock fractures, and Wojtyła becomes increasingly thinkable. These pressures shape individual preferences before the vote. Once a paper is cast its contents stand.</p><h4>Actions</h4><p><b>Work a network</b> lets you choose any active cause, approach a faction or network, and tailor the assurance made for that candidate. A group that gives you a hearing remembers the case for that candidate. A well-chosen assurance carries extra weight with electors who share that concern. <b>Promote a name</b> makes a public appeal for one scrutiny. Each network reached beforehand strengthens the appeal, up to three. A further appeal requires a new audience and another count. Discouraging rivals is risky; transfer lets a blocked candidate become kingmaker.</p><h4>Scoring across years</h4><p><b>Series score</b> runs from 0 to 100 and lets you compare conclaves. <b>Role points</b> show how you earned your verdict in this one.</p></div>`,[{label:"Extra omnes."}])
 }
@@ -1516,6 +1531,11 @@ function support1978(state){
 	const {transferTo,withdrawnAtBallot,hearings}=state.player;
 	if(transferTo===winner&&withdrawnAtBallot>0)check(withdrawnAtBallot+1,null);
 	for(const h of hearings||[])if(h.id===winner)check(h.ballot,h.network);
+	for(const {id,target,ballot} of state.player.introductions||[]){
+		if(target!==winner||player===id||id===winner)continue;
+		const then=state.history[ballot-1]?.roll[id],before=state.history[ballot-2]?.roll[id];
+		if(then===winner&&before!==winner&&last.roll[id]===winner)reached.add(id);
+	}
 	const {visit,supper}=state.flags;
 	if(visit?.backed===winner)check(3,visit.network);
 	if(supper?.id===winner)check(5,supper.network);
@@ -1592,6 +1612,7 @@ function savedSoundingIsValid(id,report,ballotNo){
 	return ID[id]&&isRecord(report)&&Number.isInteger(report.ballot)&&report.ballot>=0&&report.ballot<=ballotNo&&Number.isInteger(report.depth)&&report.depth>=1&&report.depth<=3&&["low","moderate","fairly clear"].includes(report.confidence)&&Array.isArray(report.candidates)&&report.candidates.length===(report.depth===1?3:2)&&new Set(report.candidates).size===report.candidates.length&&report.candidates.every(candidate=>ID[candidate]&&candidate!==id);
 }
 function validateSavedState(data){
+	if(notes1978&&!notes1978.valid(data?.politics))return false;
 	const ids=ELECTORS.map(e=>e.id),metricKeys=Object.keys(METRIC_LABELS);
 	if(!isRecord(data)||data.schemaVersion!==SAVE_SCHEMA||typeof data.seed!=="string"||!data.seed||!ID[data.playerId])return false;
 	if(!Number.isInteger(data.ballotNo)||data.ballotNo<0||data.ballotNo>100||!Number.isInteger(data.ap)||data.ap<0||data.ap>3||typeof data.over!=="boolean")return false;
@@ -1605,6 +1626,10 @@ function validateSavedState(data){
 	const audiences=data.player?.assurances;
 	if(audiences!==undefined&&(!isRecord(audiences)||!Object.entries(audiences).every(([id,groups])=>
 		Object.hasOwn(ID,id)&&isRecord(groups)&&Object.entries(groups).every(([tag,key])=>UTILITY_NETWORKS_1978.includes(tag)&&typeof key==="string"&&Object.hasOwn(ASSURANCES,key)))))return false;
+	const calls=data.player?.introductions;
+	if(calls!==undefined&&(!Array.isArray(calls)||calls.length>3*(data.ballotNo+1)||!calls.every(h=>isRecord(h)&&
+		Object.hasOwn(ID,h.id)&&Object.hasOwn(ID,h.target)&&h.id!==h.target&&h.id!==data.playerId&&
+		Number.isInteger(h.ballot)&&h.ballot>=1&&h.ballot<=data.ballotNo+1)))return false;
 	const heard=data.player?.hearings;
 	if(heard!==undefined&&(!Array.isArray(heard)||heard.length>3*(data.ballotNo+1)||!heard.every(h=>isRecord(h)&&
 		typeof h.id==="string"&&Object.hasOwn(ID,h.id)&&UTILITY_NETWORKS_1978.includes(h.network)&&audiences?.[h.id]?.[h.network]&&
@@ -1683,6 +1708,55 @@ if(typeof module!=="undefined")module.exports=OCTOBER_1978_ENGINE;
 if(typeof window!=="undefined")window.__om=OCTOBER_1978_ENGINE;
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();}
 
+// The Italian succession and the Council were public questions. These
+// circles describe overlap, not a claim about an elector's sealed paper.
+const notes1978=globalThis.window?.EOModern?.register({
+	year:1978,winner:"wojtyla",threshold:THRESHOLD,anchor:"#supper",scale:1.8,
+	people:ELECTORS.map(e=>({
+		id:e.id,name:e.name,short:e.short,standing:e.papabile*9,
+		faction:hasTag(e,"Curia")?"Curia":hasTag(e,"SufferingChurch")?"Churches under communist rule":
+			hasTag(e,"Montinian")?"Paul VI’s circle":hasTag(e,"Conciliar")?"Council supporters":
+			hasTag(e,"Doctrine")?"Doctrinal conservatives":hasTag(e,"GlobalSouth")?"Global South":"Diocesan bishops"
+	})),
+	powers:["Italian succession","Vatican II","East–West relations"],
+	pressure:(p,key)=>{
+		const e=ID[p.id];
+		if(key==="Italian succession")return e.country==="Italy"?1:-.4;
+		if(key==="Vatican II")return (e.profile.vatican2||0)*.65;
+		return (e.profile.ostpolitik||0)*.5-(e.profile.antiCommunism||0)*.45;
+	},
+	title:"On the stairs",read:()=>S,render:renderAll,
+	history:"On 20 October Le Monde reported König’s public interest in looking beyond Italy and described a possible Sunday impasse. The report cannot establish individual votes.",
+	sourceName:"Le Monde, 20 October 1978",
+	source:"https://www.lemonde.fr/archives/article/1978/10/20/sub-secreto-ou-comment-tout-savoir-sur-le-conclave_2976269_1819218.html",
+	note:"Ask what the Council means in his diocese before you raise a name.",
+	affinity:(s,id)=>Math.round(8*s.relationships[id][s.playerId]),
+	eligible:(s,id)=>!s.player.withdrawn||id!==s.playerId,
+	can:s=>s.ap>0,spend:spendAP,
+	contact:(s,id,event)=>{
+		if(event==="pressed"){
+			const {target}=s.politics.appeals.at(-1);
+			(s.player.introductions??=[]).push({id,target,ballot:s.ballotNo+1});
+		}
+		s.intel[id]=Math.min(3,s.intel[id]+1);
+		s.relationships[id][s.playerId]+=event==="refused"?-.12:.16;
+		if(event==="discreet"){
+			s.soundings[id]=makeSounding(id,s.intel[id]);
+			adjustMetric("discretion",2);
+		}else adjustMetric("exposure",2);
+	},
+	log:(s,text)=>log(esc(text),"deal"),
+	simulate(seed){
+		const live=S;
+		try{
+			initState("villot",seed,{headless:true,neutral:true});
+			// No submitted paper, promotion, special player bonus or
+			// assumed preference for the nominal seat used to keep the log.
+			while(!S.over&&S.ballotNo<30)runBallot(null);
+			return S;
+		}finally{S=live}
+	}
+});
 /* The directory adds shared controls. A downloaded election also works alone. */
 if(typeof window!=="undefined")window.EOBinding={
   year:1978, read:()=>S, people:()=>ELECTORS,
@@ -1693,6 +1767,7 @@ if(typeof window!=="undefined")window.EOBinding={
 };
 </script>
 <script src="./assets/analysis.js"></script>
+<script src="assets/politics.js"></script>
 <script src="./assets/folio.js"></script>
 </body>
 </html>
