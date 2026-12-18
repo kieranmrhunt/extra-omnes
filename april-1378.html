@@ -368,6 +368,8 @@ html{min-height:100%;background:#0c1113;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(max-width:760px){body{background-attachment:scroll}}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -379,7 +381,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <section id="screen-select">
 	<nav class="topnav" aria-label="Project navigation">
 		<a id="allYears" href="./index.html">&larr; Extra Omnes — all years</a>
-		<span class="mono">alpha</span>
+		<span class="mono">beta</span>
 	</nav>
 	<div class="titleblock">
 		<div class="over">Extra Omnes &middot; Anno Domini MCCCLXXVIII</div>
@@ -856,17 +858,50 @@ function initState(playerId,seed,mode){
 function queueDecision(S,key,extra){
 	S.pending=Object.assign({key:key},extra||{});
 }
+function anagniWitnesses(S,ballot,lateDecoy){
+	// Only men who heard you in private can offer a deposition. Their public votes are on the roll.
+	const heard=S.lastColloquy?.heard||[];
+	const witnesses=[];
+	for(const vote of ballot.votes){
+		const id=vote.voter;
+		if(id===S.playerId||id===S.electedId||!heard.some(h=>h.id===id))continue;
+		const pick=vote.candidate[0];
+		const decoy=id==="tebaldeschi"&&S.flags.decoyDone;
+		const challenges=decoy||!pick;
+		const independent=pick&&pick!==S.electedId;
+		const strong=decoy||independent||S.trust[id]>=63;
+		const delta=(strong?12:8)*(challenges?-1:1);
+		const account=decoy?"He describes how they put the cope on his shoulders against his will."
+			:!pick?"He withheld his own voice and swears he was afraid to speak."
+			:independent?"He named "+displayName(pick)+". His vote for another man makes him a useful witness for the defence."
+			:lateDecoy?"He heard the last vote before anyone put the cope on Tebaldeschi."
+			:"He named "+displayName(pick)+" and swears that he did so freely.";
+		witnesses.push({id,delta,cost:strong?7:3,account});
+	}
+	return witnesses;
+}
 function anagniBrief(S){
 	const ballot=S.history[S.history.length-1];
 	const mine=ballot.votes.find(v=>v.voter===S.playerId);
 	const choice=mine&&mine.candidate[0];
-	const support=S.flags.electIntegrity;
+	// Older saves have no timing flag. A break-in at the announcement followed the vote.
+	const lateDecoy=S.flags.decoyDone && (S.flags.decoyAfterVote??!!S.flags.announceChoice);
+	const support=clamp(S.flags.electIntegrity-(lateDecoy?8:0),0,100);
 	const needed=mobTier(S.electedId)>0?55:70;
 	const evidence=S.conscience.protestatio?"You lodged a protest before the vote.":"No protest of yours survives.";
 	const record="You "+(choice?"named "+esc(displayName(choice)):"withheld your voice")+". "+evidence+
 		" At the election the crowd’s fury was "+S.flags.electFury+" and dread in the hall was "+S.flags.electDread+
-		". The election stands at "+support+" integrity and needs "+needed+" to hold.";
-	return {support:support,needed:needed,record:record,protest:!!S.conscience.protestatio};
+		". Integrity at the vote was "+S.flags.electIntegrity+"."+
+		(lateDecoy?" Witnesses saw Tebaldeschi in the cope afterwards. The false enthronement costs the defence 8 points.":S.flags.decoyDone?" The false enthronement had already damaged the election by then.":"")+
+		" <b>The defence stands at "+support+". It needs "+needed+" to hold.</b>";
+	return {support,needed,record,protest:!!S.conscience.protestatio,witnesses:anagniWitnesses(S,ballot,lateDecoy)};
+}
+function anagniCase(brief,choice){
+	const witness=brief.witnesses.find(w=>"witness-"+w.id===choice);
+	const delta=witness?witness.delta:choice==="testify"?-12:choice==="refuse"?4:choice==="delay"?2:0;
+	const cost=witness?witness.cost:choice==="testify"||choice==="refuse"?4:0;
+	const defence=clamp(brief.support+delta,0,100);
+	return {witness,defence,cost,projection:"Defence "+defence+" / "+brief.needed+" required."+(cost?" Standing −"+cost+".":"")};
 }
 function decisionSpec(S){
 	const p=S.pending;if(!p)return null;
@@ -894,7 +929,7 @@ function decisionSpec(S){
 	}
 	if(p.key==="breakin"){
 		const opts=[
-			{id:"decoy",label:"Crown the Cardinal of St Peter's",note:"Set Tebaldeschi on the altar in the papal cope. The crowd may give you time to escape if they think you’ve elected a Roman."},
+			{id:"decoy",label:"Crown the Cardinal of St Peter's",note:"The crowd will give you time to escape. The sight of Tebaldeschi in the cope will cost the election 8 points of integrity."},
 			{id:"defy",label:"Stand and face them",note:"Stay in the chapel and try to make yourself heard."}
 		];
 		if(S.playerStats.escapePlanned)opts.push({id:"slip",label:"Take your planned way out",note:"Slip out by the side window and take the stairs to the privy gate."});
@@ -929,19 +964,25 @@ function decisionSpec(S){
 	}
 	if(p.key==="ep-anagni"){
 		const brief=anagniBrief(S);
+		const projection=id=>anagniCase(brief,id).projection;
 		const testimony=brief.protest?[{
 			id:"testify",label:"Sign and release your earlier protest to the envoys",
-			note:"Let the notary testify against the election. Its defence falls to "+Math.max(0,brief.support-12)+". You lose 4 standing. This is a modelled intervention."
+			note:"Let the notary testify against the election. "+projection("testify")
 		}]:[];
+		const witnesses=brief.witnesses.map(w=>({
+			id:"witness-"+w.id,label:(w.delta>0?"Defend the election with ":"Sign with the testimony of ")+displayName(w.id),
+			note:esc(w.account)+" "+projection("witness-"+w.id)
+		}));
 		return {
 			title:"Anagni, the second of August",
 			body:"Thirteen ultramontane cardinals sit in the summer palace of Boniface VIII with a document before them: a Declaration that the April election was made <i>under fear that would move even a steadfast man</i>, and is therefore null, and the Apostolic See vacant. Your name is wanted on it."+
-				"<p><b>Your evidence.</b> "+brief.record+"</p><p>The <a href='https://sourcebooks.web.fordham.edu/source/grtschism1.asp' target='_blank' rel='noopener noreferrer'>cardinals’ account</a> makes fear the heart of their case. Later <a href='https://www.csun.edu/~hcfll004/SV1378.html' target='_blank' rel='noopener noreferrer'>inquests</a> sought witnesses to what the men in the chapel had experienced.</p>",
+				"<p><b>Your evidence.</b> "+brief.record+"</p><p>The <a href='https://sourcebooks.web.fordham.edu/source/grtschism1.asp' target='_blank' rel='noopener noreferrer'>cardinals’ account</a> makes fear the heart of their case. Later <a href='https://www.csun.edu/~hcfll004/SV1378.html' target='_blank' rel='noopener noreferrer'>inquests</a> sought witnesses to what the men in the chapel had experienced.</p>"+
+				(witnesses.length?"<p><b>Letters from Rome.</b> Men you met in April offer to give evidence. You can put one name before the envoys. These offers are imagined.</p>":"<p>No cardinal you met privately has offered to give evidence.</p>"),
 			options:[
-				{id:"sign",label:"Sign the Declaratio",note:"Declare that fear invalidated the election. The cardinals will be free to elect another pope."},
-				{id:"refuse",label:"Refuse to sign",note:"Stand by the April election, whatever your misgivings about the new pope."},
-				{id:"delay",label:"Temporise — seek a council instead",note:"Ask a general council to rule on the validity of the election."}
-			].concat(testimony)
+				{id:"sign",label:"Sign the Declaratio",note:"Declare that fear invalidated the election. "+projection("sign")},
+				{id:"refuse",label:"Refuse to sign",note:"Give your own sworn defence of the April election. "+projection("refuse")},
+				{id:"delay",label:"Petition for a council",note:"Ask the cardinals to defer judgement. "+projection("delay")}
+			].concat(testimony,witnesses)
 		};
 	}
 	if(p.key==="ep-fondi"){
@@ -1330,7 +1371,6 @@ function computeElectionIntegrity(S,record){
 	else if(S.metrics.fury>=45)v-=10;
 	if(S.metrics.dread>=55)v-=8;
 	if(S.flags.ultimatumChoice==="promise")v-=10;
-	if(S.flags.decoyDone)v-=8;
 	if(record.ballot===1&&S.mode==="historical")v-=4; /* haste itself will be pleaded against it */
 	if(S.playerStats.protestatio)v+=5;
 	return clamp(Math.round(v),0,100);
@@ -1371,6 +1411,7 @@ function resolveBreakIn(S,choice){
 	addLog(S,"The doors go down — <i>cum securibus fracta</i> — and Rome is inside the conclave.","mob");
 	if(choice==="decoy"){
 		S.flags.decoyDone=true;
+		S.flags.decoyAfterVote=!!S.electedId;
 		S.conscience.decoyHand=(S.playerId!=="tebaldeschi");
 		addLog(S,"Someone has decided for the College. The cope goes over old Tebaldeschi's shoulders; the mitre is held to his head by another man's hand; he is set at the altar like a relic while the room cries a Roman pope. The crowd surges to kiss his feet. And the old man, weeping with fury, gout-wracked, keeps saying the only words he will consent to say: <i><b>Ego non sum papa!</b></i> — I am not the pope. The crowd sings too loudly to hear him, which is the point.","event");
 		adjustMetric(S,"integrity",-8);adjustMetric(S,"fury",-30);adjustMetric(S,"dread",-8);
@@ -1454,21 +1495,30 @@ function resolveEpilogue(S,key,choice){
 		return;
 	}
 	if(key==="ep-anagni"){
-		if(choice==="testify"){
+		const brief=anagniBrief(S);
+		const {witness,defence,cost}=anagniCase(brief,choice);
+		S.flags.anagni={choice,witness:witness?.id||null,defence,needed:brief.needed,decoy:!!S.flags.decoyDone};
+		adjustMetric(S,"standing",-cost);
+		if(witness){
+			S.conscience.signedDeclaratio=witness.delta<0;
+			addLog(S,"The envoys hear the deposition of <b>"+esc(displayName(witness.id))+"</b>. "+esc(witness.account)+
+				(witness.delta<0?" You add your name to the declaration.":" You refuse to sign the declaration."),"event","2 August 1378");
+		}else if(choice==="testify"){
 			S.conscience.signedDeclaratio=true;
 			S.flags.protestReleased=true;
-			adjustMetric(S,"standing",-4);
 			addLog(S,"Your notary breaks the seal. He reads your reservation aloud, dated before the count. The envoys ask for a copy, and the men defending April suddenly have another witness to answer.","event","2 August 1378");
 		}else if(choice==="sign"){
 			S.conscience.signedDeclaratio=true;
 			addLog(S,"Your name goes onto the <b>Declaratio</b>: that the April election was made under fear such as would move even a constant man, and is null, and the See vacant. It is the truth as you lived it, set down in the only instrument the age understands — and it is also a sword handed to every prince in Europe.","event","2 August 1378");
 		}else if(choice==="refuse"){
-			addLog(S,"You will not sign. Whatever the April morning was, you tell them, the Church cannot survive the precedent of unmaking crowned popes by aggrieved committee. They sign without you, thirteen names, and the world does not ask after the fourteenth.","event","2 August 1378");
+			addLog(S,"You refuse to sign. You swear that the College was free to choose, and ask the envoys to take your statement to the princes.","event","2 August 1378");
 		}else{
-			addLog(S,"You argue for the third way — <i>let a general council judge what no man may judge</i> — and are listened to politely by men who have already sent for the King of France's letter. The idea is forty years before its hour. You will not live to see Constance prove you right.","event","2 August 1378");
+			addLog(S,"You ask for a general council. Several men put down their pens to hear you out.","event","2 August 1378");
 			S.conscience.councilVoice=true;
 		}
 		S.epilogue.stage=3;
+		addLog(S,"The defence of the April election stands at <b>"+defence+"</b>. It needed "+brief.needed+". "+
+			(computeSchism(S)?"The dissenters arrange to meet at Fondi.":"The proposed second election has lost its support."),"event","2 August 1378");
 		if(computeSchism(S)){queueDecision(S,"ep-fondi")}
 		else{computeFinale(S)}
 		return;
@@ -1494,6 +1544,7 @@ function resolveEpilogue(S,key,choice){
 }
 
 function computeSchism(S){
+	if(S.flags.anagni)return S.flags.anagni.defence<S.flags.anagni.needed;
 	const iv=S.flags.electIntegrity==null?S.metrics.integrity:S.flags.electIntegrity;
 	const defence=iv-(S.flags.protestReleased?12:0);
 	return defence<(ID[S.electedId]&&mobTier(S.electedId)>0?55:70);
@@ -1509,7 +1560,8 @@ function schismLine1378(state){
 function computeFinale(S){
 	const schism=computeSchism(S);
 	const iv=S.flags.electIntegrity==null?S.metrics.integrity:S.flags.electIntegrity;
-	S.flags.schismRisk=schism?clamp(100-iv,55,96):clamp(45-Math.round(iv/3),4,40);
+	const defence=S.flags.anagni?.defence??iv;
+	S.flags.schismRisk=schism?clamp(100-defence,55,96):clamp(45-Math.round(defence/3),4,40);
 	const playerHasTiara=S.electedId===S.playerId||!!S.flags.playerAntipope;
 	if(playerHasTiara&&!S.playerRegnalName)S.playerRegnalName=regnalOptionsFor(S.playerId)[0];
 	S.electedName=S.electedId===S.playerId?S.playerRegnalName:papalNameForState(S.seed,S.electedId);
@@ -1540,7 +1592,7 @@ function computeFinale(S){
 		const e=r.votes.find(function(v){return v.voter==="orsini"});
 		return e&&e.candidate.length===0;
 	}))S.flags.orsiniFreeVoice=true;
-	S.finale={key:key,title:title,line:line,schism:schism,elected:S.electedId,electedName:S.electedName,playerRegnalName:S.playerRegnalName||"",integrityAtElection:iv};
+	S.finale={key:key,title:title,line:line,schism:schism,elected:S.electedId,electedName:S.electedName,playerRegnalName:S.playerRegnalName||"",integrityAtElection:iv,defenceAtAnagni:defence};
 	S.over=true;
 	addLog(S,"<b>"+title+".</b> "+line,"finale","the reckoning");
 }
@@ -1744,7 +1796,7 @@ function achievementsFor(X){
 
 /* ---------- interval actions ---------- */
 var ACTIONS=[
-	{id:"colloquy",label:"Hold a colloquy",cost:1,blurb:"Visit your neighbours to win their trust and argue for your faction’s candidate."},
+	{id:"colloquy",label:"Hold a colloquy",cost:1,blurb:"Win support for your candidate. The men you meet may offer evidence at Anagni."},
 	{id:"rally",label:"Rally your bloc",cost:1,blurb:"Rally support for yourself if you’re Italian, or for your faction’s candidate otherwise."},
 	{id:"parley",label:"Parley with the Banderesi",cost:1,blurb:"Send wine to the men who command the square to calm the crowd."},
 	{id:"bar",label:"Bar the doors",cost:1,once:"barred",blurb:"It takes 10 more fury to force the doors. Dread rises by 3. In historical mode the crowd still breaks in if you conceal the result."},
@@ -1844,7 +1896,7 @@ function colloquyHtml(S){
 		const c=ID[item.id];
 		html+="<div class='colloquyrow'><span><b>"+esc(displayName(item.id))+"</b><small>"+esc(factionLabel(c.faction))+"</small></span><span class='colloquyshift'>"+item.before+" &rarr; "+item.after+"</span></div>";
 	});
-	return html+"</div><p>The warmth is useful; the nods are not promises.</p>";
+	return html+"</div><p>At Anagni these men may offer to testify about the vote. A close friend (63 or more) will do more for your case. A man who withholds his voice may testify against the election.</p>";
 }
 
 /* ---------- decision router ---------- */
@@ -1990,7 +2042,7 @@ function saveState(){
 function loadSaved(){
 	if(typeof localStorage==="undefined")return null;
 	try{
-		const raw=localStorage.getItem(SAVE_KEY);
+		const raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY));
 		if(!raw)return null;
 		const data=JSON.parse(raw);
 		if(!data||(data.v!==1&&data.v!==SAVE_SCHEMA)||!validateSavedState(data.S))throw new Error("Invalid saved conclave");
@@ -2254,7 +2306,10 @@ function renderEnd(){
 	const nameLine=hasPlayerName&&S.playerRegnalName
 		?"<br><span class='papalname'>"+(S.electedId===S.playerId?"As pope":"At Fondi, as claimant")+", you take the name <b>"+esc(S.playerRegnalName)+"</b>.</span>"
 		:"";
-	const vl=$("verdictLine");if(vl)vl.innerHTML=(S.finale?esc(S.finale.line):"")+"<br><b>"+esc(score.verdict.title)+".</b> "+esc(score.verdict.line)+nameLine;
+	const hearing=S.flags.anagni;
+	const evidence=hearing?"<br><b>Anagni.</b> Defence "+hearing.defence+" of "+hearing.needed+" required."+
+		(hearing.witness?" Your witness was "+esc(displayName(hearing.witness))+".":""):"";
+	const vl=$("verdictLine");if(vl)vl.innerHTML=(S.finale?esc(S.finale.line):"")+evidence+"<br><b>"+esc(score.verdict.title)+".</b> "+esc(score.verdict.line)+nameLine;
 	const table=$("scoretable");
 	if(table){
 		let html="";
@@ -2425,6 +2480,7 @@ function openScrutinyCount1378(resuming){
 function rulesHtml(){
 	return "<h4>The situation</h4><p>Gregory XI is dead and the papacy is back in Rome by a decade-old thread. Sixteen cardinals — eleven French (five of them the late pope's Limousin kin-bloc), four Italians, one Aragonese — must elect by <b>eleven voices</b>, spoken aloud in order of precedence, while a thousand armed Romans hold the palace doors and chant for a Roman pope. The city controls the bridges, the gates, and the wine cellar. Any evidence of coercion can be used to challenge the result.</p>"
 	+"<h4>The oral scrutiny</h4><p>Each cardinal speaks in turn. You’ll hear the votes before yours and see the running count. Name one man or withhold your voice as Orsini did. The notary records either choice.</p>"
+	+"<h4>Witnesses at Anagni</h4><p>A colloquy in April can bring an offer of testimony in August. Close friends and men who backed another candidate carry most weight. Men who withheld their voices will speak against the election. Dressing Tebaldeschi as pope calms the crowd, but costs the defence eight points. He can testify against you too. You can call one witness, release a protest if you lodged one, or rely on your own word. These private offers are imagined.</p>"
 	+"<h4>The instruments</h4><p><b>Fury</b> is the crowd; at its worst the doors come down. <b>Dread</b> is the College's fear, and fear votes. <b>Integrity</b> is the election's honesty in law — the Anagni lawyers will read it back to you in August. <b>Standing</b> is your credit among your brethren. Two actions between scrutinies; spend them on colloquies, soundings, the Banderesi, the doors, a notarised protest, the Bari compromise, or a quiet plan of escape.</p>"
 	+"<h4>Winning</h4><p>In August the cardinals may challenge the April election on the grounds of coercion. The stronger the evidence that they voted freely, the less likely they are to elect a rival. The grade weighs the Church, your survival, your conscience, your faction and the city.</p>"
 	+"<h4>Modes</h4><p><b>The documented morning</b> replays the scrutiny of 8 April 1378 as sworn by its witnesses, with your voice in your man's place, then plays out the announcement, the break-in, the false enthronement and the summer of Anagni and Fondi. <b>The counterfactual conclave</b> frees all sixteen voices from the record.</p>";
@@ -2559,6 +2615,17 @@ var APRIL_1378_ENGINE={
 };
 if(typeof module!=="undefined"&&module.exports)module.exports=APRIL_1378_ENGINE;
 if(typeof window!=="undefined")window.__om=APRIL_1378_ENGINE;
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1378, read:()=>S, people:()=>ELECTORS,
+  safe:()=>!S.oral||!!S.pending,
+  serialise:()=>JSON.stringify({v:SAVE_SCHEMA,S:S}),
+  restore:()=>{continueGame()},
+  launch:(id,extra,mode)=>{UI.selected=id;startGame()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

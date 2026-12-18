@@ -36,7 +36,7 @@ function assert(condition, message) {
 }
 
 function contentType(file) {
-	return ({ ".html": "text/html; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml" })[path.extname(file).toLowerCase()] || "application/octet-stream";
+	return ({ ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml" })[path.extname(file).toLowerCase()] || "application/octet-stream";
 }
 
 function startServer() {
@@ -765,7 +765,8 @@ async function main() {
 	}
 }
 
-main().catch((error) => {
+module.exports = { startServer, addressOf, preparePage, VARIANTS, chromium };
+if (require.main === module) main().catch((error) => {
 	console.error(error && error.stack || error);
 	process.exitCode = 1;
 });

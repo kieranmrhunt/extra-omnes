@@ -1352,7 +1352,7 @@ function checkStaticFiles() {
 	const browserSmoke = fs.readFileSync(path.join(ROOT, "tests", "browser-smoke.js"), "utf8");
 	const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 	const workflow = fs.readFileSync(path.join(ROOT, ".github", "workflows", "conclave-checks.yml"), "utf8");
-	assert(packageJson.scripts && packageJson.scripts["test:browser"] === "node tests/browser-smoke.js", "project: browser regression script is not wired through package.json");
+	assert(packageJson.scripts && packageJson.scripts["test:browser"] === "node tests/browser-smoke.js && node tests/series-browser.js && node tests/constance-browser.js && node tests/modern-browser.js", "project: browser regression script is not wired through package.json");
 	assert(/checkConstanceChooserReturn/.test(browserSmoke) && /checkStickyChooser/.test(browserSmoke) && /checkCarafaStart/.test(browserSmoke) && /all-card-selection-ages/.test(browserSmoke), "project: browser suite lacks chooser-return, portrait-stacking, mobile-start, or selection-age coverage");
 	assert(/browser-smoke:/.test(workflow) && /weekly-all-player:/.test(workflow) && /schedule:/.test(workflow), "project: CI lacks browser or scheduled all-player gates");
 	const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -1364,6 +1364,11 @@ function checkStaticFiles() {
 		assert(/html\s*\{[^}]*background:/s.test(html), `${file}: root background can expose white browser chrome`);
 	};
 	assertSafeAreaSource("index.html", index);
+	const campaign = fs.readFileSync(path.join(ROOT,"borgia.html"),"utf8");
+	assertSafeAreaSource("borgia.html", campaign);
+	for (const basename of ["folio.js","analysis.js","career.js","borgia.js","analysis.css","folio.css"]) {
+		assert(campaign.includes("assets/"+basename) && fs.existsSync(path.join(ROOT,"assets",basename)), "Career or shared controls missing "+basename);
+	}
 	const hrefs = [...new Set([...index.matchAll(/href="\.\/([^"#?]+\.html)"/g)].map((match) => match[1]))];
 	for (const href of hrefs) assert(fs.existsSync(path.join(ROOT, href)), `index links to missing file ${href}`);
 	for (const variant of VARIANTS) assert(hrefs.includes(variant.file), `index does not link to ${variant.file}`);
@@ -1377,13 +1382,18 @@ function checkStaticFiles() {
 	const romanDates = {1061:"MLXI",1268:"MCCLXVIII",1378:"MCCCLXXVIII",1417:"MCDXVII",1458:"MCDLVIII",1492:"MCDXCII",1559:"MDLIX",1800:"MDCCC",1903:"MCMIII",1978:"MCMLXXVIII",2025:"MMXXV"};
 	for (const [year, roman] of Object.entries(romanDates)) assert(index.includes(`<span class="year">${year}</span><span class="roman">${roman}</span>`), `index: missing Roman date ${roman} for ${year}`);
 	assert(index.includes("The Keys of Heaven"), "index: 1492 still lacks its distinctive title");
-	assert(/class="card beta" href="\.\/constance-1417\.html"[\s\S]*?<span class="status">Beta<\/span>/.test(index), "index: Constance 1417 is not promoted to beta");
+	for (const name of ["constance-1417", "1903", "1492"]) {
+		const card=index.split('class="card" href="./'+name+'.html">')[1]?.split("</a>")[0];
+		assert(card?.includes('<span class="status">Complete</span>'), name+": expected Complete status");
+	}
+	assert(index.includes('href="./borgia.html"'),"index: no campaign entry");
 	assert(/aria-labelledby="complete-heading"[\s\S]*?class="card" href="\.\/carafa-winter-1559\.html"[\s\S]*?<span class="status">Complete<\/span>/.test(index), "index: Carafa Winter 1559 is not promoted to complete");
-	for (const [status, expected] of Object.entries({ complete: 2, beta: 2, alpha: 7 })) {
+	for (const [status, expected] of Object.entries({ complete: 4, beta: 7 })) {
 		const section = index.match(new RegExp(`<section class="status-group" aria-labelledby="${status}-heading">([\\s\\S]*?)<\\/section>`));
 		assert(section, `index: ${status} status section is missing`);
 		const cards = (section[1].match(/<a class="card(?: [^"]*)?"/g) || []).length;
 		const shown = section[1].match(/<span class="group-count">(\d+) games?<\/span>/);
+		assert((section[1].match(new RegExp('<span class="status">'+status+'</span>',"ig"))||[]).length===cards,"index: inconsistent "+status+" labels");
 		assert(cards === expected && shown && Number(shown[1]) === cards, `index: ${status} count says ${shown ? shown[1] : "nothing"}, but contains ${cards} cards`);
 		const years = Array.from(section[1].matchAll(/<span class="year">(\d{4})<\/span>/g), (match) => Number(match[1]));
 		assert(years.every((year, i) => i === 0 || years[i - 1] < year), `index: ${status} cards are not in chronological order`);

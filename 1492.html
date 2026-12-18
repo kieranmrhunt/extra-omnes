@@ -362,6 +362,8 @@ input[type=checkbox]{accent-color:var(--scarlet)}
 html{min-height:100%;background:#131019;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <script>
@@ -1110,7 +1112,7 @@ const OBJECTIVES = {
   michiel:{title:"Venetian Continuity", desc:"Venice has two rich nephews of Paul II and one holy patriarch inside. Ensure the winner is Venetian, favours Venice, or owes you personally.", score:45,
     check:function(S){var w=S.electedId;var ven=w&&byId[w].patron==="venice";var owed=w&&S.cards[S.playerId].promisesFrom[w];var d=!!(ven||owed||w===S.playerId);return {done:d,line:d?"Venice is not shut out of the new reign.":"The lagoon has no hand on the new pope."};}},
   costa:{title:"The Ancient Statesman", desc:"They say no man in his ninth decade can be pope. Prove them at least half-wrong: take seven voices across the week, or leave as kingmaker to an upright pope.", score:55,
-    check:function(S){var w=S.electedId;var upright=w&&byId[w].integrity>=70;var d=((S.myVotesTotal||0)>=7)||(w!==S.playerId&&upright&&S.cards[S.playerId].promisesFrom[w]);return {done:d,line:d?"Age became authority, not irrelevance.":"They bowed to your years and then ignored them."};}},
+    check:function(S){var w=S.electedId;var upright=w&&byId[w].integrity>=70;var d=S.votesReceivedTotal+S.accessionsToPlayer>=7||!!(upright&&supportEvidence(S)?.kingmaker);return {done:d,line:d?"The younger men took your advice.":"They bowed to your years and then ignored them."};}},
   basso:{title:"The Uncle's Shadow", desc:"Your family's storm is Giuliano. Keep faith with him: Borgia must not triumph unless Giuliano himself has been made powerless.", score:45,
     check:function(S){var d=S.electedId!=="borgia"||S.cards.giuliano.out||(S.lastFinal.giuliano||0)<2;return {done:d,line:d?"You did not abandon the Rovere line while it lived.":"Borgia reigns, and the shadow did not protect the man."};}},
   domenico:{title:"Rovere Roof", desc:"You stripped your palace because candidacy was at least thinkable. Leave with the Rovere interest preserved: a non-Borgia pope, or a written promise to your house.", score:45,
@@ -1444,6 +1446,14 @@ function utility(S, v, c, opts){
   u += 2.1*rel(S,v,c);
   if(V.bloc && V.bloc===C.bloc) u += (C.leader?1.8:0.9);
   if(S.cards[v].directive===c) u += 6;
+  // A private recommendation can swing a close choice. The elector remains
+  // free to ignore it, particularly when he has accepted an office elsewhere.
+  const withdrawal=S.flags.parleys?.withdrawal;
+  if(withdrawal&&withdrawal.answer!=="expose"){
+    if(c===withdrawal.visitor)u-=3;
+    if(c===withdrawal.cause&&(v===withdrawal.visitor||withdrawal.friends.includes(v)))
+      u+=withdrawal.answer==="join"?4:2;
+  }
   if(S.cards[v].pledgedTo===c) u += 5.5 + (S.cards[v].pledgeStrength||0);
   if(V.soft==="milan" && (c==="sforza" || c===S.milanBacks)) u += 2.4;
   u += promisePull(S,v,c);
@@ -1561,6 +1571,7 @@ function settleExchange(S,votes){
     log(S,"You make room for "+name+" on your paper. His regard rises by one.","deal");
   }else{
     pact.status="broken"; S.R[t][me]-=2; S.integrity=Math.max(0,S.integrity-5);
+    S.flags.grievance=t;
     log(S,"You leave "+name+" off your paper. He doubts your word. His regard falls by two and you lose five integrity.","event");
   }
 }
@@ -1759,7 +1770,7 @@ function machineProgram(S){
 }
 const borgiaProgram = machineProgram;
 function sforzaPivotCheck(S){
-  if(S.sforzaPivoted) return null;
+  if(S.sforzaPivoted||S.cards.sforza.out) return null;
   if(S.playerId==="sforza" || S.playerId==="borgia") return null;   // handled by player events
   if(S.day<3) return null;
   const sv=S.lastTally.sforza||0;
@@ -1769,8 +1780,9 @@ function sforzaPivotCheck(S){
   if(S.scrutinies.length>=1 && sv < threshold(S)/2 && (rank<0||rank>2) && !S.cards.borgia.out){
     const p=0.25+0.15*(S.day-3);
     if(S.rng()<p){
-      if(S.rng()<0.45){   // alternate branch: Ascanio sells his bloc to another paymaster
-        const alt = (S.lastTally.carafa||0) >= (S.lastTally.zeno||0) ? "carafa" : "zeno";
+      const alt=["carafa","zeno"].filter(c=>c!==S.playerId&&!S.cards[c].out)
+        .sort((a,b)=>(S.lastTally[b]||0)-(S.lastTally[a]||0))[0];
+      if(S.rng()<0.45&&alt){   // Ascanio cannot sell a human player's offices.
         S.sforzaPivoted=true; S.milanBacks=alt;
         recordPromise(S, alt, "sforza", "the Vice-Chancellorship and the gratitude of the next pontificate", 9000, 0, alt, "written", "In-game alternative");
         ["sforza","sanseverino","sclafenati"].forEach(id=>{ if(!S.cards[id].out) S.cards[id].directive=alt; });
@@ -1900,9 +1912,13 @@ function runNight(S){
   const ev=[];
   const piv=sforzaPivotCheck(S); if(piv) ev.push({type:"pivot"});
   // the Vice-Chancellorship is unmatchable: Borgia gets ONE chance to outbid the other paymaster
-  if(S.milanBacks && S.milanBacks!=="borgia" && S.counterBid===undefined && S.playerId!=="borgia" && !S.cards.borgia.out){
+  if(S.milanBacks && S.milanBacks!=="borgia" && S.counterBid===undefined &&
+     !["borgia","sforza",S.milanBacks].includes(S.playerId) && !S.cards.borgia.out&&!S.cards.sforza.out){
     S.counterBid = S.rng()<0.35;
-    if(S.counterBid){ doSforzaPivot(S); ev.push({type:"counterbid"}); }
+    if(S.counterBid){
+      cancelMilanPromise(S);
+      doSforzaPivot(S); ev.push({type:"counterbid"});
+    }
   }
   ev.push(...borgiaProgram(S));
   ev.push(...giulianoProgram(S));
@@ -1957,10 +1973,36 @@ function actSoundOut(S, t){
   let relUp = roll>6?0.5:0.2; S.R[t][S.playerId]+=relUp; S.R[S.playerId][t]+=relUp*0.5;
   return {ok:true, intel:c.intel, lean: noteLean(S,t,topPreference(S,t),"Colloquy")};
 }
+// Visiting a dossier or considering a reply must never draw the next ballot.
+function politicalRoll(S,key){
+  return mulberry32(hashSeed([S.seed,S.playerId,S.day,S.scrutinies.length,key].join("|")))();
+}
 function noteLean(S,id,lean,source){
   const card=S.cards[id];
+  const prior=card.report;
+  const agent=agentOf(S,S.playerId);
+  const hostility=rel(S,id,S.playerId)<-1;
+  const hearsay=source==="Refusal"||source==="Bankers"||source==="Advocate";
+  const compromised=source==="Household"&&agent.compromised;
+  const risk=clamp(0.29-0.07*card.intel+(hostility?0.14:0)+(hearsay?0.12:0)+
+    (compromised?0.35:0)-(source==="Household"&&S.agentOrder==="spy"?0.05:0),0.04,0.65);
+  // A servant can overhear another plausible name, including a second choice
+  // on a multiple-name paper. Never report an impossible vote.
+  if(lean&&politicalRoll(S,"report:"+id+":"+source)<risk){
+    const next=present(S).filter(c=>c!==id&&c!==lean)
+      .map(c=>({id:c,u:utility(S,id,c,{strategic:true})})).filter(c=>c.u>-999)
+      .sort((a,b)=>b.u-a.u)[0];
+    if(next)lean=next.id;
+  }
+  const report={source,day:S.day,ballot:S.scrutinies.length,
+    quality:compromised?"Exposed source":risk>=0.25?"Hearsay":risk>=0.15?"Tentative":"Likely"};
+  if(prior&&card.knownLean&&lean){
+    if(card.knownLean!==lean)report.contrary={id:card.knownLean,day:prior.day,source:prior.source};
+    else if(prior.ballot===report.ballot&&prior.source!==source&&!compromised)report.quality="Corroborated";
+    else if(prior.contrary)report.contrary=prior.contrary;
+  }
   card.knownLean=lean||null;
-  card.report={source,day:S.day,ballot:S.scrutinies.length};
+  card.report=report;
   return lean;
 }
 function topPreference(S,t){
@@ -2171,7 +2213,7 @@ function falteringCandidate(S){
   if(S.flags.rescue||S.over||S.day>=12||S.scrutinies.length<2)return null;
   const previous=S.scrutinies.at(-2).final, now=S.lastFinal;
   const loss=id=>(previous[id]||0)-(now[id]||0);
-  return votingToday(S).filter(id=>id!==S.playerId&&previous[id]>=3&&loss(id)>=2&&
+  return votingToday(S).filter(id=>id!==S.playerId&&S.flags.parleys?.withdrawal?.visitor!==id&&previous[id]>=3&&loss(id)>=2&&
     !hasBallotDuty(S,id)&&rel(S,id,S.playerId)>-2)
     .sort((a,b)=>loss(b)-loss(a)||previous[b]-previous[a])[0]||null;
 }
@@ -2207,6 +2249,7 @@ function judgePlayerBallotPromises(S, picks){
       notes.push({kept:true,id,html:"Absence releases you from your undertaking to "+byId[id].short+"."});
     }else{
       appeal.status=kept?"kept":"broken";
+      if(!kept)S.flags.grievance=id;
       S.R[id][me]+=kept?1:-2;
       if(kept)S.influence+=10;else S.integrity=Math.max(0,S.integrity-6);
       notes.push({kept,id,html:kept?byId[id].short+" remembers who stood by him. You gain ten influence.":
@@ -2222,7 +2265,7 @@ function judgePlayerBallotPromises(S, picks){
     const kept=ballot.includes(id)||acc===id;
     if(kind==="pledged"){
       if(kept){ S.R[id][me]+=0.9; S.R[me][id]+=0.35; notes.push({kept:true,id,html:"<b>"+byId[id].short+"</b>'s men note that your promised voice was kept."}); }
-      else { S.R[id][me]-=1.35; S.R[me][id]-=0.45; notes.push({kept:false,id,html:"<b>"+byId[id].short+"</b>'s men note that your promised voice went elsewhere."}); }
+      else { S.flags.grievance=id; S.R[id][me]-=1.35; S.R[me][id]-=0.45; notes.push({kept:false,id,html:"<b>"+byId[id].short+"</b>'s men note that your promised voice went elsewhere."}); }
     } else {
       if(kept){ S.R[id][me]+=0.45; notes.push({kept:true,id,html:"<b>"+byId[id].short+"</b> remembers the compliment, because your ballot made it true."}); }
       else { S.R[id][me]-=0.55; notes.push({kept:false,id,html:"<b>"+byId[id].short+"</b> remembers your flattery, and your ballot corrects it."}); }
@@ -2230,6 +2273,110 @@ function judgePlayerBallotPromises(S, picks){
     delete S.flags[k];
   }
   return notes;
+}
+function cancelMilanPromise(S){
+  const former=S.milanBacks;
+  delete S.cards.sforza.promisesFrom[former];
+  S.officeDebts=S.officeDebts.filter(d=>d.broker!==former||d.target!=="sforza");
+  for(const id of ["sforza","sanseverino","sclafenati","dellaporta","conti"])
+    if(S.cards[id].directive===former)S.cards[id].directive=null;
+}
+// Once per incident, between a morning count and the next paper. Keep the
+// proposal reproducible without saving a callback or consuming ballot draws.
+function diplomaticVisit(S){
+  const me=S.playerId, n=S.scrutinies.length, done=S.flags.parleys||{};
+  if(!me||!n||S.over||S.day>=12||S.pendingScrutiny||S.ap<1||
+     Object.values(done).some(v=>v.ballot===n))return null;
+  const voters=votingToday(S);
+  const others=voters.filter(id=>id!==me);
+  function friends(id,except){
+    return others.filter(t=>t!==id&&t!==except&&rel(S,t,id)>0)
+      .sort((a,b)=>rel(S,b,id)-rel(S,a,id)).slice(0,2);
+  }
+  const offended=S.flags.grievance;
+  if(!done.grudge&&others.includes(offended)){
+    return {kind:"grudge",visitor:offended,ballot:n,friends:friends(offended)};
+  }
+  const cause=S.milanBacks;
+  if(!done.milan&&cause&&voters.includes("sforza")&&voters.includes(cause)&&
+     (me==="sforza"||me===cause)&&S.cards.sforza.promisesFrom[cause]&&
+     politicalRoll(S,"Milan")<0.72){
+    const rival=cause==="borgia"?"giuliano":"borgia";
+    const followers=["sanseverino","sclafenati"].filter(id=>voters.includes(id)&&S.cards[id].directive===cause);
+    if(followers.length&&voters.includes(rival)&&!S.cards.sforza.promisesFrom[rival]){
+      const cost=me==="sforza"?S.cards.sforza.promisesFrom[cause].cash||0:1500;
+      return {kind:"milan",visitor:me==="sforza"?rival:"sforza",cause,rival,cost,ballot:n,friends:followers};
+    }
+  }
+  if(done.withdrawal||politicalRoll(S,"withdrawal")>0.48)return null;
+  const count=id=>S.lastFinal[id]||0;
+  const candidates=others.filter(t=>t!=="sforza"&&t!==cause&&count(t)>=1&&count(t)<=4&&
+    !S.cards[t].pledgedTo&&!S.cards[t].directive&&!hasBallotDuty(S,t)&&rel(S,t,me)>-1&&
+    !["borgia","giuliano"].includes(t));
+  candidates.sort((a,b)=>politicalRoll(S,"visitor:"+b)-politicalRoll(S,"visitor:"+a));
+  for(const visitor of candidates){
+    const next=others.filter(t=>count(t)>=Math.max(5,count(visitor)+2)&&!hasBallotDuty(S,t)&&
+      rel(S,visitor,t)>-1&&utility(S,visitor,t,{strategic:true})>0)
+      .sort((a,b)=>utility(S,visitor,b,{strategic:true})-utility(S,visitor,a,{strategic:true}))[0];
+    if(next)return {kind:"withdrawal",visitor,ballot:n,cause:next,friends:friends(visitor,next)};
+  }
+  return null;
+}
+function answerVisit(S,visit,answer){
+  const current=diplomaticVisit(S);
+  if(!current||JSON.stringify(current)!==JSON.stringify(visit))return false;
+  const {kind,visitor,cause,rival,cost,friends}=current, me=S.playerId;
+  const name=byId[visitor].short;
+  if(kind==="grudge"){
+    if(answer==="apologise"){
+      S.ap--; S.R[visitor][me]+=1.5;
+      log(S,"You spend an hour with "+name+". He agrees to keep the matter between you.","deal");
+    }else if(answer==="defy"){
+      for(const id of friends)S.R[id][me]-=1.25;
+      S.R[visitor][me]-=1;
+      log(S,name+" tells his friends what became of your promise. They are less willing to trust you.","event");
+    }else return false;
+    delete S.flags.grievance;
+  }else if(kind==="milan"){
+    if(answer==="keep"){
+      S.R[me==="sforza"?cause:"sforza"][me]+=0.5;
+      if(me==="sforza"){
+        S.integrity=Math.min(100,S.integrity+2);
+        log(S,"You hand back the second proposal unopened. Milan still backs "+byId[cause].short+".","holy");
+      }else{
+        const gap=(S.lastFinal[rival]||0)-(S.lastFinal[cause]||0);
+        const split=politicalRoll(S,"split")<clamp(0.48+gap*0.04,0.2,0.8);
+        if(split){
+          const lost=friends[Math.floor(politicalRoll(S,"defector")*friends.length)];
+          S.cards[lost].directive=rival;
+          current.lost=lost;
+          log(S,"Ascanio keeps his word, but "+byId[lost].short+" goes over to "+byId[rival].short+".","event");
+        }else log(S,"Ascanio brings both sides to terms. Milan stays with you at the old price.","deal");
+      }
+    }else if(answer==="pay"&&me!=="sforza"&&S.cash>=cost){
+      S.cash-=cost; S.heat+=5; S.integrity=Math.max(0,S.integrity-2);
+      log(S,"Ascanio distributes another 1,500 ducats among his friends. Milan stays with you.","deal");
+    }else if(answer==="switch"&&me==="sforza"&&S.cash>=cost){
+      S.cash-=cost;
+      cancelMilanPromise(S);
+      S.milanBacks=rival; S.R[cause][me]-=3; S.heat+=7; S.integrity=Math.max(0,S.integrity-6);
+      const offer=rival==="borgia"?BORGIA_PRICES.sforza:{label:"the legation of Avignon and French benefices",v:8000};
+      recordPromise(S,rival,me,offer.label,offer.v,0,rival,"written","In-game alternative");
+      for(const id of ["sanseverino","sclafenati"])if(!S.cards[id].out)S.cards[id].directive=rival;
+      log(S,"You return "+byId[cause].short+"’s advance and tear up his undertaking. Your kinsmen are to vote for "+name+".","event");
+    }else return false;
+  }else if(answer==="join"){
+    S.ap--; S.flags["pledged_"+cause]=true; S.R[visitor][me]+=1; S.R[cause][me]+=0.75;
+    log(S,"You spend an hour asking "+name+"’s friends to vote for "+byId[cause].short+". They expect you to do the same.","deal");
+  }else if(answer==="expose"){
+    S.R[visitor][me]-=2;
+    S.papBoost[cause]=(S.papBoost[cause]||0)-0.8;
+    log(S,"You repeat the proposal at dinner. "+name+" denies every word. His friends have yet to agree on another candidate.","event");
+  }else if(answer==="decline"){
+    log(S,name+" quietly recommends "+byId[cause].short+" to his friends. You give no undertaking.","");
+  }else return false;
+  (S.flags.parleys??={})[kind]={...current,answer};
+  return true;
 }
 function scrutinyInsights(S, sc){
   const notes=[];
@@ -2275,6 +2422,34 @@ function scrutinyInsights(S, sc){
 }
 
 /* ---------- ending ---------- */
+function supportEvidence(S){
+  const w=S.electedId, me=S.playerId;
+  if(!me||!w||w===me)return null;
+  const council=S.terminalProcedure?.type==="compromissum"?S.terminalProcedure:null;
+  const last=council?null:S.scrutinies[S.scrutinies.length-1];
+  const voted=(sc,id)=>!!(sc?.votes[id]?.includes(w)||sc?.accessions?.some(a=>a.from===id&&a.to===w));
+  const backed=council?council.votes.some(v=>v.voter===me&&v.candidate===w):voted(last,me);
+  const early=S.scrutinies.filter(sc=>sc!==last&&voted(sc,me)).map(sc=>sc.n);
+  // A delegate chooses directly. Bargains made on the floor lapse at referral.
+  const margin=last?last.final[w]-last.threshold:null;
+  const recruits=S.initialElectors.filter(id=>id!==me&&id!==w&&(
+    S.deliveredVotes[id]===w||
+    (me==="sforza"&&S.milanBacks===w&&S.cards[id].directive===w&&["sanseverino","sclafenati"].includes(id))));
+  const delivered=recruits.filter(id=>voted(last,id));
+  const missed=recruits.filter(id=>!delivered.includes(id));
+  const decisive=backed&&delivered.length>0&&margin!==null&&delivered.length+1>margin;
+  const accession=!!last?.accessions?.some(a=>a.from===me&&a.to===w);
+  const kingmaker=backed&&(!!council||decisive||delivered.length>=2);
+  const supporter=backed&&!kingmaker&&(early.length>0||delivered.length>0);
+  let reason;
+  if(council)reason=backed?"You chose the pope as one of the three delegates.":"The three delegates made the final choice without you.";
+  else if(!backed)reason="You gave the winner no vote at the deciding scrutiny.";
+  else if(decisive)reason="Without you and your recruits he would have fallen short by "+(delivered.length+1-margin)+".";
+  else if(kingmaker)reason="You brought at least two more electors with you.";
+  else if(supporter)reason=early.length?"You were already voting for him before the last scrutiny.":"One recruit joined you. The majority was safe without either vote.";
+  else reason="Your first vote for him came at the last scrutiny.";
+  return {backed,accession,committee:!!council,early,delivered,missed,margin,kingmaker,supporter,reason};
+}
 function computeEnding(S){
   const w=S.electedId;
   const me=S.playerId;
@@ -2293,29 +2468,23 @@ function computeEnding(S){
     add(-Math.round(S.heat*0.8),"The smell of simony");
     return E;
   }
-  const committee=S.terminalProcedure?.type==="compromissum"?S.terminalProcedure:null;
-  const finalS=committee?null:S.scrutinies[S.scrutinies.length-1];
-  function supportedWinner(id){
-    if(committee) return committee.votes.some(v=>v.voter===id&&v.candidate===w);
-    return finalS?.votes[id]?.includes(w)||finalS?.accessions.some(a=>a.from===id&&a.to===w);
-  }
-  const backedWinner=supportedWinner(me);
-  const earlyW = ((S.votedBallots||[]).slice(0,-1).some(function(b){return b.includes(w);})) || S.votedFor.slice(0,-1).includes(w);
-  const promiseFromW = S.cards[me].promisesFrom[w];
-  let delivered=0; for(const t in S.deliveredVotes){
-    if(S.deliveredVotes[t]===w&&supportedWinner(t)) delivered++;
-  }
-  const namedByPlayer=committee&&backedWinner;
-  if(namedByPlayer||(finalS?.votes[me]?.includes(w)&&earlyW)||promiseFromW||(backedWinner&&delivered>=2)){
+  const support=E.support=supportEvidence(S);
+  const promiseFromW=S.cards[me].promisesFrom[w];
+  if(support.kingmaker){
     E.kind="kingmaker";
-    add(promiseFromW?120:80,"Kingmaker to the new pontiff");
-    if(promiseFromW){ E.spoils=promiseFromW.label; add(Math.round(promiseFromW.v/100),"Offices promised to you"); }
-    add(delivered*10,"Votes you delivered to him");
-  } else if(backedWinner){
-    E.kind="survivor"; add(25,"You bent with the wind in time");
+    add(80,support.committee?"You chose the pope in committee":"Kingmaker to the new pontiff");
+  } else if(support.supporter){
+    E.kind="supporter"; add(45,"Support for the new pope");
+  } else if(support.backed){
+    E.kind="survivor"; add(25,"You joined the winner at the last scrutiny");
   } else {
     E.kind = S.integrity>=80?"conscience":"vaevictis";
     add(S.integrity>=80?45:5, S.integrity>=80?"You kept your soul":"You backed the losing horse to the last");
+  }
+  if(support.delivered.length)add(support.delivered.length*10,"Votes you delivered to him");
+  if(support.backed&&promiseFromW?.for===w&&promiseFromW.v){
+    E.spoils=promiseFromW.label;
+    add(Math.min(45,Math.round(promiseFromW.v/100)),"Offices promised to you");
   }
   return E;
 }
@@ -2336,10 +2505,16 @@ function roleVerdict(total, kind){
   }
   if(kind==="kingmaker"){
     return grade([
-      [185,"MASTERFUL","The pope wears the tiara; you wear the gratitude. Few play the second prize so well."],
-      [135,"STRONG","A pope-maker's hand, clearly seen and well rewarded."],
-      [90,"CAPABLE","You delivered, and you will be remembered for it."]],
-      {grade:"MODEST", line:"A hand in the making of a pope — lighter than it might have been."});
+      [185,"MASTERFUL","Your part in the election should secure you a place at the pope’s table."],
+      [135,"STRONG","The new pope will take your letters seriously."],
+      [90,"CAPABLE","Your intervention helped settle the election."]],
+      {grade:"MODEST", line:"You helped choose the pope. What did you secure in return?"});
+  }
+  if(kind==="supporter"){
+    return grade([
+      [140,"TRUSTED","The new pope has good reason to give you a hearing."],
+      [95,"LOYAL","His household knows where you stood."]],
+      {grade:"STEADY",line:"You helped him to a majority. Others did most of the canvassing."});
   }
   if(kind==="conscience"){
     return grade([
@@ -2362,7 +2537,7 @@ function roleVerdict(total, kind){
   }
   return null;
 }
-const SERIES_SCORE_BY_GRADE={MAGISTERIAL:100,COMMANDING:96,SECURE:91,NARROW:84,MASTERFUL:94,STRONG:85,CAPABLE:75,MODEST:60,EXEMPLARY:90,PRINCIPLED:80,CREDITABLE:68,QUIET:52,DEFT:64,ADEQUATE:50,BARE:36,DEFIANT:46,STUBBORN:30,ROUTED:16};
+const SERIES_SCORE_BY_GRADE={MAGISTERIAL:100,COMMANDING:96,SECURE:91,NARROW:84,MASTERFUL:94,STRONG:85,CAPABLE:75,MODEST:60,TRUSTED:78,LOYAL:68,STEADY:55,EXEMPLARY:90,PRINCIPLED:80,CREDITABLE:68,QUIET:52,DEFT:64,ADEQUATE:50,BARE:36,DEFIANT:46,STUBBORN:30,ROUTED:16};
 function seriesScoreForVerdict(verdict){return SERIES_SCORE_BY_GRADE[verdict&&verdict.grade]??0}
 function recordCompromissum(S,committee,winner){
   if(committee.length!==3||new Set(committee).size!==3||![...committee,winner].every(id=>present(S).includes(id)))
@@ -2475,6 +2650,67 @@ function scareCandidate(S){
 }
 
 /* ---------- versioned save validation (shared by Node and browser) ---------- */
+// Only the last chapter of the Borgia campaign can seed a fresh election.
+// Giovanni Battista Cibò (1484) and his nephew Lorenzo have distinct IDs.
+const CAREER_YEARS=[1458,1464,1471,1484];
+function applyCareerStart(S,c){
+  if(S.playerId!=="borgia"||S.day!==1||S.flags.careerStart||S.scrutinies.length||
+     !savedRecord1492(c)||c.index!==4||c.stage!=="opening"||!c.seed||c.seed!==S.seed||
+     c.vc!==true||typeof c.abbey!=="boolean"||!Number.isInteger(c.money)||c.money<0||c.money>12000||
+     !Array.isArray(c.results)||c.results.length!==4)return false;
+  const allowed=[["rouen","siena","bessarion"],["pietro","bessarion","rouen","ammannati"],
+    ["bessarion","friar","roverella","rouen"],["marco","cibo"]];
+  if(!c.results.every((r,i)=>savedRecord1492(r)&&r.year===CAREER_YEARS[i]&&typeof r.broker==="boolean"&&
+    (r.winner===null||allowed[i].includes(r.winner))))return false;
+  const validMap=(m,valid)=>savedRecord1492(m)&&Object.entries(m).every(([k,v])=>/^[a-z][a-z0-9]{0,24}$/.test(k)&&valid(v));
+  if(!validMap(c.friends,v=>Number.isFinite(v)&&v>=-5&&v<=5)||!validMap(c.owed,y=>CAREER_YEARS.includes(y))||
+     !validMap(c.debts,v=>typeof v==="string"&&/^[a-z][a-z0-9]{0,24}$/.test(v)))return false;
+  const elector=id=>{
+    const mapped=id==="cibo"?null:id==="cibo2"?"cibo":id==="francesco"?"piccolomini":id==="porta"?"dellaporta":id;
+    return S.initialElectors.includes(mapped)?mapped:null;
+  };
+  const favours={},debts={},friends=[];
+  for(const [k,value] of Object.entries(c.friends)){
+    const id=elector(k);
+    if(!id||id==="borgia"||!value)continue;
+    S.R[id].borgia+=0.45*value;
+    friends.push(byId[id].short+(value>0?" +":" ")+value);
+  }
+  for(const [k,year] of Object.entries(c.owed)){
+    const id=elector(k);
+    if(id&&id!=="borgia")favours[id]=year;
+  }
+  for(const [k,target] of Object.entries(c.debts)){
+    const id=elector(k),cause=elector(target);
+    if(id&&id!=="borgia"&&cause)debts[id]=cause;
+  }
+  S.cash+=c.money-5000;
+  if(!c.abbey)S.assetsLeft=S.assetsLeft.filter(item=>item.id!=="subiaco");
+  S.flags.careerStart=c.seed; S.flags.favours=favours; S.flags.debts=debts;
+  return {friends,abbey:c.abbey,favours:Object.keys(favours),debts:Object.keys(debts)};
+}
+function callInFavour(S,id,cause){
+  if(S.over||!S.flags.favours?.[id]||!present(S).includes(id)||!present(S).includes(cause)||
+     id===cause||S.cards[id].pledgedTo||S.cards[id].promisesFrom[S.playerId]||
+     utility(S,id,cause,{strategic:true})<=-999||!spendAP(S))return false;
+  const year=S.flags.favours[id];
+  delete S.flags.favours[id];
+  Object.assign(S.cards[id],{pledgedTo:cause,pledgeDay:S.day,pledgeStrength:2});
+  S.deliveredVotes[id]=cause; S.dealsClosed++;
+  log(S,byId[id].short+" remembers the post you found for his clerk in "+year+". He promises his vote to "+(cause==="borgia"?"you":byId[cause].short)+".","deal");
+  return true;
+}
+function answerOldDebt(S,id,accept){
+  const cause=S.flags.debts?.[id];
+  if(!cause||S.over||!present(S).includes(id)||!present(S).includes(cause)||(accept&&!spendAP(S)))return false;
+  delete S.flags.debts[id];
+  S.R[id].borgia+=accept?1:-1.5;
+  if(accept)S.papBoost[cause]=(S.papBoost[cause]||0)+0.85;
+  else S.flags.grievance=id;
+  log(S,accept?"You spend an hour making the case for "+byId[cause].short+". "+byId[id].short+" cancels the debt.":
+    byId[id].short+" goes away empty-handed. He remembers the last time you needed a favour.",accept?"deal":"event");
+  return true;
+}
 function savedRecord1492(value){return !!value&&typeof value==="object"&&!Array.isArray(value);}
 function savedFiniteMap1492(value,allowed,integer){
   if(!savedRecord1492(value))return false;
@@ -2526,6 +2762,23 @@ function validateSavedState1492(obj){
   if(!Array.isArray(obj.scrutinies)||obj.scrutinies.length>80||!obj.scrutinies.every(function(record,index){return savedScrutiny1492(record,index,true);}))return false;
   const {rescue,chancery}=obj.flags;
   const other=id=>obj.initialElectors.includes(id)&&id!==obj.playerId;
+  const {careerStart,favours,debts,grievance,parleys}=obj.flags;
+  if(careerStart!==undefined||favours!==undefined||debts!==undefined){
+    if(obj.playerId!=="borgia"||careerStart!==obj.seed||!savedRecord1492(favours)||!savedRecord1492(debts)||
+       !Object.entries(favours).every(([id,y])=>other(id)&&CAREER_YEARS.includes(y))||
+       !Object.entries(debts).every(([id,cause])=>other(id)&&obj.initialElectors.includes(cause)))return false;
+  }
+  if(grievance!==undefined&&!other(grievance))return false;
+  if(parleys!==undefined){
+    if(!savedRecord1492(parleys))return false;
+    const actions={grudge:["apologise","defy"],milan:["keep","pay","switch"],withdrawal:["join","decline","expose"]};
+    for(const [key,v] of Object.entries(parleys)){
+      if(!Object.hasOwn(actions,key)||!savedRecord1492(v)||v.kind!==key||!actions[key].includes(v.answer)||!other(v.visitor)||
+         !Number.isInteger(v.ballot)||v.ballot<1||v.ballot>obj.scrutinies.length||!Array.isArray(v.friends)||
+         v.friends.length>2||!v.friends.every(other)||(key==="withdrawal"&&!other(v.cause))||
+         (key==="milan"&&(!other(v.rival)||!obj.initialElectors.includes(v.cause)||(v.lost&&!v.friends.includes(v.lost)))))return false;
+    }
+  }
   if(rescue!==undefined&&(!savedRecord1492(rescue)||!other(rescue.id)||!Number.isInteger(rescue.ballot)||
     rescue.ballot<2||rescue.ballot>obj.scrutinies.length||!["owed","ask","decline","kept","broken","released"].includes(rescue.status)||
     (rescue.status==="owed"&&rescue.ballot!==obj.scrutinies.length)))return false;
@@ -2535,8 +2788,13 @@ function validateSavedState1492(obj){
   for(const id of obj.initialElectors){
     const {knownLean,pledgedTo,report}=obj.cards[id];
     if([knownLean,pledgedTo].some(k=>k!=null&&(!obj.initialElectors.includes(k)||k===id)))return false;
-    if(report!==undefined&&(!savedRecord1492(report)||!["Colloquy","Refusal","Household","Advocate","Private appeal"].includes(report.source)||
+    const sources=["Colloquy","Refusal","Household","Advocate","Private appeal","Bankers"];
+    if(report!==undefined&&(!savedRecord1492(report)||!sources.includes(report.source)||
+      (report.quality!==undefined&&!["Exposed source","Hearsay","Tentative","Likely","Corroborated"].includes(report.quality))||
       !Number.isInteger(report.day)||report.day<1||report.day>obj.day||!Number.isInteger(report.ballot)||report.ballot<0||report.ballot>obj.scrutinies.length))return false;
+    const prior=report?.contrary;
+    if(prior!==undefined&&(!savedRecord1492(prior)||!obj.initialElectors.includes(prior.id)||id===prior.id||prior.id===knownLean||
+      !Number.isInteger(prior.day)||prior.day<1||prior.day>report.day||!sources.includes(prior.source)))return false;
   }
   if(!Array.isArray(obj.promisesMade)||!obj.promisesMade.every(p=>savedRecord1492(p)&&other(p.to)&&typeof p.label==="string"&&
     (p.items===undefined||Array.isArray(p.items)&&p.items.every(k=>typeof k==="string"))))return false;
@@ -2549,6 +2807,7 @@ function validateSavedState1492(obj){
 }
 
 const CONCLAVE_1492_ENGINE = {
+  applyCareerStart, callInFavour, answerOldDebt, supportEvidence, diplomaticVisit, answerVisit,
   CARDINALS, ABSENT, OBJECTIVES, FATES, REL_PAIRS, FEARS, POWERS, PAPAL_GIFTS,
   BORGIA_PRICES, REGNAL_NAMES, REGNAL_HINT, DATE_LABELS, FEAST_NAMES_1492, feastName1492, ORDERS,
   FIRST_SCRUTINY_HISTORY, ABSENT_CARDINALS, PROMISE_FORMS,
@@ -2665,6 +2924,19 @@ function startGame(){
   if(!pickedId) return;
   const seed=$("#seedin").value.trim()||String(Math.floor(Math.random()*1e9));
   S=initState(pickedId,seed,"open",Array.from(extraElectors));
+  const query=new URLSearchParams(location.search);
+  let career=null;
+  if(pickedId==="borgia"&&query.get("player")==="borgia"&&query.get("career")==="1"&&query.get("seed")===seed){
+    try{career=applyCareerStart(S,JSON.parse(localStorage.getItem("eo.borgia.1"))?.state);}catch(e){}
+    if(career){
+      qEvent("Rodrigo Borgia · The fifth conclave",
+        "<p>You still hold the Vice-Chancellorship. You have <b>"+fmtD(S.cash)+"</b> to spend. "+
+        (career.abbey?"You can offer the abbey of Subiaco.":"Subiaco went to another man.")+"</p>"+
+        (career.friends.length?"<p>Old friendships and quarrels · "+career.friends.join(", ")+".</p>":"")+
+        (career.favours.length?"<p>Call in a favour in Colloquy with "+career.favours.map(id=>byId[id].short).join(", ")+".</p>":"")+
+        (career.debts.length?"<p>You still owe an hour to "+career.debts.map(id=>byId[id].short).join(", ")+".</p>":""));
+    }else qEvent("The ordinary election","<p>No matching campaign is ready on this browser. You’ll start with the usual household and treasury. This game won’t count towards the campaign.</p>");
+  }
   if(DEBUG) window.S=S;
   S.flags.phase="dawn";
   $("#screen-select").classList.add("hidden");
@@ -2686,8 +2958,8 @@ function startGame(){
 function leanGlyph(id){
   if(id===S.playerId) return "(you)";
   const st=S.cards[id], lvl=st.intel;
-  if(lvl>=2){ const t=topPreference(S,id); return t?("→ "+byId[t].short):""; }
-  if(st.knownLean && !S.cards[st.knownLean].out) return "→ "+byId[st.knownLean].short+"?";
+  const corroborated=st.report?.quality==="Corroborated"&&st.report.ballot===S.scrutinies.length;
+  if(st.knownLean && !S.cards[st.knownLean].out) return "→ "+byId[st.knownLean].short+(corroborated?"":"?");
   return lvl>=1?"→ ?":"";
 }
 function renderRoster(){
@@ -2719,7 +2991,7 @@ function renderRoster(){
     "<span class='k'><span class='dot deal'></span> holds your promise</span>"+
     "<span class='k'><span class='dot pledge'></span> pledged to you</span>"+
     "<span class='k'><span class='dot intel'></span> well informed</span>"+
-    "<br><span class='k'>→ Name = his known lean · → Name? = hearsay · ✚ = sick</span>"}));
+    "<br><span class='k'>→ Name = two sources agree · → Name? = unconfirmed or stale · ✚ = sick</span>"}));
 }
 function openCountHistory(){
   const records=S.scrutinies;
@@ -2798,23 +3070,29 @@ function openPoliticalLedger(){
   const controls=h("div",{class:"folio-tools",role:"group","aria-label":"Filter electors"});
   const summary=h("div",{class:"folio-kicker",role:"status"});
   const rows=h("div");
-  const body=h("div",null,h("p",{class:"dim"},"Select a name to read the dossier. A private report can go stale after a scrutiny. A man’s word is no guarantee of his vote."),
+  const body=h("div",null,h("p",{class:"dim"},"Select a name to read the dossier. Two sources may disagree, and any report can go stale after a scrutiny."),
     controls,summary,rows);
   const ov=openModal("Political ledger",body);
   const list=S.initialElectors.filter(id=>id!==me).map(id=>{
     const c=S.cards[id], deal=c.promisesFrom[me], reward=S.cards[me].promisesFrom[id];
     const notes=yourWord(id);
+    const talks=S.flags.parleys;
+    if(talks?.withdrawal?.visitor===id&&talks.withdrawal.answer!=="expose")
+      notes.push("Standing aside for "+byId[talks.withdrawal.cause].short);
+    if(talks?.grudge?.visitor===id)notes.push(talks.grudge.answer==="defy"?"Bears a grudge":"Accepted your apology");
+    if(talks?.milan?.lost===id)notes.push("Crossed to "+byId[talks.milan.rival].short);
+    if(S.flags.favours?.[id])notes.push("Owes you a favour from "+S.flags.favours[id]);
+    if(S.flags.debts?.[id])notes.push("You owe him an hour for "+byId[S.flags.debts[id]].short);
     if(c.pledgedTo)notes.push("Pledged to "+(c.pledgedTo===me?"you":byId[c.pledgedTo].short));
     if(deal)notes.push("You offered "+[deal.label,deal.cash?fmtD(deal.cash):null].filter(Boolean).join(" and ")+(deal.for!==me?" for "+byId[deal.for].short:""));
     if(reward)notes.push("He offered "+(reward.label||fmtD(reward.cash)));
     const old=c.report&&c.report.ballot<S.scrutinies.length;
     const relation=rel(S,id,me), friendly=relation>=1.2, cold=relation<=-1.2;
     const attitude=c.out?"Withdrawn":c.ill?"Confined":friendly?"Warm":cold?"Hostile":c.intel?"Reserved":"Untested";
-    const informed=c.intel>=2;
-    const lean=informed?topPreference(S,id):c.knownLean;
-    const leaning=c.out?"Absent":lean&&!S.cards[lean].out?byId[lean].short+(informed?"":"?"):"Undisclosed";
+    const lean=c.knownLean;
+    const leaning=c.out?"Absent":lean&&!S.cards[lean].out?byId[lean].short:"Undisclosed";
     const source=c.report?c.report.source+" · day "+c.report.day:lean?"Undated report":"No report";
-    return {id,notes,attitude,cold,friendly,leaning,source,old,informed,hasReport:!!lean||!!c.report};
+    return {id,notes,attitude,cold,friendly,leaning,source,old,hasReport:!!lean||!!c.report};
   });
   const filters=["All","Bound","Reports","Uncommitted"];
   function filterBy(key){
@@ -2829,8 +3107,8 @@ function openPoliticalLedger(){
       rows.appendChild(h("button",{class:"folio-row",onclick:()=>{
         closeModal(ov);openDossier(id,true);
       }},h("span",null,h("b",null,byId[id].short),h("small",{class:e.cold?"adverse":e.friendly?"favour":""},e.attitude)),
-        h("span",null,e.leaning,h("small",null,e.informed?"Current estimate":e.hasReport?"Last word":""),
-          h("small",{class:e.old&&!e.informed?"adverse":""},e.source+(e.old&&!e.informed?" · stale":""))),
+        h("span",null,e.leaning,h("small",{class:e.old?"adverse":""},e.source+(e.old?" · stale":"")),
+          e.hasReport?h("small",null,reportNote(id)):null),
         h("span",null,e.notes.length?e.notes.join(" · "):"No known tie",
           S.cards[id].pledgeDay?h("small",null,"Pledge · day "+S.cards[id].pledgeDay):null)));
     }
@@ -2949,16 +3227,15 @@ function openDossier(id,fromLedger=false){
   if(lvl>=1){
     body.appendChild(h("p",{class:"dim",html:`<b class="goldtx">His leanings:</b> ${c.ideo>=0.7?"a man of the strict observance — reform, prayer, the Crusade":c.ideo>=0.45?"a churchman of moderate habits":"a thoroughly worldly prince of the Church"}. Earthly patron: <i>${POWERS[c.patron]?POWERS[c.patron].name:"none worth naming"}</i>.<br><b class="goldtx">Condition:</b> ${fatigueName(st.fatigue||0)}${st.fatigue>=3?" — hunger and tallow are bending him toward settlement":""}.`}));
   }
-  if(lvl>=2){
-    const t=topPreference(S,id);
-    body.appendChild(h("p",{class:"dim",html:`<b class="goldtx">His estate:</b> ${c.income} <span class="mono">(~${fmtD(c.cash)} liquid)</span><br><b class="goldtx">Presently inclined toward:</b> ${t?byId[t].name:"no man"}${t?" — "+leanReason(id,t):""}.`}));
-  }
+  if(lvl>=2)body.appendChild(h("p",{class:"dim",html:`<b class="goldtx">His estate:</b> ${c.income} <span class="mono">(~${fmtD(c.cash)} liquid)</span>`}));
+  if(st.knownLean)body.appendChild(h("p",{class:"dim"},h("b",{class:"goldtx"},"Reported preference · "+byId[st.knownLean].name),
+    h("br"),st.report?st.report.source+" · day "+st.report.day+(st.report.ballot<S.scrutinies.length?" · stale":""):"Undated",h("br"),reportNote(id)));
   if(lvl>=3){
     const deals=Object.entries(st.promisesFrom);
     const ag=agentOf(S,id);
     body.appendChild(h("p",{class:"dim",html:`<b class="goldtx">What your conclavist has learned:</b> ${deals.length?deals.map(([b,o])=>`${byId[b].short} has promised him <i>${o.label}</i> <span class="dim">(${promiseForm(o.form).label})</span>`).join("; ")+".":"no promise yet binds him."} ${st.pledgedTo?`He has pledged his voice to <b>${byId[st.pledgedTo].short}</b>.`:""}<br><b class="goldtx">Household channel:</b> ${ag.label} <span class="dim">(${ag.faction}; ${ag.basis})</span>`}));
   }
-  body.appendChild(h("div",{class:"intelnote"},"INTELLIGENCE: "+["common knowledge","soundings taken","well informed","every secret known"][lvl]+(lvl<3?" · sound him out (day) or spy on him (night) to learn more":"")));
+  body.appendChild(h("div",{class:"intelnote"},"INTELLIGENCE: "+["common knowledge","soundings taken","well informed","household accounts"][lvl]+(lvl<3?" · sound him out (day) or spy on him (night) to learn more":"")));
   const actions=[];
   if(id!==S.playerId&&!st.out&&S.flags.phase==="actions"&&S.ap>0)
     actions.push({label:"Seek a colloquy with "+c.short,sub:"Choose a proposal before spending an hour",fn:()=>meetCardinal(id)});
@@ -2975,15 +3252,9 @@ function knownBrokers(){
   S.knownBrokers=S.knownBrokers||{};
   return Object.keys(S.knownBrokers).filter(function(b){return b!==S.playerId&&!S.cards[b].out;});
 }
-function leanReason(v,lean){
-  const st=S.cards[v];
-  if(st.directive===lean) return "his paymaster commands it";
-  if(st.promisesFrom[lean]) return "he holds that man's promise";
-  if(st.pledgedTo===lean) return "a pledge given";
-  if(byId[v].bloc && byId[lean].bloc===byId[v].bloc) return "his own faction";
-  if(rel(S,v,lean)>=1.5) return "old friendship";
-  if(Math.abs(byId[v].ideo-byId[lean].ideo)<=0.18) return "kindred churchmanship";
-  return "simply the strongest acceptable horse";
+function reportNote(id){
+  const r=S.cards[id].report, old=r?.contrary;
+  return (r?.quality||"Unverified")+(old?" · "+old.source+" on day "+old.day+" suggested "+byId[old.id].short:"");
 }
 /* ---------- modal machinery ---------- */
 let modalStack=[], modalSeq=0;
@@ -3054,8 +3325,8 @@ const WILDCARDS=[
     const t=randPresent(S);
     if(!t) return null;
     return {title:"The Banchi Talk Out of Turn",
-      body:"<p>A clerk of the Spannocchi bank, well paid and badly frightened, sends word of where the smart money is moving. For tonight, at least, you can read <b>"+byId[t].short+"</b> like an open book.</p>",
-      choices:[{label:"Read him.",fn:function(){S.cards[t].intel=Math.max(S.cards[t].intel,2);log(S,"You now know <b>"+byId[t].short+"</b>'s mind — the bankers were generous, or careless.","event");}}]};
+      body:"<p>A clerk at the Spannocchi bank has sent you his notes on <b>"+byId[t].short+"</b>. He’d like the letter back by morning.</p>",
+      choices:[{label:"Read it.",fn:function(){S.cards[t].intel=Math.max(S.cards[t].intel,2);const lean=noteLean(S,t,topPreference(S,t),"Bankers");log(S,"The bankers put <b>"+byId[t].short+"</b> down for "+byId[lean].short+". "+reportNote(t)+".","event");}}]};
   }},
   {id:"pasquin", min:5, max:10, fn:function(S){
     const tally=S.lastTally||{}; const lead=Object.entries(tally).sort(function(a,b){return b[1]-a[1];})[0];
@@ -3101,6 +3372,16 @@ function maybeWildcard(day){
 
 function dawnEvents(day){
   const me=byId[S.playerId];
+  if(S.flags.debts&&day<12){
+    const id=votingToday(S).find(v=>S.flags.debts[v]&&!S.cards[S.flags.debts[v]].out);
+    if(id){
+      const cause=byId[S.flags.debts[id]].short;
+      qEvent("A favour returned","<p>"+byId[id].short+" wants the hour you promised him at an earlier conclave. He asks you to canvass for "+cause+".</p>",[
+        {label:"Keep your word.",sub:"One hour · help "+cause+" and improve relations",fn:()=>answerOldDebt(S,id,true)},
+        {label:"Send him away.",sub:"Keep the hour · he may spread the word",fn:()=>answerOldDebt(S,id,false)}
+      ]);
+    }
+  }
   if(day===1){
     qEvent("The Capitulation","<p>Before electing a pope, the cardinals would like to settle what he’ll be allowed to do. They’ve agreed to limit the number of new cardinals he can create. There’s rather more room for interpretation on reform, the crusade and what to do with the papal fortresses.</p><p>It’s your turn to sign.</p>",
       [{label:"Sign the limit on new cardinals.",sub:"Leave the other questions open",fn:function(){S.capitulationSigned=true;S.capitulationClauses=["cardinals"];S.integrity=Math.min(100,S.integrity+1);log(S,"You sign the capitulation, giving weight to the clause that limits new red hats. The young cardinals hear the scratch of the pen most clearly.","");}},
@@ -3184,15 +3465,19 @@ function chooseCause(excl,cb){
 function meetCardinal(t){
     const c=byId[t];
     openModal("Colloquy: "+c.short,"<div class='howto'>One private meeting. Soundings stack: each raises your intelligence on him one level, opening his dossier — leanings, estate, finally his secret deals.</div><p class='dim'>"+c.bio+"</p>",[
-      {label:"Sound him out",sub:"+1 intelligence on him (stacks to full dossier), + a little goodwill",fn:function(){const r=actSoundOut(S,t);if(!r.ok)return toast(r.msg);
-        const lean=r.lean?("He speaks warmly of <b>"+byId[r.lean].short+"</b>."):"He gives nothing away.";
+      S.flags.favours?.[t]&&!S.cards[t].pledgedTo&&!S.cards[t].promisesFrom[S.playerId]?
+        {label:"Call in your favour from "+S.flags.favours[t]+".",sub:"One hour · secure his pledge",fn:()=>chooseCause(t,cause=>{
+          if(!callInFavour(S,t,cause))toast("He won’t back that candidate. You still have the favour.");done();
+        })}:null,
+      {label:"Sound him out",sub:"Improve relations and get a fresh report",fn:function(){const r=actSoundOut(S,t);if(!r.ok)return toast(r.msg);
+        const lean=r.lean?("He speaks warmly of <b>"+byId[r.lean].short+"</b>. "+reportNote(t)+"."):"He gives nothing away.";
         log(S,"You walk the gallery with <b>"+c.short+"</b>. "+lean+" <span class='dim mono'>(intelligence "+["–","I","II","III"][r.intel]+" — tap his name for the dossier)</span>","");done();}},
       {label:S.cards[t].pledgedTo?"Ask him to change his pledge":"Press for his voice",sub:S.cards[t].pledgedTo?"Already pledged to "+byId[S.cards[t].pledgedTo].short+". A switch earns no second bargain.":"Ask plainly — for yourself, or for another man's cause",fn:function(){
         chooseCause(t,function(cause){
           const r=actPressVote(S,t,cause);if(!r.ok)return toast(r.msg);
           if(r.feud){log(S,"<b>"+c.short+"</b> hears the name and actually laughs. <i>'A "+byId[cause].short.split(" ")[0]+"? My family would unbury our dead to vote against him.'</i> Some things gold itself cannot buy.","event");return done();}
           const cname=cause===S.playerId?"":(" — for <b>"+byId[cause].short+"</b>");
-          const txt=r.pledged?("<b>"+c.short+"</b> takes your hand: <i>\"You shall have my voice"+(cause===S.playerId?"":" for "+byId[cause].short)+".\"</i> A pledge — for whatever pledges are worth in here."):("<b>"+c.short+"</b> is courteous and unmovable"+cname+"."+(r.hint?" His heart belongs to <b>"+byId[r.hint].short+"</b>.":""));
+          const txt=r.pledged?("<b>"+c.short+"</b> takes your hand. <i>‘You shall have my voice"+(cause===S.playerId?"":" for "+byId[cause].short)+".’</i>"):("<b>"+c.short+"</b> declines"+cname+"."+(r.hint?" He mentions <b>"+byId[r.hint].short+"</b>. "+reportNote(t)+".":""));
           log(S,txt+(r.former?" His pledge to "+byId[r.former].short+" lapses.":"") ,r.pledged?"deal":"");done();
         });}},
       canExchangeNames(S,t)?{label:"Exchange names…",sub:"One hour · trade a place on each other's next paper",fn:function(){
@@ -3216,7 +3501,7 @@ function doColloquy(){
     if(S.lastFinal[id]) bits.push(rn(S.lastFinal[id])+" voices last");
     const tag=advocateTag(id); if(tag) bits.push(tag);
     if(canExchangeNames(S,id))bits.push("will exchange names");
-    if(S.cards[id].intel>=2){ const lean=topPreference(S,id); if(lean) bits.push("leans "+byId[lean].short); }
+    if(S.cards[id].knownLean)bits.push("possibly "+byId[S.cards[id].knownLean].short);
     return bits.join(" · ");
   });
 }
@@ -3229,9 +3514,11 @@ function doAdvocate(adv){
       S.R[tgt][cause]+=gain;
       if(cause!==S.playerId)S.R[tgt][S.playerId]+=0.2;
       const good=bond>=1;
-      if(good&&S.rng()<0.5)noteLean(S,tgt,topPreference(S,tgt),"Advocate");
-      const whom=cause===S.playerId?"your praises":"the cause of <b>"+byId[cause].short+"</b>";
-      log(S,"<b>"+byId[adv].short+"</b> spends the afternoon at <b>"+byId[tgt].short+"</b>'s elbow, speaking "+whom+"."+(good?" They are old familiars; the words land. <span class='dim mono'>(regard for "+(cause===S.playerId?"you":byId[cause].short)+" rises markedly"+(S.cards[tgt].knownLean?"; your advocate reports his lean":"")+")</span>":" They are not close; still, a seed is planted."),"deal");
+      const report=good&&S.rng()<0.5&&noteLean(S,tgt,topPreference(S,tgt),"Advocate");
+      const whom=cause===S.playerId?"you":"<b>"+byId[cause].short+"</b>";
+      log(S,"<b>"+byId[adv].short+"</b> asks <b>"+byId[tgt].short+"</b> to vote for "+whom+"."+
+        (good?" They’re old friends. He gets a good hearing.":" He makes a little headway.")+
+        (report?" He heard "+byId[report].short+" mentioned. "+reportNote(tgt)+".":""),"deal");
       done();
     });
   });
@@ -3436,12 +3723,13 @@ function openRotaLetter(power){
   ],true);
 }
 function doNight(){
-  openModal("The Night","<div class='howto'>One errand per night. Spying gives full intelligence on one man; whispers lower a rival's standing but may be traced to you; secret offers are deniable but discounted.</div>",[
-    {label:"Send your household to spy",sub:"Full dossier on one man: deals, pledges, true lean",fn:function(){pickTarget("Spy upon…",null,function(t){const r=actSpy(S,t);
+  openModal("The Night","<div class='howto'>One errand per night. A spy can learn the terms of a bargain. Whispers may get back to you. A secret offer carries less weight.</div>",[
+    {label:"Send your household to spy",sub:"See his bargains and hear whom he may support",fn:function(){pickTarget("Spy upon…",null,function(t){const r=actSpy(S,t);
       S.knownBrokers=S.knownBrokers||{};
       r.deals.forEach(function(d){S.knownBrokers[d.broker]=(S.knownBrokers[d.broker]||0)+1;});
       const found=r.deals.length?r.deals.map(function(d){return "promised <i>"+d.label+"</i> by "+byId[d.broker].short;}).join("; ")+".":"no promises bind him.";
-      log(S,r.caught?("Your man is taken behind the cells of <b>"+byId[t].short+"</b> and beaten. Embarrassing."):("Your man returns before Matins. <b>"+byId[t].short+"</b>: "+found+" His heart inclines to <b>"+(r.lean?byId[r.lean].short:"no man")+"</b>."),r.caught?"":"deal");
+      log(S,(r.caught?"Your man was caught outside "+byId[t].short+"’s cell. Take his account with some caution. ":"Your man returns before Matins. <b>"+byId[t].short+"</b> · "+found+" ")+
+        "He heard the name <b>"+byId[r.lean].short+"</b>. "+reportNote(t)+".",r.caught?"event":"deal");
       done();});}},
     {label:"Whisper against a rival",sub:"His women, his health, his debts…",fn:function(){pickTarget("Whisper against…",null,function(t){const r=actRumor(S,t);
       log(S,r.traced?("By morning the slander against <b>"+byId[t].short+"</b> is in every cell — wearing your livery. "+zelantiWitness()+" looks through you at Mass."):("A word here, a raised eyebrow there. By morning <b>"+byId[t].short+"</b> seems somehow… smaller."),"event");
@@ -3503,7 +3791,8 @@ function playerApproaches(){
   const me=S.playerId;
   const tally=S.lastTally||{};
   const sc=S.signalCourt||{};
-  const contenders=present(S).filter(function(id){return id!==me&&(tally[id]||0)>=3&&S.cards[id].pledgedTo!==me&&!hasBallotDuty(S,id);})
+  const retired=S.flags.parleys?.withdrawal;
+  const contenders=present(S).filter(function(id){return id!==me&&(retired?.visitor!==id||retired.answer==="expose")&&(tally[id]||0)>=3&&S.cards[id].pledgedTo!==me&&!hasBallotDuty(S,id);})
     .sort(function(a,b){return ((sc[b]||0)*10+(tally[b]||0))-((sc[a]||0)*10+(tally[a]||0));});
   const pumps=present(S).filter(function(id){return id!==me&&byId[id].cunning>=4&&!hasBallotDuty(S,id);});
   const tempters=present(S).filter(function(id){return id!==me&&byId[id].cash>=8000&&byId[id].integrity<=45&&!S.flags["gift_"+id];});
@@ -3658,6 +3947,8 @@ function openCeremony(kind){
   const rescue=S.flags.rescue;
   if(rescue?.status==="owed"&&!S.cards[rescue.id].out)
     body.appendChild(h("p",{class:"folio-note"},"You publicly backed "+byId[rescue.id].short+". Write his name now for ten influence. An accession comes too late."));
+  const pledges=present(S).filter(id=>S.flags["pledged_"+id]);
+  if(pledges.length)body.appendChild(h("p",{class:"folio-note"},"You promised a vote to "+pledges.map(id=>byId[id].short).join(", ")+". An accession counts."));
   present(S).filter(function(id){return id!==S.playerId;}).forEach(function(id){
     const b=h("button",{onclick:function(){
       const i=picks.indexOf(id);
@@ -3825,13 +4116,47 @@ function finishAccessus(skipSecondPass){
    }catch(e){ if(window.console)console.error("finalize error",e); cerRecover(); }
   },reduced?120:(a2.length*450+1100));
 }
+function queueDiplomaticVisit(v){
+  const who=byId[v.visitor].short, cause=byId[v.cause]?.short;
+  const allies=v.friends.map(id=>byId[id].short).join(" and ");
+  const option=(answer,label,sub)=>({label,sub,fn:()=>answerVisit(S,v,answer)});
+  if(v.kind==="grudge"){
+    qEvent("A broken promise","<p><b>"+who+"</b> is waiting for you in the passage. He wants to know what became of your undertaking.</p>"+
+      "<p><i>‘I shall have to explain this to "+(allies||"my friends")+". Unless you’d care to explain it to me first?’</i></p>",[
+      option("apologise","Ask him to come in.","One hour · repair relations with "+who),
+      option("defy","Let him tell them.","Keep the hour · risk their support")
+    ]);
+  }else if(v.kind==="milan"&&S.playerId==="sforza"){
+    const terms=v.rival==="borgia"?"the Vice-Chancellorship, his palazzo, Nepi and Erlau":"the legation of Avignon and French benefices worth 6,000 ducats a year";
+    qEvent("A second bid for Milan","<p>"+cause+" has your undertaking. Now <b>"+who+"</b> offers "+terms+" in writing if you bring "+allies+" over to him.</p>"+
+      "<p>To change sides you’ll have to return the advance of "+fmtD(v.cost)+" and give up the offices "+cause+" promised you.</p>",[
+      option("keep","Stand by "+cause+".","Keep his terms · integrity +2"),
+      S.cash>=v.cost&&option("switch","Accept "+who+"’s terms.","Return "+fmtD(v.cost)+" · simony +7 · integrity −6 · lose "+cause+"’s goodwill")
+    ].filter(Boolean));
+  }else if(v.kind==="milan"){
+    qEvent("The price of Milan","<p>Ascanio comes back alone. <i>‘My vote is yours, Rodrigo. "+byId[v.rival].short+" has been talking to "+allies+". I could settle it for another fifteen hundred.’</i></p>"+
+      "<p>At the last count you had "+(S.lastFinal[S.playerId]||0)+" votes and "+byId[v.rival].short+" had "+(S.lastFinal[v.rival]||0)+". A stronger rival is more likely to win a defection.</p>",[
+      option("keep","Hold him to the original bargain.","One of his friends may change sides"),
+      S.cash>=v.cost&&option("pay","Give him "+fmtD(v.cost)+".","Keep Milan together · simony +5 · integrity −2")
+    ].filter(Boolean));
+  }else{
+    qEvent("A private withdrawal","<p><b>"+who+"</b> has had enough. He asks you to help persuade "+(allies||"his friends")+" to back <b>"+cause+"</b> instead. He would rather the rest of the College heard nothing of it.</p>"+
+      "<p>He’ll still vote, and anyone may still write his name.</p>",[
+      option("join","Canvass for "+cause+".","One hour · strengthen the appeal and promise your next vote"),
+      option("decline","Keep his confidence.","He’ll ask them himself. Your vote stays free."),
+      option("expose","Tell the College.","Disrupt the transfer · damage "+cause+"’s standing and anger "+who)
+    ]);
+  }
+}
 function afterScrutiny(){
   if(S.flags.phase!=="ceremony")return;
   const wasVespers=S.day>=6&&S.flags.morningDone;
   if(S.day>=6&&!S.flags.morningDone){S.flags.morningDone=true;S.flags.phase="actions";}
   else if(wasVespers){S.flags.vespersDone=true;S.flags.morningDone=false;S.flags.phase="actions";nightFall();return;}
   else S.flags.phase="actions";
-  const id=falteringCandidate(S);
+  const visit=diplomaticVisit(S);
+  if(visit)queueDiplomaticVisit(visit);
+  const id=visit?null:falteringCandidate(S);
   if(id){
     const name=byId[id].short;
     qEvent("A hand on your sleeve",
@@ -3839,7 +4164,7 @@ function afterScrutiny(){
       "<p><i>‘My friends tell me it would be an act of charity to spare me another count. Give me an hour of your company, where they can see us. Then write my name.’</i></p>"+
       "<p class='dim'>An imagined appeal prompted by the last two counts.</p>",[
         {label:"Walk the cells with "+name+".",sub:"One hour · bolster his candidacy. Write him next time for 10 influence or lose 6 integrity.",fn:()=>answerAppeal(S,id,"back")},
-        {label:"If your friends prevail, whom would you back?",sub:"Learn his present lean at the cost of goodwill",fn:()=>answerAppeal(S,id,"ask")},
+        {label:"If your friends prevail, whom would you back?",sub:"Hear a name at the cost of goodwill",fn:()=>answerAppeal(S,id,"ask")},
         {label:"Keep your paper free.",sub:"Gain one integrity",fn:()=>answerAppeal(S,id,"decline")}
       ],true);
   }
@@ -3976,6 +4301,7 @@ function achievements(E){
     if(me==="medici")a.push("Boy Wonder");
     if(me==="sforza"&&E.winner==="borgia"&&S.cards.sforza.promisesFrom.borgia)a.push("Four Mules of Silver");
   }
+  if(E.kind==="supporter")a.push("A friend at court");
   if(E.kind==="conscience")a.push("Conscience of the College");
   if(E.kind==="vaevictis")a.push("Vae Victis");
   if(S.heat===0&&S.dealsClosed===0&&S.scrutinies.length>=4)a.push("Clean Hands");
@@ -4094,6 +4420,18 @@ function showEpilogue(E){
   }
   step(0);
 }
+function explainSupport(s){
+  const names=ids=>ids.map(id=>byId[id].short).join(", ");
+  const details=[s.reason];
+  if(!s.committee){
+    if(s.accession)details.push("You joined him in the public accessus.");
+    details.push("The winning tally was "+(s.margin===0?"exactly the two thirds required":s.margin+" above the threshold")+".");
+    if(s.early.length)details.push("Earlier votes of yours for the winner · "+s.early.map(n=>rn(n)).join(", ")+".");
+    if(s.delivered.length)details.push("Recruits who voted for him · "+names(s.delivered)+".");
+    if(s.missed.length)details.push("Recruits whose votes were missing · "+names(s.missed)+".");
+  }
+  return details.join(" ");
+}
 function endGame(){
   S.over=true;
   const E=computeEnding(S);
@@ -4115,8 +4453,12 @@ function endGame(){
   } else if(E.kind==="kingmaker"){
     title="THE POPE-MAKER";
     var wr=npcRegnal(E.winner);sub=w.name+" reigns as "+wr+" "+(ORDINAL[wr]||"")+" — and owes you";
-    body="<p>From the loggia the Cardinal-Deacon gives the city its new name: <b>"+wr+" "+(ORDINAL[wr]||"")+"</b>. You join in the applause. The new pope knows who found him those last few votes. "+(E.spoils?"There remains the small matter of his promise to you.":"It might have been prudent to agree a fee.")+"</p>";
-    if(S.playerId==="sforza"&&E.winner==="borgia")body+="<p>By torchlight, before Lauds, four mules cross Rome under your livery, saddlebags heavy. All Rome counts them. You decide you do not mind.</p>";
+    body="<p>The Cardinal-Deacon announces the new pope. As you turn to leave, a secretary catches up with you. His Holiness would like a word before dinner.</p>";
+    if(S.playerId==="sforza"&&E.winner==="borgia"&&S.cards.sforza.promisesFrom.borgia?.cash)body+="<p>Before Lauds four mules cross Rome under your livery. By breakfast half the city knows where they came from.</p>";
+  } else if(E.kind==="supporter"){
+    title="A FRIEND AT COURT";
+    sub="Supporter of "+w.name;
+    body="<p>You’re still waiting your turn to kiss the ring when the new pope picks you out of the queue and beckons you over.</p>";
   } else if(E.kind==="survivor"){
     title="THE WIND CHANGED";
     var wr2=npcRegnal(E.winner);sub="…and so, in time, did you";
@@ -4134,7 +4476,7 @@ function endGame(){
     sub="No pope was made";
     body="<p>The conclave collapses in exhaustion and recrimination. It will be remembered as a scandal even by the standards of the age.</p>";
   }
-  if(S.byCompromissum&&w&&!isPope)body+="<p>The canonists will have plenty to say about leaving the choice to three men.</p>";
+  if(E.support)body+="<p class='folio-note'><b>Your part in the election.</b> "+explainSupport(E.support)+"</p>";
   $("#endtitle").textContent=title;
   $("#endsub").textContent=sub;
   $("#endbody").innerHTML=body;
@@ -4228,7 +4570,7 @@ function endGame(){
 }
 function restart(newSeed){
   const u=new URL(location.href);
-  for(const key of ["seed","player","extra"])u.searchParams.delete(key);
+  for(const key of ["seed","player","extra","career"])u.searchParams.delete(key);
   if(newSeed){
     u.searchParams.set("seed",S.seed);
     u.searchParams.set("player",S.playerId);
@@ -4242,13 +4584,15 @@ function openManual(){
   const html=[
     "<div class='manual'>",
     "<h4>The goal</h4><p>Try to get elected, put the next pope in your debt or keep your hands clean. Check your cardinal’s private ambition before you decide. At the end you’ll see how you earned your points and a score out of 100 you can compare across elections.</p>",
+    "<p>Back the winner in an earlier scrutiny and again at the end to finish as a <b>supporter</b>. To be a <b>kingmaker</b>, vote for him at the end and bring at least two more electors, or one if the majority depends on the pair of you. A public accession counts. You can also make the choice in committee. You’ll see who actually voted as promised once the election is over.</p>",
     "<h4>A day in the conclave</h4><p>Deal with the morning’s news, then vote. You have three hours for meetings and other business, and time for one errand after dark. The first vote is on day 3. From day 6 there’s another at Vespers and the rations get smaller.</p>",
     "<p class='dim'>The cardinals entered the chapel on 6 August 1492 and elected Borgia on 11 August, day 6 here. If you’re still arguing on day 12, a committee of three chooses the pope by <i>compromissum</i>.</p>",
     "<h4>The scrutiny &amp; the accessus</h4><p>Write up to <b>three names</b>, excluding your own. A candidate needs <b>two thirds of those present</b>, so check the board if anyone leaves through illness. After the count each elector may add one more name in public. This is the <i>accessus</i>. The names already on your paper still count.</p><p><span class='dim'>We use white smoke for an election and black for an inconclusive vote throughout the series. The colours are a modern convention.</span></p>",
-    "<h4>Actions</h4><p><b>Colloquy</b> lets you sound out a cardinal, press for his voice or make an offer. Each sounding adds one intelligence. His dossier shows his lean at II and his secret deals at III.</p>",
+    "<h4>Actions</h4><p><b>Colloquy</b> lets you sound out a cardinal, press for his voice or make an offer. Repeated meetings improve your information. At level II you’ll learn what he owns, at III what he’s been promised. Even a well-informed servant can mistake a second choice for a first.</p>",
     "<p>Open the <b>Political ledger</b> to see what you have heard and what you owe. A question mark means the information may be out of date. Select a name to read the dossier or arrange a meeting. A second gift can strengthen an existing bargain. It still counts as one deal.</p>",
     "<p>From the second scrutiny onwards, a candidate who has lost at least two voices may seek your help. Standing by him costs one hour. If you agree, write his name on your next paper. A public accession comes too late.</p>",
-    "<p>As Borgia, think before you promise the Vice-Chancellorship. If Sforza finds someone else holds it, you can keep your word, buy back the claim or risk a scandal. A signature makes a broken promise dearer. The confrontation and the private appeals are invented.</p>",
+    "<p>As Borgia, think before you promise the Vice-Chancellorship. If Sforza finds someone else holds it, you can keep your word, buy back the claim or risk a scandal. A signature makes a broken promise dearer.</p>",
+    "<p>Watch for a second bid for Milan, a candidate quietly standing aside or a neighbour with a grievance. These private conversations and appeals are invented. A cardinal who stands aside keeps his vote and remains eligible.</p>",
     "<p>In <b>Tally</b>, choose <b>Follow the count</b> to trace any candidate through the scrutinies. The dashed line follows the majority as illness changes the College. After the election you may inspect each simulated paper and add a final decision to your chronicle.</p>",
     "<p><b>Exchange names</b> once with a friendly cardinal. Soundings may win him over. Each of you promises the other a place on the next ballot. Remember to put him on your paper. An accession is too late.</p>",
     "<p><b>Offers.</b> Pay in cash now or promise an office if you become pope. Say whose election you’re trying to secure. A cardinal may be very grateful for the money and still see little point in voting for a man with two supporters. Word of the bargain can raise your <b>reputation for simony</b>.</p>",
@@ -4260,7 +4604,7 @@ function openManual(){
     "<p><b>Denounce simony.</b> Once you’ve overheard a deal or had a recipient watched, you can name the men involved at chapter. Some may even return the money. If you’ve been buying votes yourself, expect laughter.</p>",
     "<p><b>Advocates.</b> A friend or a man pledged to you can spend the day canvassing another cardinal on your behalf. Pick someone he knows well.</p>",
     "<h4>The Banchi</h4><p>The bankers take a keen interest in who’s had the furniture removed from his palace. They also follow the votes, the French deposits and whatever they can find out about Borgia’s cash. You can borrow against your odds or try to change them.</p><h4>Fatigue and hunger</h4><p>As rations fall, tired cardinals are more likely to fall ill, more grateful for care and readier to settle.</p><h4>Simony and integrity</h4><p>Even a rumour of bribery can raise your <b>reputation for simony</b>. Above 70, expect a public denunciation. Your <b>integrity</b> affects who will deal with you, whether you can sit on the committee on day 12 and how you fare at the end.</p>",
-    "<h4>Reading the College</h4><p>Select a name to open his dossier. The list shows his last tally and, if you’ve heard enough, whom he favours. <i>→ Savelli?</i> is hearsay. <i>→ Savelli</i> is reliable. A gold dot means you owe him something, a green one that he’s pledged to you.</p>",
+    "<h4>Reading the College</h4><p>Select a name to open his dossier. <i>→ Savelli?</i> means someone has suggested Savelli. The question mark disappears when two sources agree since the last vote. Check the ledger for conflicting reports. A gold dot means you owe him something, a green one that he’s pledged to you.</p>",
     "<h4>Your private ambition</h4><p>You’ll learn yours at the start and gain influence if you fulfil it. Della Porta, for instance, wants to be taken seriously as a candidate and to <i>escape unelected</i>.</p>",
     "<h4>Who notices your vote?</h4><p>A contender may seek you out if you keep voting for him. He’ll also notice if you stop. A vote for an elderly cardinal is often taken as a courtesy.</p>",
     "<h4>The crowns</h4><p>The ♕ panel shows each power\u0027s clients and current favour — including Naples\u0027 mid-conclave change of heart. The Bear and the Column (Orsini and Colonna) will never vote each other\u0027s cause, whatever you pay.</p>",
@@ -4291,7 +4635,7 @@ function restoreState(obj){
   return obj;
 }
 function hasSave(){
-  try{const raw=localStorage.getItem(SAVE_KEY);return !!raw&&validSavedState(JSON.parse(raw));}
+  try{const raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY));return !!raw&&validSavedState(JSON.parse(raw));}
   catch(e){return false;}
 }
 function saveGame(){
@@ -4302,7 +4646,7 @@ function saveGame(){
 }
 function resumeGame(){
   let raw=null;
-  try{raw=localStorage.getItem(SAVE_KEY);}catch(e){}
+  try{raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY));}catch(e){}
   if(!raw) return toast("No saved conclave found.");
   try{const restored=restoreState(JSON.parse(raw));S=restored;pickedId=S.playerId;if(DEBUG)window.S=S;
     $("#screen-select").classList.add("hidden");$("#screen-end").classList.add("hidden");$("#ceremony").classList.add("hidden");$("#screen-game").classList.remove("hidden");
@@ -4315,7 +4659,11 @@ function exportChronicle(){
   const src=S||null; if(!src) return;
   const lines=["Extra Omnes — Conclave 1492","Seed: "+src.seed,"Played as: "+(byId[src.playerId]?byId[src.playerId].name:src.playerId),"Electors: "+((src.initialElectors&&src.initialElectors.length)||present(src).length)+(((src.extraElectors||[]).length)?" (including "+(src.extraElectors||[]).map(function(id){return byId[id].short;}).join(", ")+")":""),""];
   (src.log||[]).forEach(function(e){lines.push((DATE_LABELS[e.day]||"")+": "+stripHTML(e.html));});
-  if(src.electedId) lines.push("","Elected: "+byId[src.electedId].name);
+  if(src.electedId){
+    lines.push("","Elected: "+byId[src.electedId].name);
+    const support=supportEvidence(src);
+    if(support)lines.push("Your part in the election. "+explainSupport(support));
+  }
   if(src.epilogue?.length){
     lines.push("","After the bells · an imagined epilogue");
     for(const scene of src.epilogue)lines.push("",scene.question,scene.choice,scene.consequence);
@@ -4383,9 +4731,20 @@ function init(){
   $("#a-den").addEventListener("click",doDenounce);
   $("#a-den").title="Publicly itemise a rival's bribes: his standing falls with the upright; bought men may break free. Risky with dirty hands.";
 }
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1492, read:()=>S, people:()=>CARDINALS,
+  safe:()=>!modalStack.length&&!S.queue?.length&&!S.pendingScrutiny&&S.flags.phase!=="ceremony"&&!BUSY,
+  serialise:()=>JSON.stringify(serialiseState()),
+  restore:()=>{resumeGame()},
+  launch:(id,extra,mode)=>{extraElectors=new Set(extra);pickedId=id;startGame()}
+};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
 
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

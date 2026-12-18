@@ -277,6 +277,8 @@ html{min-height:100%;background:#0b0e14;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(max-width:760px){body{background-attachment:scroll}}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the conclave</a>
@@ -1260,6 +1262,11 @@ function beginScrutiny(S,rawPlayerPicks){
 		if(!playerPicks.includes(joint.target)){
 			adjustMetric(S,"trust",-6);
 			addLog(S,"Your paper omits <b>"+ID[joint.target].short+"</b>. The waiting bench folds its instrument away. Trust falls by six.","warn");
+			if(joint.envoy){
+				strengthenLean(S,joint.college,joint.rival,1);
+				addMomentum(S,joint.rival,2);
+				addLog(S,"<b>"+ID[joint.envoy].short+"</b> takes your broken undertaking to the "+COLLEGE_KEY[joint.college].label+" bench. He now canvasses for <b>"+ID[joint.rival].short+"</b>.","warn");
+			}
 		}
 	}
 	const votes=[];
@@ -1298,6 +1305,9 @@ function beginScrutiny(S,rawPlayerPicks){
 		historical:(S.mode==="historical"&&HIST_NOTES[ballotNumber])||""
 	};
 	logScrutinyReading(S,record);
+	if(joint?.envoy){
+		record.gallery={...joint,result:playerPicks.includes(joint.target)?"kept":"broken"};
+	}
 	const perCollege=collegeTallies(votes,[]);
 	const immediate=electedNow(S,perCollege);
 	if(immediate){
@@ -1308,10 +1318,28 @@ function beginScrutiny(S,rawPlayerPicks){
 		return finalizeScrutiny(S,record,null,null);
 	}
 	if(joint&&playerPicks.includes(joint.target)){
-		const supporter=collegeMembers(joint.college)
-			.filter(m=>m.id!==S.playerId&&accessionLegal(S,record,m.id,joint.target))
-			.sort((a,b)=>utility(S,b.id,joint.target)-utility(S,a.id,joint.target))[0];
+		let supporter;
+		if(joint.private){
+			const promised=ID[joint.envoy];
+			if(!accessionLegal(S,record,promised.id,joint.target)){
+				record.gallery.result="paper";
+				addLog(S,"<b>"+promised.short+"</b> already named "+ID[joint.target].short+" on his paper. He cannot give a second voice.","deal",record.date);
+				S.playerStats.deals++;
+				return accessionPhase(S,record);
+			}
+			if(unitFrom([S.seed,"gallery",record.ballot,joint.envoy,joint.target].join("|"))*100>=joint.chance){
+				record.gallery.result="refused";
+				addLog(S,"<b>"+promised.short+"</b> hears your name read out and looks away. He has gone back on his word. His colleagues are still free to rise.","warn",record.date);
+				return accessionPhase(S,record);
+			}
+			supporter=promised;
+		}else{
+			supporter=collegeMembers(joint.college)
+				.filter(m=>m.id!==S.playerId&&accessionLegal(S,record,m.id,joint.target))
+				.sort((a,b)=>utility(S,b.id,joint.target)-utility(S,a.id,joint.target))[0];
+		}
 		if(supporter&&addAccession(S,record,supporter.id,joint.target)){
+			if(record.gallery)record.gallery.result="acceded";
 			addLog(S,"As your name is read, <b>"+supporter.short+"</b> rises for <b>"+ID[joint.target].short+"</b>. The bench honours its undertaking.","deal",record.date);
 			S.playerStats.deals++;
 			const winner=electedNow(S,collegeTallies(record.votes,record.accessions));
@@ -1340,6 +1368,7 @@ function alreadyNamesTarget(record,voterId,targetId){
 }
 function accessionLegal(S,record,voterId,targetId){
 	if(!ID[targetId])return false;
+	if(record.gallery?.result==="refused"&&record.gallery.envoy===voterId&&record.gallery.target===targetId)return false;
 	if(voterId===targetId)return false;
 	if(alreadyNamesTarget(record,voterId,targetId))return false;
 	return true;
@@ -1919,6 +1948,45 @@ function arrangeJointAccession(S,college,target){
 	addLog(S,"The "+COLLEGE_KEY[college].label+" will send one free voice to <b>"+ID[target].short+"</b> at the next accession, provided your paper names him.","deal");
 	return true;
 }
+
+/* An unsolicited, personal undertaking, less certain than the written instrument. */
+function galleryRequest(S){
+	if(S.mode!=="open"||S.pending||S.over||S.ballotNo<1||S.ballotNo>=MAX_SCRUTINIES-1||
+		S.flags.galleryReply||S.flags.jointAccession)return null;
+	const last=S.history[S.history.length-1];
+	const routes=coalitionRoutes(S).filter(r=>r.id!==S.playerId&&r.needs.length);
+	for(const route of routes.slice(0,3)){
+		for(const gap of route.needs){
+			if(gap.college==="anglia"&&!S.flags.blocBroken)continue;
+			const voters=collegeMembers(gap.college).filter(m=>m.id!==S.playerId&&m.id!==route.id&&
+				!last.votes.find(v=>v.voter===m.id)?.candidate.includes(route.id));
+			if(!voters.length)continue;
+			const envoy=voters[Math.floor(unitFrom(S.seed+"|delegate|"+S.ballotNo+"|"+gap.college)*voters.length)];
+			const rival=routes.find(r=>r.id!==route.id&&r.id!==envoy.id)?.id;
+			if(!rival)continue;
+			const confidence=Math.round(55+(S.metrics.trust-45)*.45-S.metrics.exposure*.25+(S.intel[envoy.id]||0)*12);
+			return {envoy:envoy.id, college:gap.college, target:route.id, rival, chance:clamp(confidence,25,92)};
+		}
+	}
+	return null;
+}
+function answerGallery(S,choice){
+	const request=galleryRequest(S);
+	if(!request||!["private","written","decline"].includes(choice))return false;
+	const who=ID[request.envoy].short;
+	if(choice==="written"){
+		if(!arrangeJointAccession(S,request.college,request.target))return false;
+	}else if(choice==="private"){
+		if(!spendAP(S))return false;
+		adjustMetric(S,"exposure",1);
+		addLog(S,"You take <b>"+who+"</b> at his word. If your paper names <b>"+ID[request.target].short+"</b>, he promises to rise. Your estimate of his reliability is "+request.chance+"%.","deal");
+	}else{
+		addLog(S,"You tell <b>"+who+"</b> you intend to keep your vote free.","");
+	}
+	if(choice!=="decline")S.flags.jointAccession={...request,private:choice==="private"};
+	S.flags.galleryReply=choice;
+	return true;
+}
 function actionProgramme(S,programmeKey){
 	const programme=PROGRAMMES.filter(function(entry){return entry.key===programmeKey})[0];
 	if(!programme)return failAction(S,"No such programme.");
@@ -2234,6 +2302,9 @@ function validateSavedState(data){
 	if(!savedRecord1417(data.personalPressure)||!savedRecord1417(data.flags)||!savedRecord1417(data.playerStats)||!savedRecord1417(data.player))return false;
 	const joint=data.flags.jointAccession;
 	if(joint&&(data.mode!=="open"||data.over||data.ballotNo<1||data.pendingBallot||data.playerId===joint.target||!IDS.includes(joint.target)||!COLLEGES.some(c=>c.key===joint.college)))return false;
+	if(joint&&(joint.envoy!=null||joint.private!=null)&&(!IDS.includes(joint.envoy)||joint.envoy===joint.target||joint.envoy===data.playerId||
+		collegeOf(joint.envoy)!==joint.college||!IDS.includes(joint.rival)||joint.rival===joint.target||
+		typeof joint.private!=="boolean"||!Number.isInteger(joint.chance)||joint.chance<25||joint.chance>92))return false;
 	if(!Array.isArray(data.history)||data.history.length!==data.ballotNo||!data.history.every((record,index)=>savedBallot1417(record,index))||!Array.isArray(data.log)||data.log.length>1500||!Array.isArray(data.intelLedger))return false;
 	if(data.history.length&&!sameCountMap1417(data.lastCounts,data.history[data.history.length-1].counts))return false;
 	if(data.pending!==null&&data.pending!==undefined&&!savedRecord1417(data.pending))return false;
@@ -2266,7 +2337,7 @@ function clearSave(){
 }
 function loadSaved(){
 	try{
-		const raw=localStorage.getItem(SAVE_KEY);
+		const raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY));
 		if(!raw)return null;
 		const parsed=JSON.parse(raw);
 		if(!validateSavedState(parsed))throw new Error("Invalid saved conclave");
@@ -2720,7 +2791,23 @@ function accessionBrief(S){
 function renderDecision(){
 	const box=$("decision");
 	box.innerHTML="";
-	if(!S.pending)return;
+	if(!S.pending){
+		const request=galleryRequest(S);
+		if(!request)return;
+		const who=ID[request.envoy].short, target=ID[request.target].short;
+		box.appendChild(el("h3","","A word from "+who));
+		box.appendChild(el("p","",who+" of the "+COLLEGE_KEY[request.college].label+" bench offers to rise for "+target+" if you put him on your next paper. You put the chance of his keeping his word at "+request.chance+"%. A private conversation can improve it. A written pledge binds the bench to supply one eligible voice."));
+		box.appendChild(el("p","hint","Leave "+target+" off your paper after agreeing and you lose 6 trust. "+who+" will canvass for "+ID[request.rival].short+"."));
+		const options=el("div","coalition-plan");
+		for(const [id,label,cost] of [["private","Take his word · 1 action, 1 exposure",1],["written","Get the bench’s pledge · 2 actions, 4 exposure",2],["decline","Keep your vote free",0]]){
+			const button=el("button","",label);
+			button.type="button";button.disabled=S.ap<cost;
+			button.addEventListener("click",()=>{if(answerGallery(S,id)){saveState();renderAll();}});
+			options.appendChild(button);
+		}
+		box.appendChild(options);
+		return;
+	}
 	const key=S.pending.key;
 	if(key==="holdout"){
 		const target=ID[S.pending.target];
@@ -2955,8 +3042,8 @@ function doScrutiny(){
 			UI.picks.forEach(function(id){chosen.appendChild(el("span","pickchip",ID[id].short))});
 			if(S.flags.jointAccession){
 				const joint=S.flags.jointAccession;
-				chosen.appendChild(el("p","hint",COLLEGE_KEY[joint.college].label+" expects "+ID[joint.target].short+" on this paper. "+
-					(UI.picks.includes(joint.target)?"You have included him.":"Omitting him costs 6 trust.")));
+				chosen.appendChild(el("p","hint",(joint.private?ID[joint.envoy].short:COLLEGE_KEY[joint.college].label)+" expects "+ID[joint.target].short+" on this paper. "+
+					(UI.picks.includes(joint.target)?"You have included him.":"Omitting him costs 6 trust."+(joint.envoy?" "+ID[joint.envoy].short+" will campaign for "+ID[joint.rival].short+".":""))));
 			}
 		}
 		chooser=appendFilterableChooser(body,{excludeSelf:true,isSelected:function(id){return UI.picks.indexOf(id)>=0},onPick:function(id){
@@ -3177,6 +3264,7 @@ function openRules(){
 		body.appendChild(el("h3","","Actions"));
 		body.appendChild(el("p","","You have three actions between scrutinies. Take soundings to estimate support, speak to one elector privately or try to bring a whole bench round. You can also propose a programme, promote a candidate or retire to pray. Speaking to the kings’ men through the wall tells you what the princes think. It increases court pressure and your exposure, but changes no votes directly."));
 		body.appendChild(el("h3","","Affinities across the benches"));
+		body.appendChild(el("p","","In open play, an elector may approach you after the first count. His word costs one action. Speak to him privately to improve the odds, or spend two actions to secure his bench’s written undertaking. Only a man who has yet to name the candidate can accede. Break your side of the bargain and the envoy will canvass for a rival. These approaches are imagined."));
 		Object.keys(TAG_HELP).forEach(function(tag){body.appendChild(el("p","",tag+": "+TAG_HELP[tag]))});
 		body.appendChild(el("h3","","What the sources tell us"));
 		body.appendChild(el("p","","Documented (chiefly from Cardinal Fillastre's conclave daybook, preserved via Heinrich Finke's Acta Concilii Constanciensis, and J. P. Adams's Sede Vacante 1417): the roster of fifty-three and the six-college rule; the enclosure on 8 November and the procedure day on the 9th; the first scrutiny's failure with no accession permitted; the second scrutiny's counts per college — Saluzzo 23, Colonna 24, Brogny 20, Correr 16 — the English six voting as one man under Henry V's written instruction; Adimari's accession as spokesman for twenty; the stall at fifteen cardinals; and the words of de Foix's accession for himself and Fillastre, \u201caccedimus nos duo\u201d. Modelled: the first scrutiny's exact distribution (Fillastre gives only its shape), every counterfactual line of play, all personality profiles, and every conclave that departs from St Martin's morning. Beaufort of Winchester appears only as the rumour he historically was — never as an elector."));
@@ -3394,6 +3482,7 @@ const CONSTANCE_1417_ENGINE={
 	initState:initState,beginScrutiny:beginScrutiny,playerAccede:playerAccede,resolveDecision:resolveDecision,
 	makeSounding:makeSounding,forecastCounts:forecastCounts,forecastColleges:forecastColleges,
 	actionColloquy:actionColloquy,colloquySnapshot:colloquySnapshot,rankedPreferences:rankedPreferences,
+	galleryRequest:galleryRequest,answerGallery:answerGallery,
 	thresholds:thresholds,thresholdFor:thresholdFor,electedNow:electedNow,collegeTallies:collegeTallies,
 	scoreGame:scoreGame,seriesScoreForVerdict:seriesScoreForVerdict,achievementsFor:achievementsFor,objectiveFor:objectiveFor,
 	papalNameForState:papalNameForState,regnalOptionsFor:regnalOptionsFor,feastName1417:feastName1417,
@@ -3408,6 +3497,17 @@ if(typeof window!=="undefined"){
 	window.__om=CONSTANCE_1417_ENGINE;
 }
 
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1417, read:()=>S, people:()=>ELECTORS,
+  safe:()=>true,
+  serialise:()=>JSON.stringify(S),
+  restore:()=>{resumeGame()},
+  launch:(id,extra,mode)=>{UI.selPlayer=id;startGame()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

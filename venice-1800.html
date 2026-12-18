@@ -289,6 +289,8 @@ html{min-height:100%;background:#0b0f14;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(max-width:760px){body{background-attachment:scroll}}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <div id="toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -760,7 +762,7 @@ function resolveColloquy(state,electorId,mode,candidateId=null){
 		modMetric("exposure",mode==="promise"?7:3);
 		if(mode==="promise"){
 			modMetric("secrecy",-5);
-			state.obligations.push({toId:electorId,candidateId,madeAt:state.ballotNo,status:"open"});
+			if(success)state.obligations.push({toId:electorId,candidateId,madeAt:state.ballotNo,status:"open"});
 		}
 	}
 	state.colloquies.push(result);
@@ -1153,12 +1155,19 @@ function queueIncomingApproach(){
 	if(S.pendingApproach||S.over)return null;
 	const seen=new Set(S.approachSeen);
 	let approach=null;
+	const leading=Math.max(...Object.values(S.lastCounts));
+	const debt=S.obligations.find(d=>d.madeAt<S.ballotNo&&d.toId!==S.playerId&&hasArrived(d.toId)&&
+		!seen.has("debt:"+d.toId)&&(S.lastCounts[d.candidateId]||0)<leading);
 	if(S.flags.imperialBloc&&!seen.has("bellisomi")){
 		approach={type:"bellisomi",visitorId:S.playerId==="caprara"?"braschi":"caprara"};
 	}else if(S.flags.spanishWarning&&!seen.has("mattei")){
 		approach={type:"mattei",visitorId:S.playerId==="antonelli"?"archetti":"antonelli"};
 	}else if(S.flags.committeeTalk&&!seen.has("third-name")){
 		approach={type:"third-name",visitorId:S.playerId==="dugnani"?"calcagnini":"dugnani"};
+	}else if(debt){
+		const visitorId=debt.toId;
+		const other=candidateLikelihoods(ID[visitorId],true).find(c=>![S.playerId,debt.candidateId].includes(c.candidate.id));
+		if(other)approach={type:"debt",visitorId,original:debt.candidateId,alternative:other.candidate.id};
 	}else if(unitFrom(`${S.seed}|incoming|${S.ballotNo}`)<.7){
 		const candidates=activeElectors().filter(e=>e.id!==S.playerId).sort((a,b)=>{
 			const ar=S.relationships[S.playerId][a.id]+profileSimilarity(ID[S.playerId],a);
@@ -1169,7 +1178,7 @@ function queueIncomingApproach(){
 		if(visitor&&!seen.has(`personal:${visitor.id}`))approach={type:"personal",visitorId:visitor.id};
 	}
 	if(approach){
-		const key=approach.type==="personal"?`personal:${approach.visitorId}`:approach.type;
+		const key=["personal","debt"].includes(approach.type)?approach.type+":"+approach.visitorId:approach.type;
 		S.approachSeen.push(key);
 		S.pendingApproach=approach;
 	}
@@ -1180,7 +1189,23 @@ function resolveIncomingApproach(choice,candidateId=null){
 	if(!approach)return null;
 	const visitor=ID[approach.visitorId];
 	let result={...approach,choice,candidateId};
-	if(approach.type==="bellisomi"){
+	if(approach.type==="debt"){
+		const {original,alternative}=approach;
+		const index=S.obligations.findIndex(d=>d.toId===visitor.id&&d.candidateId===original);
+		if(index<0||!["honour","decline"].includes(choice))return null;
+		if(choice==="honour"){
+			if(!spendAP())return null;
+			S.obligations.splice(index,1);
+			modSupport(alternative,1.15);
+			modRelationship(S.playerId,visitor.id,.25);
+			modMetric("trust",3);
+			log(`You make room for <b>${esc(visitor.short)}</b> to speak for ${esc(ID[alternative].short)}. He considers your promise discharged.`,"deal");
+		}else{
+			modRelationship(S.playerId,visitor.id,-.2);
+			modMetric("trust",-3);
+			log(`${esc(visitor.short)} folds the paper and takes it away. You still owe him a hearing.`,"event");
+		}
+	}else if(approach.type==="bellisomi"){
 		if(choice==="commit"){modSupport("bellisomi",.9);modMetric("adaptation",5);modRelationship(S.playerId,visitor.id,.25);S.player.endorsedId="bellisomi"}
 		else if(choice==="succession"){S.flags.bellisomiSuccession=true;modSupport("chiaramonti",.55);modMetric("compromise",7);modRelationship(S.playerId,visitor.id,.12)}
 		else{modMetric("secrecy",2);modRelationship(S.playerId,visitor.id,-.08)}
@@ -1205,7 +1230,15 @@ function presentIncomingApproach(){
 	const approach=S.pendingApproach;
 	if(!approach){render();return}
 	const visitor=ID[approach.visitorId];
-	if(approach.type==="bellisomi"){
+	if(approach.type==="debt"){
+		const {original,alternative}=approach;
+		const answer=choice=>{resolveIncomingApproach(choice);render()};
+		showModal(visitor.short+" calls in a promise",`<p>When ${esc(visitor.short)} agreed to help ${esc(ID[original].short)}, you promised him a voice in the settlement. He has brought you the figures. ${esc(ID[original].short)} has ${S.lastCounts[original]||0}, well short of the ${threshold()} required.</p>
+			<p>Could you gather a few friends to hear his case for ${esc(ID[alternative].short)}?</p>`,[
+			{label:"Give "+ID[alternative].short+" a hearing",small:"One action · help his rival, clear the debt and gain 3 trust. Your own endorsement stands.",fn:()=>answer("honour")},
+			{label:"Stand by the original name",small:"Keep your actions. Lose 3 trust and leave the debt outstanding (−8 role points).",fn:()=>answer("decline")}
+		],"",{mandatory:true});
+	}else if(approach.type==="bellisomi"){
 		showModal(`${visitor.short} asks for an answer`,`<p>${esc(visitor.short)} comes after compline without Bellisomi. Vienna is trying to stop Bellisomi reaching two thirds. Can he still count on you?</p>`,[
 			{label:"Stand by Bellisomi",small:"Carry his name and strengthen the accommodation cause.",fn:()=>{resolveIncomingApproach("commit");log(`You tell ${esc(visitor.short)} that Bellisomi may count on your name. The promise travels before breakfast.`,"deal");render()}},
 			{label:"Prepare an honourable succession",small:"If Bellisomi is blocked, turn his cause toward Chiaramonti.",fn:()=>{resolveIncomingApproach("succession");log(`You ask ${esc(visitor.short)} to think beyond Bellisomi without betraying him. Chiaramonti becomes a possible heir to the cause.`,"deal");render()}},
@@ -1330,7 +1363,7 @@ function conductPrivateSounding(electorId){
 function openPrivateAppealTargets(electorId,mode){
 	const elector=ID[electorId],candidates=ELECTORS.filter(c=>c.id!==electorId);
 	openFilteredCardinalPicker(mode==="promise"?`What will you ask of ${elector.short}?`:`Whose cause will you press with ${elector.short}?`,
-		mode==="promise"?"The promise is deliberately broad: influence in the first government of the new pontificate. It may win help, but the debt will survive the scrutiny.":"Choose the name you want him to carry. You may press your own candidacy or another cardinal's.",
+		mode==="promise"?"You offer him a voice in the settlement. If he accepts and your candidate falls behind, he may ask you to give another name a hearing. Each outstanding promise costs eight role points.":"Choose the name you want him to carry. You may press your own candidacy or another cardinal's.",
 		candidates,candidate=>{
 			if(!spendAP())return;
 			const result=resolveColloquy(S,electorId,mode,candidate.id);
@@ -1339,7 +1372,7 @@ function openPrivateAppealTargets(electorId,mode){
 				?`In private, <b>${esc(elector.short)}</b> agrees to help <b>${esc(candidate.short)}</b>${mode==="promise"?" after you promise him a voice in the settlement":""}.`
 				:`<b>${esc(elector.short)}</b> refuses the request for <b>${esc(candidate.short)}</b>. ${mode==="promise"?"Even the offered place does not bridge the distance.":"He asks you not to repeat the conversation."}`,"deal");
 			render();
-			showModal(result.success?"An undertaking":"A courteous refusal",`<p>${result.success?`${esc(elector.name)} will carry ${esc(candidate.name)} into his next conversations.`:`${esc(elector.name)} will not move for ${esc(candidate.name)} on present terms.`}</p><div class="callout"><b>${Math.round(result.chance*100)}% chance</b> · ${esc(appealFitLabel(electorId,candidate.id))}${mode==="promise"?" · obligation recorded":""}</div>`,[]);
+			showModal(result.success?"An undertaking":"A courteous refusal",`<p>${result.success?`${esc(elector.name)} will carry ${esc(candidate.name)} into his next conversations.`:`${esc(elector.name)} will not move for ${esc(candidate.name)} on present terms.`}</p><div class="callout"><b>${Math.round(result.chance*100)}% chance</b> · ${esc(appealFitLabel(electorId,candidate.id))}${mode==="promise"&&result.success?" · obligation recorded":""}</div>`,[]);
 		},candidate=>`${alignmentWithPlayer(candidate.id).score}% aligned with you · ${appealFitLabel(electorId,candidate.id)}`,{focusSearch:true});
 }
 function actionLeverage(){
@@ -1818,7 +1851,14 @@ function validateVeniceSave(data){
 	if(!Array.isArray(data.colloquies)||data.colloquies.length>(data.ballotNo+1)*6||!data.colloquies.every(item=>isRecord(item)&&ID[item.electorId]&&item.electorId!==data.playerId&&["sound","press","promise"].includes(item.mode)&&Number.isInteger(item.ballot)&&item.ballot>=1))return false;
 	if(!isRecord(data.intel)||!Object.entries(data.intel).every(([id,item])=>ID[id]&&isRecord(item)&&item.electorId===id&&ID[item.preferredId]&&(item.alternateId===null||ID[item.alternateId])&&["firm","leaning","unsettled"].includes(item.confidence)&&Number.isInteger(item.ballot)&&Number.isInteger(item.heardAt)))return false;
 	if(!Array.isArray(data.obligations)||!data.obligations.every(item=>isRecord(item)&&ID[item.toId]&&ID[item.candidateId]&&Number.isInteger(item.madeAt)&&item.madeAt>=0&&item.status==="open"))return false;
-	if(!Array.isArray(data.approachSeen)||!data.approachSeen.every(key=>typeof key==="string")||(data.pendingApproach!==null&&(!isRecord(data.pendingApproach)||!["bellisomi","mattei","third-name","personal"].includes(data.pendingApproach.type)||!ID[data.pendingApproach.visitorId])))return false;
+	if(!Array.isArray(data.approachSeen)||!data.approachSeen.every(key=>typeof key==="string")||(data.pendingApproach!==null&&(!isRecord(data.pendingApproach)||!["bellisomi","mattei","third-name","personal","debt"].includes(data.pendingApproach.type)||!ID[data.pendingApproach.visitorId])))return false;
+	const approach=data.pendingApproach;
+	if(approach?.type==="debt"){
+		const {visitorId,original,alternative}=approach;
+		if(data.over||![visitorId,original,alternative].every(id=>typeof id==="string"&&Object.hasOwn(ID,id)))return false;
+		if(visitorId===data.playerId||[visitorId,original,data.playerId].includes(alternative))return false;
+		if(!data.obligations.some(d=>d.toId===visitorId&&d.candidateId===original&&d.madeAt<data.ballotNo))return false;
+	}
 	for(let i=0;i<data.history.length;i++){
 		const h=data.history[i],electors=i===0?34:35,required=Math.ceil(electors*2/3);
 		if(!isRecord(h)||h.ballot!==i+1||h.electors!==electors||h.threshold!==required||typeof h.date!=="string"||!savedVeniceRollIsValid(h.roll,h.ballot)||!savedCountsMatch(h.counts,h.roll))return false;
@@ -1845,9 +1885,9 @@ function saveGame(){
 	try{localStorage.setItem(SAVE_KEY,JSON.stringify({...S,schemaVersion:SAVE_SCHEMA,rng:null,rngState:S.rng.state,savedAt:Date.now()}));toast("Conclave sealed in this browser.")}
 	catch(error){toast(`Could not seal the conclave: ${error&&error.name||"storage error"}.`)}
 }
-function hasSave(){try{return !!localStorage.getItem(SAVE_KEY)}catch(_){return false}}
+function hasSave(){try{return !!(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY))}catch(_){return false}}
 function readSavedGame(){
-	let raw;try{raw=localStorage.getItem(SAVE_KEY)}catch(_){return null}
+	let raw;try{raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY))}catch(_){return null}
 	if(!raw)return null;
 	try{
 		const data=JSON.parse(raw);
@@ -1866,6 +1906,7 @@ function resumeGame(){
 	else{$("#screen-end").classList.add("hidden");$("#screen-game").classList.remove("hidden");render()}
 	scrollToTop();
 	toast("Sealed conclave resumed.");
+	if(!S.over&&S.pendingApproach)presentIncomingApproach();
 }
 function endGame(){
 	const winner=ID[S.electedId];
@@ -2122,6 +2163,17 @@ const VENICE_1800_ENGINE={ELECTORS,ID,initState,conductBallot,runHeadless,active
 if(typeof module!=="undefined")module.exports=VENICE_1800_ENGINE;
 if(typeof window!=="undefined")window.__om=VENICE_1800_ENGINE;
 if(typeof document!=="undefined")wire();
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1800, read:()=>S, people:()=>ELECTORS,
+  safe:()=>true,
+  serialise:()=>JSON.stringify({...S,schemaVersion:SAVE_SCHEMA,rng:null,rngState:S.rng.state,savedAt:Date.now()}),
+  restore:()=>{resumeGame()},
+  launch:(id,extra,mode)=>{pickedId=id;startPicked()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

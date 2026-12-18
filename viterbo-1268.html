@@ -152,6 +152,9 @@ header.mast .date{font-family:var(--mono);font-size:.8rem;color:var(--parch-dim)
 .coachbox .ct{font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:.35rem}
 .coachbox .coachx{margin-top:.5rem;font-size:.78rem;padding:.25rem .6rem}
 #actionbar{border-top:1px solid var(--line);margin-top:.7rem;padding-top:.7rem}
+#sick-call:not(:empty){border-left:2px solid var(--gold);padding:.2rem .65rem .45rem;margin:.4rem 0 .8rem;font-size:.94rem}
+#sick-call p{margin:.25rem 0 .45rem}
+#sick-call button{margin:.2rem .35rem 0 0;max-width:100%;white-space:normal}
 .ap-pips{display:inline-flex;gap:5px;margin-left:.6rem;vertical-align:middle}
 .pip{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 4px rgba(198,155,65,.5)}
 .pip.spent{background:var(--line);box-shadow:none}
@@ -371,6 +374,8 @@ input[type=checkbox]{accent-color:var(--scarlet)}
 html{min-height:100%;background:#0e1216;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <script>
@@ -427,6 +432,7 @@ window.onerror=function(m,s,l,c){var w=document.getElementById("jswarn");
     <div id="coach"></div>
     <div id="log"></div>
     <div id="actionbar">
+      <div id="sick-call"></div>
       <div class="acts">
         <button id="a-coll">⚜ Colloquy</button>
         <button id="a-addr">⚜ Address the benches</button>
@@ -1358,6 +1364,17 @@ function beginScrutiny(S, playerPicks){
   if(supplied && (!S.playerId || !canVote(S,S.playerId))) throw new Error("the player is not entitled to vote in this scrutiny");
   var maxNames=scrutinyMaxNames(S);
   var playerBallot=supplied ? validateBallot(S,S.playerId,playerPicks,maxNames) : null;
+  // A promise cannot survive the death, withdrawal or departure of its beneficiary.
+  if(S.myPledgeTo&&!canBeElected(S,S.myPledgeTo)) S.myPledgeTo=null;
+  if(supplied&&S.myPledgeTo&&!playerBallot.includes(S.myPledgeTo)){
+    const note=S.flags.sickCall;
+    if(note?.choice!=="promise"||note.sender!==S.myPledgeTo){
+      S.flags.brokePromise=true;
+      bumpRel(S,S.myPledgeTo,S.playerId,-2);
+      log(S,"You leave <b>"+nameOf(S.myPledgeTo)+"</b> off the paper despite your promise.","deal");
+    }
+    S.myPledgeTo=null;
+  }
   var voters=votingToday(S);
   var P={turn:S.turn, number:S.scrutinies.length+1, electors:voters.length, votes:{}, running:{}, accessions:[], threshold:threshold(S)};
   voters.forEach(function(v){
@@ -1429,6 +1446,7 @@ function playerAccede(S, to){
 }
 function finalizeScrutiny(S){
   var P=S.pendingScrutiny; if(!P) return {};
+  settleSickCall(S,P);
   S.scrutinies.push(P);
   S.lastTally={}; for(var c in P.running) S.lastTally[c]=P.running[c];
   S.lastFinal=S.lastTally;
@@ -1537,6 +1555,88 @@ function runNight(S){
   charlesProgram(S); riccardoProgram(S); orsiniProgram(S); toledoProgram(S); carersProgram(S); quietProgram(S); defectionCheck(S);
 }
 
+/* A letter from a household. Its report is fixed before the player sees it.
+   Use a separate keyed draw so an unanswered letter cannot alter the election. */
+function sendSickCall(S){
+  delete S.flags.sickCall;
+  if(S.myPledgeTo&&!canBeElected(S,S.myPledgeTo)) S.myPledgeTo=null;
+  if(!canVote(S,S.playerId)||S.turn<4||S.turn-(S.flags.lastSickCall||0)<4||S.flags.forcedCompact)return;
+  const others=present(S).filter(id=>id!==S.playerId&&canBeElected(S,id));
+  const patient=others.filter(id=>id!==S.myPledgeTo&&S.cards[id].vig<3.2)
+    .sort((a,b)=>S.cards[a].vig-S.cards[b].vig)[0];
+  if(!patient)return;
+  const ranked=others.filter(id=>id!==patient&&canVote(S,id))
+    .sort((a,b)=>(S.lastTally[b]||0)-(S.lastTally[a]||0)||rel(S,b,patient)-rel(S,a,patient));
+  const sender=S.myPledgeTo||ranked[0];
+  if(!sender)return;
+  const names=present(S).filter(id=>id!==patient&&canBeElected(S,id))
+    .sort((a,b)=>utility(S,patient,b,{strategic:S.turn>=8})-utility(S,patient,a,{strategic:S.turn>=8}));
+  const rumour=hashSeed([S.seed,S.turn,patient,"visit"].join("|"))%100;
+  const heard=names[rumour<(S.cards[patient].sounded?85:60)?0:1]||names[0];
+  S.flags.sickCall={turn:S.turn,sender,patient,heard};
+  S.flags.lastSickCall=S.turn;
+  log(S,"A servant from <b>"+nameOf(sender)+"</b> asks you to visit "+nameOf(patient)+". He thinks the sick man favours "+nameOf(heard)+".","deal");
+}
+function nurseCardinal(S,id){
+  const c=S.cards[id];
+  c.vig=clamp(c.vig+1.2,0,6); if(c.vig>=2)c.ill=false;
+  S.grat[id]=(S.grat[id]||0)+1;
+  bumpRel(S,id,S.playerId,1);
+  S.flags.tends=(S.flags.tends||0)+1;
+  if(byId[id].dies){ S.flags.tendedDoomed=true;
+    S.flags.tendedDying=S.flags.tendedDying||{}; S.flags.tendedDying[id]=true; }
+}
+function answerSickCall(S,choice){
+  const note=S.flags.sickCall;
+  if(!note||note.turn!==S.turn||note.choice||S.over||S.pendingScrutiny||S.scrutinyDone||S.compact.formed||
+     !canVote(S,S.playerId)||!canBeElected(S,note.sender)||!canBeElected(S,note.patient)||
+     !["promise","visit","decline"].includes(choice))return false;
+  if(choice==="promise"&&S.myPledgeTo&&S.myPledgeTo!==note.sender)return false;
+  if(choice==="decline"){
+    note.choice=choice;
+    log(S,"You return the note to "+nameOf(note.sender)+" unanswered.","deal");
+    return true;
+  }
+  if(!S.ap||S.cards[note.patient].vig>=3.2)return false;
+  S.ap--;
+  note.choice=choice;
+  nurseCardinal(S,note.patient);
+  const patient=nameOf(note.patient),sender=nameOf(note.sender);
+  const terms=choice==="promise"?"You give "+sender+" your word for this scrutiny. He agrees to speak on your behalf if you keep it.":
+    "You make no new promise. Your integrity rises by one.";
+  if(choice==="visit")S.integrity=clamp(S.integrity+1,0,100);
+  log(S,"You bring broth to <b>"+patient+"</b>. "+(canVote(S,note.patient)?"He is fit to vote. ":"He is still too ill to vote. ")+terms,"deal");
+  return true;
+}
+function settleSickCall(S,P){
+  const note=S.flags.sickCall;
+  if(!note||note.turn!==P.turn||!["visit","promise"].includes(note.choice)||note.settled)return;
+  const {sender,patient,heard}=note;
+  note.settled=true;
+  const paper=P.votes[patient];
+  note.correct=paper?paper.includes(heard):null;
+  log(S,"The servant thought "+nameOf(patient)+" favoured "+nameOf(heard)+". "+
+    (!paper?"He was too ill to vote.":note.correct?"The name was on his paper.":"His paper named "+(paper.map(nameOf).join(" and ")||"no one")+"."),"deal");
+  if(note.choice==="promise"&&P.votes[S.playerId]&&canBeElected(S,sender)){
+    note.kept=P.votes[S.playerId].includes(sender);
+    const source=nameOf(sender);
+    if(note.kept){
+      bumpRel(S,sender,S.playerId,1);
+      bumpRel(S,patient,S.playerId,1);
+      S.blame=Math.max(0,S.blame-3);
+      log(S,"You kept your word. <b>"+source+"</b> defends you before the benches. Blame falls by up to three.","deal");
+    }else{
+      S.flags.brokePromise=true;
+      bumpRel(S,sender,S.playerId,-2);
+      S.blame=clamp(S.blame+5,0,100);S.blameMax=Math.max(S.blameMax,S.blame);
+      const seal=S.cards[S.playerId].promisesFrom[sender];
+      delete S.cards[S.playerId].promisesFrom[sender];
+      log(S,"You omitted <b>"+source+"</b>. He tells the benches you broke your word."+(seal?" He withdraws his promise of patronage.":"")+" Blame rises by five.","deal");
+    }
+  }
+  P.sickCall={...note};
+}
+
 /* ---------- turn advance ---------- */
 function advanceTurn(S){
   if(S.turn===6 && S.cards.pironti && !S.cards.pironti.dead){
@@ -1554,6 +1654,7 @@ function advanceTurn(S){
   if(S.stage===2){ S.rooflessTurns=(S.rooflessTurns||0)+1; }
   S.exhaust += 0.18 + 0.12*S.stage + 0.25*S.rations + S.weather.sev*exposure(S)*0.18 + (S.kingsHere?0.4:0);
   vigourTick(S);
+  sendSickCall(S);
   if(exposure(S)>0){
     log(S,"<b>Weather over the open hall:</b> "+S.weather.label+".","weather");
   }
@@ -2024,6 +2125,10 @@ function validateSavedState(raw,version){
     if(!plainObject(X[k])) saveError("invalid "+k);
   });
   if(X.historicalMode===undefined && version===1) X.historicalMode=false;
+  const call=X.flags.sickCall;
+  if(call&&(!plainObject(call)||call.turn!==X.turn||![call.sender,call.patient,call.heard].every(id=>X.ids.includes(id))||
+      new Set([call.sender,call.patient,X.playerId]).size!==3||call.patient===call.heard||
+      (call.choice!=null&&!["promise","visit","decline"].includes(call.choice))))saveError("invalid household request");
   if(typeof X.historicalMode!=="boolean") saveError("invalid historical mode");
   if(!Array.isArray(X.scrutinies) || !Array.isArray(X.log) || !Array.isArray(X.votedBallots) || !Array.isArray(X.ach)) saveError("invalid history");
   X.scrutinies.forEach(function(P){validateSavedScrutiny(P,X.ids);});
@@ -2325,11 +2430,36 @@ function renderMotionButton(){
 }
 function renderAll(){
   renderMast(); renderRoster(); renderBoard(); renderMeters(); renderLedger(); renderLog(); renderDaybtn(); renderMotionButton();
+  renderSickCall();
   var meAway=S.playerId&&S.cards[S.playerId]&&(S.cards[S.playerId].away||S.cards[S.playerId].dead);
   var can=S.ap>0 && !S.over && !S.compact.formed && !S.scrutinyDone && !meAway;
   $("#a-pow").textContent=S.kingsHere&&!S.flags.spokeToKings?"♕ Receive the kings":"♕ Treat with the powers";
   ["a-coll","a-addr","a-dev","a-tend","a-pow","a-city"].forEach(function(id){ var b=$("#"+id); if(b) b.disabled=!can; });
   $("#a-night").disabled = S.compact.formed || S.over || S.nightUsed || !S.scrutinyDone || meAway;
+}
+
+function renderSickCall(){
+  const box=$("#sick-call"), note=S.flags.sickCall;
+  box.innerHTML="";
+  if(!note||S.over||S.scrutinyDone||S.compact.formed||note.settled||!canVote(S,S.playerId)||
+    !canBeElected(S,note.sender)||!canBeElected(S,note.patient))return;
+  const sender=nameOf(note.sender),patient=nameOf(note.patient);
+  if(note.choice){
+    if(note.choice==="promise")box.appendChild(h("b",null,"Your word to "+sender+" stands for this scrutiny."));
+    return;
+  }
+  if(S.cards[note.patient].vig>=3.2)return;
+  box.appendChild(h("b",{class:"goldtx"},"A request from "+sender));
+  box.appendChild(h("p",null,"Will you take broth to "+patient+" and name "+sender+" on your next paper? His servant thinks "+patient+" favours "+nameOf(note.heard)+". "+
+    (S.cards[note.patient].ill?(S.cards[note.patient].vig+1.2>=2?"A visit would bring him back to the vote.":"One visit won’t get him back to the vote."):"He can still vote.")+
+    " Keep your word and "+sender+" will defend you. Break it and you risk his patronage and gain 5 blame."));
+  function option(choice,label,disabled){
+    const b=h("button",{onclick:function(){if(answerSickCall(S,choice))renderAll();}},label);
+    b.disabled=!!disabled;box.appendChild(b);
+  }
+  if(!S.myPledgeTo||S.myPledgeTo===note.sender)option("promise","Visit and promise your vote · 1 action",!S.ap);
+  option("visit","Visit only · 1 action",!S.ap);
+  option("decline","Decline");
 }
 
 /* ---------- coach ---------- */
@@ -2586,6 +2716,9 @@ function doOffer3(id,label,v,uid,form,isGift,night){
   if(night) advanceFlow();
 }
 function doVoicePledge(id,night){
+  const call=S.flags.sickCall;
+  if(S.myPledgeTo===id){toast("He already has your word.");return;}
+  if(!night&&call?.choice==="promise"&&!call.settled){toast("You have already promised your voice for this scrutiny.");return;}
   if(!commitOfferCost(night)) return;
   if(S.myPledgeTo && S.myPledgeTo!==id){ S.flags.brokePromise=true; bumpRel(S,S.myPledgeTo,S.playerId,-2);
     log(S,"Your old pledge to <b>"+nameOf(S.myPledgeTo)+"</b> is quietly abandoned. Quietly, but not invisibly.","deal"); }
@@ -2659,13 +2792,7 @@ function actDevotions(){
 function actTend(){
   pickTarget("Tend the sick — whom?", function(id){ return S.cards[id].vig<3.2; }, function(id){
     if(!spendAP()) return;
-    var c=S.cards[id];
-    c.vig=clamp(c.vig+1.2,0,6); if(c.vig>=2) c.ill=false;
-    S.grat[id]=(S.grat[id]||0)+1;
-    bumpRel(S,id,S.playerId,1);
-    S.flags.tends=(S.flags.tends||0)+1;
-    if(byId[id].dies){ S.flags.tendedDoomed=true;
-      S.flags.tendedDying=S.flags.tendedDying||{}; S.flags.tendedDying[id]=true; }
+    nurseCardinal(S,id);
     log(S,"You sit the evening with <b>"+byId[id].name+"</b> — broth, a fire coaxed from wet wood, the psalms he asks for. "+(byId[id].dies?"You both know what you are tending towards. He is grateful anyway.":"By morning he is stronger."),"holy");
     renderAll();
   });
@@ -2865,12 +2992,13 @@ function startScrutinyUI(){
       }},nameOf(id),h("small",null,"last count "+(S.lastTally[id]||0)+" · "+leanGlyph(byId[id].ang)));
       btnOf[id]=b; g.appendChild(b);
     });
-    if(S.myPledgeTo && btnOf[S.myPledgeTo]){ picks.push(S.myPledgeTo); btnOf[S.myPledgeTo].classList.add("gold"); }
+    const visit=S.flags.sickCall;
+    const owed=S.myPledgeTo||(visit?.choice==="promise"&&!visit.settled?visit.sender:null);
+    if(owed && btnOf[owed]){ picks.push(owed); btnOf[owed].classList.add("gold"); }
+    if(visit?.choice==="promise")mo.appendChild(h("p",{class:"goldtx"},"You promised to name "+nameOf(visit.sender)+". Leaving him off costs 5 blame and his patronage."));
     mo.appendChild(g);
     var row=h("div",{class:"choices"});
     row.appendChild(h("button",{class:"primary",onclick:function(){
-      if(S.myPledgeTo && picks.indexOf(S.myPledgeTo)<0){ S.flags.brokePromise=true; bumpRel(S,S.myPledgeTo,me,-2); S.myPledgeTo=null;
-        log(S,"Your pledge is broken at the urn itself. These things are always known.","deal"); }
       close(); runCeremony(picks);
     }},"Cast the ballot"));
     mo.appendChild(row);
@@ -3605,6 +3733,7 @@ function openManual(){
       "<p>From Clement IV's death (29 November 1268) to the election of Gregory X (1 September 1271) the Church had no head for 1,006 days — the longest vacancy ever. The magistrates of Viterbo locked the cardinals in (<i>cum clave</i>: the word conclave is born here), cut their food towards bread and water, and stripped the roof of the palace hall. The deadlock finally broke by <i>compromissum</i>: six cardinals, sworn, chose an absent crusader. In 1274 the new pope wrote the whole ordeal into law as <i>Ubi periculum</i>.</p>"+
       "<h4>A turn</h4><p>Each turn covers one or two months and holds one <b>represented scrutiny</b> (the real College balloted far more often — at least 137 times; each turn's count stands for that stretch's decisive division). Order: 3 actions → scrutiny (with <b>accessus</b>: after the count, electors may publicly cross to a leader) → one night errand → the weeks pass.</p>"+
       "<h4>Votes</h4><p>Approval ballots of up to two names (three in the early courtesy rounds); two-thirds of those voting elects. The blocs are real: hard partisans of Charles and hard partisans of the Empire never cross to each other's extremes — that is the deadlock, and it is why no scrutiny elected anyone for three years.</p>"+
+      "<h4>A sick colleague</h4><p>From the fourth turn a household may ask you to tend a sick man and pledge one vote. A servant’s report can be wrong. The next count will tell you. A visit costs one action. You can help without promising your vote. If you promise and then omit the sender, expect him to withdraw his patronage and blame you for the delay. The requests are imagined.</p>"+
       "<h4>Vigour, the palace, the weather</h4><p>Every cardinal has vigour. Enclosure, thin rations, age and weather drain it; below 2 a man is too ill to vote. At 0.4 or less, men aged 60 and over risk death. Once the roof is off, the summer heat and winter snow reach the benches. Tending a sick man can bring him back for the next vote. Two deaths are fixed by history — Pironti (October 1269) and Báncsa (July 1271) — and playing either man scores you on legacy, not survival.</p>"+
       "<h4>Promises & blame</h4><p>Offers are era-true: legations, rectorates, rich sees, red hats, the vacant Vice-Chancellorship — payable only if you are elected — plus small gifts in hand. Sealed words pull hardest and leak worst. <b>Blame</b> is the College's and the city's sense that <i>you</i> are the deadlock; the upright shun the blamed, and it is scored against you.</p>"+
       "<h4>The powers</h4><p>Charles works the French benches by envoy and arrives in person only in March 1271 — with the new French king, Philip. Castile's claimant flatters the imperial bench; Edward's letters from Acre slowly give the name <b>Visconti</b> substance; and the Commune of Viterbo has a patience meter with consequences.</p>"+
@@ -3624,7 +3753,7 @@ function openManual(){
 
 /* ---------- persistence ---------- */
 var SAVE_KEY="extraOmnesViterbo1268", COMPACT_KEY=SAVE_KEY+".compact";
-function hasSave(key){ try{return !!localStorage.getItem(key||SAVE_KEY);}catch(e){return false;} }
+function hasSave(key){ try{return !!(globalThis.window?.EOBinding?.source ?? localStorage.getItem(key||SAVE_KEY));}catch(e){return false;} }
 function saveGame(){
   if(!S||S.over) return toast("No living vacancy to seal.");
   if(modalStack.length || !$("#ceremony").classList.contains("hidden")) return toast("Close the current business first.");
@@ -3632,7 +3761,7 @@ function saveGame(){
   catch(e){ toast("This browser would not allow a seal."); }
 }
 function resumeGame(key){
-  var raw=null; try{ raw=localStorage.getItem(key||SAVE_KEY); }catch(e){}
+  var raw=null; try{ raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(key||SAVE_KEY)); }catch(e){}
   if(!raw) return toast("No sealed vacancy found.");
   try{
     S=restoreState(JSON.parse(raw)); pickedId=S.playerId; historicalModeSel=!!S.historicalMode; if($("#histmode")) $("#histmode").checked=historicalModeSel; if(DEBUG) window.S=S;
@@ -3734,11 +3863,23 @@ window.__om = {
   present:present, canVote:canVote, canBeElected:canBeElected, votingToday:votingToday, threshold:threshold, utility:utility,
   chooseBallot:chooseBallot, beginScrutiny:beginScrutiny, playerAccede:playerAccede, npcAccessusPass:npcAccessusPass,
   finalizeScrutiny:finalizeScrutiny, runNight:runNight, advanceTurn:advanceTurn,
+  answerSickCall:answerSickCall,
   attemptCompromise:attemptCompromise, formCompact:formCompact,
   committeeTops:committeeTops, committeeCheck:committeeCheck, committeeSettlementResult:committeeSettlementResult, runCommitteeHeadless:runCommitteeHeadless,
   serialiseState:serialiseState, restoreState:restoreState, mulberry:mulberry, hashSeed:hashSeed,
   electorPool:electorPool, rollWeather:rollWeather, exposure:exposure
 };
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1268, read:()=>S, people:()=>CARDINALS,
+  safe:()=>!modalStack.length&&!S.queue?.length&&!S.pendingScrutiny&&document.getElementById("ceremony").classList.contains("hidden"),
+  serialise:()=>JSON.stringify(serialiseState(S)),
+  restore:()=>{resumeGame()},
+  launch:(id,extra,mode)=>{extraSel=Object.fromEntries(extra.map(id=>[id,true]));historicalModeSel=mode==="historical";pickedId=id;startGame()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

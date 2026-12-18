@@ -1,0 +1,557 @@
+/* Shared career record. Elections retain their own state, random stream and save format.
+   Checkpoints are local records, never accepted from a link. */
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const page=new URL(location.href);
+const params=page.searchParams;
+const html=(tag,cls,body)=>{const el=document.createElement(tag);el.className=cls;el.innerHTML=body;return el};
+const get=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
+const remove=k=>{try{localStorage.removeItem(k)}catch(_){}};
+const files={
+  1061:["in-nomine-domini-1061","In Nomine Domini","30–50","Demanding","anselm","Anselm of Baggio was elected Alexander II. His claim was contested until Mantua.","inomine1061.save.v2"],
+  1268:["viterbo-1268","Viterbo","45–75","Demanding","visconti","In 1271 a committee of six chose Tebaldo Visconti, who was away at Acre.","extraOmnesViterbo1268"],
+  1378:["april-1378","The Broken Conclave","15–25","Moderate","prignano","Prignano became Urban VI after the one documented scrutiny. The later election at Fondi began the schism.","eo-1378-save-v1"],
+  1417:["constance-1417","Constance","25–45","Demanding","colonna","Oddone Colonna became Martin V. All six bodies had to give him two thirds separately.","extra-omnes-1417-v1"],
+  1458:["accession-1458","The Accession","15–25","Moderate","piccolomini","Piccolomini became Pius II after accessions on the second scrutiny.","extra-omnes-1458-v1"],
+  1492:["1492","The Keys of Heaven","20–40","First game","borgia","Borgia became Alexander VI on 11 August. The cardinals entered on 6 August.","extra-omnes-1492-save"],
+  1559:["carafa-winter-1559","The Carafa Winter","40–70","Demanding","medici","Giovanni Angelo Medici was elected on Christmas Day as Pius IV after more than three months.","extra-omnes-1559-v1"],
+  1800:["venice-1800","The Island Conclave","25–45","Moderate","chiaramonti","Barnaba Chiaramonti became Pius VII at San Giorgio Maggiore on 14 March 1800.","extra-omnes-venice-1800-v4"],
+  1903:["1903","The Last Veto","20–35","Moderate","sarto","Giuseppe Sarto was elected Pius X on the seventh scrutiny after the veto against Rampolla.","extra-omnes-1903-v1"],
+  1978:["october-1978","October 1978","15–30","First game","wojtyla","Karol Wojtyła became John Paul II on the eighth ballot. Individual papers are simulated.","extra-omnes-1978-v2"],
+  2025:["may-2025","The College of Strangers","25–50","Moderate","prevost","Robert Francis Prevost became Leo XIV on the fourth ballot. Individual votes remain secret.",null]
+};
+const catalogue=Object.entries(files);
+const recordKey="eo.history.v1";
+const careerKey="eo.borgia.1";
+function remember(row){
+  const list=get(recordKey);
+  const all=Array.isArray(list)?list.filter(x=>x&&x.id!==row.id):[];
+  return put(recordKey,[row,...all].slice(0,300));
+}
+function recordCareer(s){
+  for(const [index,r] of s.results.entries()){
+    const id="career-"+s.seed+"-"+r.year;
+    const actual=["siena","pietro","friar","cibo","borgia"][index];
+    const name=window.Borgia?.names[r.winner]||r.winner||"Unresolved";
+    remember({id,at:Date.now(),year:r.year,player:"Borgia · career",winner:name,won:r.winner==="borgia",maker:r.broker,matched:r.winner===actual,seed:s.seed});
+  }
+}
+window.EOFolio={recordCareer};
+function directory(){
+  const paths=$(".paths");
+  if(!paths)return;
+  const zone=html("div","eo-home","");
+  paths.before(zone);
+  function refresh(){
+    const items=get(recordKey),history=Array.isArray(items)?items.filter(x=>x&&typeof x==="object"):[];
+    const unfinished=[];
+    for(const [year,[file,title,min,difficulty,,,native]] of catalogue){
+      const a=$('a.card[href="./'+file+'.html"]');
+      if(a&&!a.querySelector(".eo-estimate"))a.querySelector(".open")?.before(html("span","eo-estimate",safe(min+" min · "+difficulty)));
+      const row=get("eo.continue."+year);
+      const old=native&&get(native);
+      if(row?.active)unfinished.push({at:row.at,label:title+" · "+row.player+" · "+row.label,url:file+".html?resume=folio"});
+      else if(!row&&old&&!old.over&&!old.S?.over)unfinished.push({at:0,label:title+" · saved game",url:file+".html?resume=native"});
+    }
+    const career=get(careerKey);
+    if(career?.state&&career.state.results?.length<5)unfinished.push({at:career.at,label:"Borgia · "+[1458,1464,1471,1484,1492][career.state.index],url:"borgia.html?continue=1"});
+    unfinished.sort((a,b)=>b.at-a.at);
+    const resumes=unfinished.map(x=>`<a href="./${x.url}">${safe(x.label)} →</a>`).join("");
+    const won=history.filter(x=>x.won).length, made=history.filter(x=>x.maker).length, matched=history.filter(x=>x.matched).length;
+    zone.innerHTML=`
+      ${resumes?'<details open><summary>Continue playing</summary><div class="eo-links">'+resumes+'</div></details>':""}
+      <details><summary>My elections · ${history.length} recorded</summary>
+      <p>${won} elected pope · ${made} as pope-maker · ${matched} historical winners</p>
+      <p>Results stay in this browser. Replaying a saved decision updates that run. The record keeps the latest 300 results. Playing times are estimates.</p>
+      ${history.map(r=>`<div class="eo-line"><b>${safe(r.year)} · ${safe(r.player)}</b><span>${safe(r.winner)}${r.goal?" · "+(r.success?"challenge met":"challenge missed"):""}${r.won?" · elected":r.maker?" · pope-maker":""}${r.matched?" · historical":""}</span></div>`).join("")}
+      </details>`;
+  }
+  refresh();window.addEventListener("pageshow",refresh);window.addEventListener("storage",refresh);
+}
+const b=window.EOBinding;
+if(!b){directory();return}
+const y=b.year, [file,title,,,historicalId,historical]=files[y];
+const ownKey="eo.continue."+y;
+const objectives={
+  history:"Elect the historical candidate",
+  seat:"Become pope",
+  back:"Back the winner on the last valid paper",
+  other:"Elect someone else"
+};
+if(y===1061){delete objectives.seat;delete objectives.back;objectives.history="Secure Alexander’s claim"}
+let people=[],names={},runId="",checkpoints=[],timeline=[],finished=null,game=null,loading=false;
+let activeChallenge="",initial=null;
+let inputLabel="",priorLog=0,signature="",stamp="";
+const keyFor=c=>y===2025?c.key:c.id;
+const playerOf=s=>y===1061?"hildebrand":y===2025?s.electors[s.player]?.key:s.playerId;
+const winnerOf=s=>y===1061?(s.elected?s.candidate:null):y===2025?s.electors[s.pope]?.key:s.electedId;
+const labelFor=id=>names[id]||String(id||"No election");
+const rawRounds=s=>s.scrutinies||s.history||(Array.isArray(s.ballots)?s.ballots:[]);
+const ballotCount=s=>rawRounds(s).filter(r=>!r.void).length;
+const xhtml=text=>String(text||"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&[rl]dquo;/g,'"').replace(/&#39;/g,"’").replace(/\s+/g," ").trim();
+const asArray=x=>Array.isArray(x)?x.filter(Boolean):x?[x]:[];
+function rounds(s){
+  const out=[];
+  rawRounds(s).forEach((r,i)=>{
+    if(!r||r.void)return;
+    const roll={},counts={};
+    const papers=r.roll||r.votes||{};
+    function record(v,c){
+      if(v==null)return;
+      roll[v]=asArray(c).filter(id=>id!=="blank"&&id!=="_blank");
+    }
+    if(Array.isArray(papers))for(const p of papers)record(p.voter,p.candidate??p.picks);
+    else for(const [v,c] of Object.entries(papers))record(v,c);
+    for(const a of r.accessions||[]){
+      const v=a.from||a.voter||a.id;
+      if(!v||!a.to)continue;
+      const before=roll[v]||[];
+      // These editions retain the written paper when a name is added in public.
+      if(!before.includes(a.to))roll[v]=before.concat(a.to);
+    }
+    const tally=r.final||r.counts||r.running||r.tally||{};
+    for(const [key,v] of Object.entries(tally)){
+      const id=y===2025?s.electors[Number(key)]?.key:key;
+      if(id&&Number.isFinite(v))counts[id]=v;
+    }
+    if(!Object.keys(counts).length)for(const votes of Object.values(roll))for(const id of votes)counts[id]=(counts[id]||0)+1;
+    out.push({label:"Ballot "+(r.n||r.ballot||r.number||i+1),counts,roll,threshold:y===1417?null:r.threshold||({1903:42,1978:75,1378:11}[y]||null)});
+  });
+  return out;
+}
+const makeId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+"-"+Math.random().toString(36).slice(2);
+function roundKey(s){
+  if(y===1061)return "Turn "+(1+s.turnIndex)+" · "+(s.cal?.date||s.phase);
+  if(y===2025&&s.phase==="act1")return "Congregations · day "+s.day;
+  if(y===1492&&s.day<3)return "Day "+s.day+" · before voting";
+  if(y===1378&&s.epilogue?.stage)return "After the election · "+s.epilogue.stage;
+  if(y===1268&&s.compact?.formed)return "Committee · "+(s.compact.round||1);
+  return "Before ballot "+(ballotCount(s)+1);
+}
+function archive(action,value){
+  // The large 2025 matrices and checkpoint sets don't fit in localStorage.
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open("extra-omnes-checkpoints",1);
+    request.onupgradeneeded=()=>request.result.createObjectStore("seals");
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result,tx=db.transaction("seals",action==="read"?"readonly":"readwrite");
+      const table=tx.objectStore("seals");
+      const op=action==="read"?table.get(y):action==="forget"?table.delete(y):table.put(value,y);
+      tx.oncomplete=()=>{db.close();resolve(op.result)};
+      tx.onabort=()=>{db.close();reject(tx.error)};
+    };
+  });
+}
+function notice(text){
+  const msg=$("#eo-notice")||html("div","eo-notice","");
+  msg.id="eo-notice";msg.setAttribute("role","status");msg.textContent=text;
+  document.body.append(msg);clearTimeout(notice.timer);notice.timer=setTimeout(()=>msg.remove(),4500);
+}
+let saving=Promise.resolve();
+window.EOFolio.forget=()=>{
+  clearTimeout(watch.saveTimer);
+  runId="";game=null;finished=null;activeChallenge="";
+  remove(ownKey);
+  $("#eo-setup")?.remove();
+  saving=saving.then(()=>archive("forget")).catch(()=>{});
+};
+function write(s,manual=false){
+  if(loading||!game||!b.safe())return manual&&notice("Finish the current choice before saving.");
+  const record={id:runId,raw:b.serialise(),checkpoints:checkpoints.slice(),timeline:timeline.slice(),initial};
+  const state={at:Date.now(),active:true,id:runId,player:labelFor(playerOf(s)),label:roundKey(s)};
+  saving=saving.then(async()=>{
+    if(finished===game||record.id!==runId)return;
+    try{
+      await archive("write",record);
+      if(finished===game||record.id!==runId)return;
+      if(!put(ownKey,state))throw new Error();
+      if(manual)notice("Saved in this browser. Continue from the directory.");
+    }catch(_){
+      if(manual||!write.warned)notice("Couldn’t save a replay here. Keep this tab open or use the game’s own save.");
+      write.warned=true;
+    }
+  });
+}
+function startTracking(s,existing){
+  game=s;finished=null;
+  runId=existing?.id||makeId();timeline=existing?.timeline||[];checkpoints=existing?.checkpoints||[];
+  initial=existing?.initial||{player:playerOf(s),seed:s.seed,mode:s.mode||(s.historicalMode?"historical":"open"),extra:s.extraElectors||s.extra||[],goal:activeChallenge};
+  priorLog=0;signature="";stamp="";inputLabel="";
+}
+function restore(record){
+  if(!record?.raw)return notice("No saved position was found.");
+  const previous=b.read();
+  try{
+    loading=true;
+    b.source=record.raw;b.restore();
+    const s=b.read();
+    if(!s||s===previous&&y!==1061)throw new Error();
+    startTracking(s,record);
+    history.replaceState(null,"",location.pathname);
+    notice("Resumed your saved game.");
+  }catch(_){notice("This position could not be restored. The previous record is still available.")}
+  finally{loading=false;delete b.source;schedule()}
+}
+function jump(index){
+  const point=checkpoints[index];
+  if(!point)return;
+  const rec={id:runId,initial,raw:point.raw,checkpoints:checkpoints.slice(0,index+1),timeline:timeline.slice(0,point.actions)};
+  // Reload to clear queued animations and closures from the completed election.
+  const id=makeId();
+  try{sessionStorage.setItem("eo.jump."+id,JSON.stringify(rec));location.assign(file+".html?jump="+id)}
+  catch(_){
+    archive("write",rec).then(()=>location.assign(file+".html?resume=folio"),()=>notice("This browser cannot store the replay."));
+  }
+}
+function safePoint(s){
+  if(!b.safe()||s.over||s.ended||s.pendingScrutiny||s.awaitAccept)return false;
+  if(y===1458&&s.accession?.phase==="live")return false;
+  if(y===1417&&s.pendingBallot)return false;
+  if(y===2025&&(s.phase==="done"||s.electedIx!=null))return false;
+  if(y===1378&&s.oral)return false;
+  return true;
+}
+function logOf(s){return [s.log,s.chron,s.chronicle].find(Array.isArray)||[]}
+function lineOf(r){return xhtml(typeof r==="string"?r:r.html||r.text||r.msg||r.b||r.message||r.line)}
+function trackAction(s){
+  const logs=logOf(s);
+  const signatureNow=[s.day,s.turnIndex,s.session,s.ap,s.slot,s.ballotNo,logs.length,s.actionsLeft,s.stage,rawRounds(s).length,s.pending?.id].join("/");
+  if(signature!==signatureNow&&inputLabel&&signature){
+    const entries=logs.slice(priorLog).map(lineOf).filter(Boolean);
+    const prose=entries.filter(line=>!/^(?:scrutiny|ballot|smoke|black smoke|white smoke|result|sunday morning|monday morning|the count|at the count)\b/i.test(line));
+    const narrative=prose.find(line=>/\byou(r)?\b/i.test(line)&&line.length<320&&/give|agr|accept|offer|ask|refus|rebuff|declin|reject|join|defen|urge|propos|pay|spend|paid|promis|approach|denounc|support|defy|meet|persu|writ|counsel|warn|releas|interven|vote for|arrange|tend|nurs|endorse|pledg|canvass/i.test(line));
+    if(narrative||(!/^(?:close|dossier|skip|continue|rules|hide|open|show|tally|view|scrutiny|cast|next|proceed|begin|the count|go to|go on)/i.test(inputLabel)&&/offer|refus|pay|assent|protest|pledge|support|endorse|guarantee|agree|witness|intervene|release|promise|decline|campaign|spend|tend|withdraw|vow/i.test(inputLabel))){
+      const weight=/promise|release|refus|veto|pay|bargain|accession|withdr|office|assent|protest|pledge|support|candidate|endorse|guarantee|agree|witness|debt/i.test(inputLabel+" "+narrative)?4:1;
+      const text=narrative||inputLabel;
+      if(!timeline.some(t=>t.text===text))timeline.push({round:ballotCount(s)+1,text,weight});
+    }
+  }
+  priorLog=logs.length;signature=signatureNow;
+}
+
+function promiseReport(s,report){
+  const out=[],name=labelFor;
+  const {rounds,player,winner}=report;
+  const final=rounds.at(-1)?.roll||{};
+  const voted=(v,c)=>asArray(final[v]).includes(c);
+  for(const p of s.promisesMade||[]){
+    const recipient=p.to;
+    const contingent=p.contingent&&player!==winner;
+    const terms=p.label||"private terms";
+    out.push(name(recipient)+" · "+terms+(contingent?" fell through when you lost.":p.contingent?" falls due now.":" was offered during the election.")+
+      (p.forWhom&&final[recipient]?" His last paper "+(voted(recipient,p.forWhom)?"included ":"omitted ")+name(p.forWhom)+".":""));
+  }
+  if(Array.isArray(s.promises))for(const p of s.promises){
+    if(p.by!==player&&p.to!==player)continue;
+    out.push(name(p.by)+" promised "+name(p.to)+" the "+(window.__om?.OFFICE?.[p.office]?.label||p.office||"office")+". "+(p.exposed?"The bargain became public.":p.by===winner?"The winner must answer for it.":"The promiser was not elected."));
+  }
+  if(y===1559)for(const [v,t] of Object.entries(s.cards||{})){
+    const p=t.promisesFrom?.[player];
+    if(p?.cause)out.push(name(v)+" · "+(p.label||"agreement")+" · "+(final[v]?voted(v,p.cause)?"backed ":"did not back ":"absent from the last roll for ")+name(p.cause)+".");
+  }
+  const flags=s.flags||{};
+  for(const r of rawRounds(s)){
+    const g=r.gallery,call=r.sickCall;
+    if(call?.choice==="promise")out.push(name(call.sender)+" · "+(call.kept===true?"you put him on your paper.":call.kept===false?"you broke your undertaking.":"no vote was due."));
+    if(g)out.push(name(g.envoy)+" · "+name(g.target)+" · "+({kept:"you kept your promise.",broken:"you left him off your ballot.",paper:"your ally had already voted for him.",refused:"your ally declined at the count."}[g.result]||"private agreement."));
+  }
+  if(flags.declaration?.signed){
+    for(const v of flags.declaration.invited)out.push(name(v)+(flags.declaration.signed.includes(v)?" signed the declaration.":" withdrew before the declaration was read."));
+  }
+  for(const p of [flags.exchange,flags.rescue]){
+    if(p?.status)out.push(name(p.partner||p.id)+" · ballot promise "+({owed:"still outstanding",kept:"kept",broken:"broken"}[p.status]||p.status)+".");
+  }
+  for(const entry of logOf(s)){
+    const line=lineOf(entry);
+    if(/(?:broke (?:your|his)|kept (?:your|his)|broken promise|honour(?:ed)? (?:your|the)|went back on|released? (?:you|him) from|pledge laps|kept faith|reneged|withdrew his|changed his pledge|fulfil(?:led)? your)/i.test(line)&&line.length<320)out.push(line);
+  }
+  return [...new Set(out)];
+}
+function summary(s){
+  const player=playerOf(s),winner=winnerOf(s),history=rounds(s),last=history.at(-1);
+  const evidence=y===1492?window.__om?.computeEnding(s)?.support:null;
+  let maker=!!evidence?.kingmaker;
+  if(y!==1492&&winner&&winner!==player){
+    maker=/pope.maker|kingmaker/i.test(($("#endtitle,#endTitle")?.textContent||"").trim())||[s.ending?.kind,s.finale?.score?.kind,s.score?.kind].includes("kingmaker");
+  }
+  let modern;
+  if([1903,1978].includes(y)&&winner){
+    modern=(y===1903?window.__om1903:window.__om)?.scoreGame?.(s);
+    if(modern)maker=modern.kind==="kingmaker";
+  }
+  if(y===1800)maker=window.__om?.scoreGame?.(s)?.verdict?.grade==="Kingmaker";
+  if(y===1559&&player!==winner)maker=!!s.cards[player]?.promisesFrom[winner];
+  const data={year:y,names,player,winner,rounds:history,historical,decisions:[],promises:[],maker};
+  const keyLines=[];
+  if(maker&&modern?.support?.reason)keyLines.push(modern.support.reason);
+  if(evidence?.delivered?.length){
+    keyLines.push(evidence.delivered.map(labelFor).join(", ")+" backed "+labelFor(winner)+" after agreeing to help you. The winning margin was "+evidence.margin+".");
+  }
+  if(s.flags?.anagni)keyLines.push("At Anagni the defence of the election stood at "+s.flags.anagni.defence+". It needed "+s.flags.anagni.needed+".");
+  for(const r of rawRounds(s))if(r.counteroffer)keyLines.push(labelFor(r.counteroffer.cardinal)+" brought a counteroffer to the floor. "+(r.counteroffer.exposed?"Your intervention became public.":"The terms stayed private."));
+  if(s.flags?.declaration?.signed)keyLines.push((s.flags.declaration.endorse?"You endorsed Rampolla. ":"You opposed the veto without choosing a candidate. ")+s.flags.declaration.signed.length+" of the "+s.flags.declaration.invited.length+" cardinals you approached signed.");
+  if(y===1978&&s.flags?.visit?.backed)keyLines.push("After hearing "+labelFor(s.flags.visit.visitor)+" at lunch, you backed "+labelFor(s.flags.visit.backed)+" for the third ballot.");
+  if(y===1978&&s.flags?.supper?.id)keyLines.push("You raised "+labelFor(s.flags.supper.id)+" at Sunday supper with "+s.flags.supper.network+".");
+  if(y===2025&&s.lunchTable?.route&&s.lunchTable.route!=="open"){
+    const {host,target,route,answer}=s.lunchTable;
+    keyLines.push("Over lunch with "+s.electors[host].surname+", you "+(route==="question"?(answer?"secured an answer to your question.":"couldn’t get an answer to your question."):(route==="rally"?"rallied support for ":"urged the table to back ")+s.electors[target].surname+"."));
+  }
+  if(y===2025&&s.releases?.length)keyLines.push(...window.__EO2025.releaseReport(s));
+  const top=timeline.map((t,i)=>{
+    const before=history[t.round-2]?.counts||{},after=history[t.round-1]?.counts||{};
+    const move=(after[winner]||0)-(before[winner]||0);
+    return {...t,i,weight:t.weight+(t.round>1&&after[winner]&&before[winner]?Math.min(2,Math.abs(move)/5):0)};
+  }).sort((a,b)=>b.weight-a.weight||b.i-a.i);
+  const similar=(a,b)=>{const terms=v=>new Set(v.toLowerCase().match(/[a-zà-ž]{5,}/gu)||[]);const x=terms(a),z=terms(b);return a===b||a.includes(b)||b.includes(a)||Array.from(x).filter(w=>z.has(w)).length>=Math.max(2,Math.min(x.size,z.size)*.6)};
+  for(const t of top)if(!keyLines.some(line=>similar(t.text,line)))keyLines.push(t.text);
+  if(last&&winner){
+    const support=history.filter(r=>asArray(r.roll[player]).includes(winner));
+    if(support.length)keyLines.push("You first backed "+labelFor(winner)+" on "+support[0].label.toLowerCase()+". You supported him on "+support.length+" of "+history.length+" valid papers.");
+  }
+  if(history.length){
+    let previous="";
+    for(const r of history){
+      const onPaper=asArray(r.roll[player]);
+      const text=onPaper.map(labelFor).join(", ");
+      if(onPaper.length&&text!==previous)keyLines.push(r.label+" · You backed "+text+".");
+      previous=text;
+    }
+  }
+  data.decisions=keyLines.slice(0,3);
+  data.promises=promiseReport(s,data);
+  return data;
+}
+function finishCampaign(s,report){
+  const saved=get(careerKey);
+  const c=saved?.state;
+  if(!s.flags?.careerStart||c?.index!==4||c.seed!==s.flags.careerStart||!report.winner||!report.rounds.length)return false;
+  if(c.stage==="verdict"&&c.results?.[4]?.long)c.results.pop();
+  else if(c.stage!=="opening")return false;
+  const convert=id=>({piccolomini:"francesco",cibo:"cibo2",dellaporta:"porta"}[id]||id);
+  const rewrite=(o,map)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[convert(k),map(v)]));
+  const rounds=report.rounds.map(r=>({...r,counts:rewrite(r.counts,v=>v),roll:rewrite(r.roll,v=>asArray(v).map(convert))}));
+  c.results.push({year:1492,winner:convert(report.winner),broker:report.maker,long:true,rounds,
+    money:Math.max(0,s.cash||0),vc:c.vc,abbey:c.abbey,choice:"You played the full 1492 election."});
+  c.stage="verdict";saved.at=Date.now();
+  return put(careerKey,saved);
+}
+function challengeURL(options){
+  const url=new URL(file+".html",location.href),q=url.searchParams;
+  q.set("challenge",options.goal||"history");q.set("player",options.player);q.set("seed",options.seed);
+  if(options.mode)q.set("mode",options.mode);
+  for(const id of options.extra||[])q.append("extra",id);
+  return url.href;
+}
+function achieved(data,s){
+  if(!data.winner)return false;
+  switch(initial.goal){
+    case "seat":return data.player===data.winner;
+    case "back":return asArray(data.rounds.at(-1)?.roll[data.player]).includes(data.winner);
+    case "other":return data.winner!==historicalId;
+    case "history":return data.winner===historicalId&&(y!==1061||["una","recog","sine"].includes(s.ending));
+    default:return false;
+  }
+}
+function rememberEnding(s,target){
+  if($("#eo-after"))return;
+  const report=summary(s);
+  const {winner,player,maker}=report;
+  const matched=winner===historicalId;
+  const isCareer=finishCampaign(s,report);
+  const goal=initial.goal;
+  const success=achieved(report,s);
+  const ok=remember({id:isCareer?"career-"+s.seed+"-1492":runId,year:y,at:Date.now(),player:labelFor(player),winner:labelFor(winner),won:player===winner,maker,matched,goal,success,seed:s.seed});
+  put(ownKey,{active:false,id:runId});
+  const box=html("section","eo-archive",`<h2>The election in retrospect</h2>
+    ${goal?`<p>${safe(objectives[goal])} · <strong>${success?"Achieved":"Missed"}</strong></p>`:""}
+    ${!ok?"<p>Your browser couldn’t add this result to your record.</p>":""}
+    ${isCareer?'<a class="eo-link" href="./borgia.html?continue=1">Read your five-election career →</a>':""}
+    <div class="eo-report-host"></div><div class="eo-replay"></div>`);
+  box.id="eo-after";
+  target.append(box);
+  finished=game;
+  const host=box.querySelector(".eo-report-host");
+  if(y===1061){
+    host.innerHTML=`<p>${safe(historical)}</p><p>${safe(s.endingText)}</p><h3>The bishops at the conference</h3><ul>${(s.flags?.liturgy?.conference||[]).map(row=>"<li>"+safe(row.name)+(row.assents?" gave his assent.":" objected.")+"</li>").join("")}</ul><ol>${report.decisions.map(line=>"<li>"+safe(line)+"</li>").join("")}</ol>`;
+  }else if(window.EOAnalysis)window.EOAnalysis.mount(host,report);
+  else host.innerHTML=`<p>${safe(historical)}</p>`;
+  renderMenu(box.querySelector(".eo-replay"),true);
+}
+function fieldOptions(items,picked){return items.map(([id,name])=>`<option value="${safe(id)}" ${picked===id?"selected":""}>${safe(name)}</option>`).join("")}
+function shareFields(el,opts,setup){
+  const seed=String(opts.seed||"rome-"+makeId().slice(0,7));
+  const ids=people.filter(c=>!c.optional||opts.extra?.includes(keyFor(c))||keyFor(c)===opts.player).map(c=>[keyFor(c),c.name||c.short]);
+  el.innerHTML=`<div class="eo-fields">
+  ${setup?`<label>Play as<select data-field="player">${fieldOptions(ids,opts.player)}</select></label>
+  <label>Seed<input data-field="seed" maxlength="100" value="${safe(seed)}"></label>`:""}
+  <label>Objective<select data-field="goal">${fieldOptions(Object.entries(objectives),opts.goal)}</select></label>
+  </div>
+  <div class="eo-row">${setup?'<button type="button" data-act="play">Start challenge</button>':""}<button type="button" data-act="copy">Copy challenge link</button></div>
+  <span role="status" class="eo-feedback"></span>`;
+  const getOpts=()=>({...opts,player:el.querySelector('[data-field="player"]')?.value||opts.player,
+    seed:el.querySelector('[data-field="seed"]')?.value.trim()||seed,goal:el.querySelector('[data-field="goal"]').value});
+  el.querySelector('[data-act="play"]')?.addEventListener("click",()=>launch(getOpts()));
+  el.querySelector('[data-act="copy"]').onclick=async()=>{
+    const url=challengeURL(getOpts()),status=el.querySelector(".eo-feedback");
+    try{await navigator.clipboard.writeText(url);status.textContent="Copied. The link includes the player, seed and objective."}
+    catch(_){status.innerHTML='<input aria-label="Challenge link" readonly>';const input=status.firstChild;input.value=url;input.select()}
+  };
+}
+function renderMenu(element,after){
+  element.innerHTML=`<div class="eo-row">${after?"":'<button type="button" data-act="save">Save in this browser</button>'}
+    <a href="./index.html">All elections</a></div>
+    ${checkpoints.length?`<label>Return to an earlier decision<select class="eo-scrutiny">${fieldOptions(checkpoints.map((p,i)=>[i,p.label]),checkpoints.length-1)}</select></label><button type="button" data-act="jump">Replay from here</button>
+    <p>Your earlier actions and the draw stay the same. This replaces later progress in this run.</p>`:'<p>Complete the opening decisions to set your first replay point.</p>'}
+    <details><summary>Set a challenge as ${safe(labelFor(initial.player))}</summary><div class="eo-share"></div></details>`;
+  const save=element.querySelector('[data-act="save"]');
+  if(save)save.onclick=()=>{write(b.read(),true);element.closest("dialog")?.close()};
+  const rewind=element.querySelector('[data-act="jump"]');
+  if(rewind)rewind.onclick=()=>{if(after||confirm("Replay from this decision? Later progress in this run will be replaced."))jump(+element.querySelector("select").value)};
+  shareFields(element.querySelector(".eo-share"),initial,false);
+}
+function openMenu(){
+  const dialog=html("dialog","eo-archive eo-dialog",`<div class="eo-row"><strong>${safe(title)}</strong><button class="eo-x" type="button" aria-label="Close record">×</button></div>
+  <p>${safe(labelFor(initial.player))} · ${safe(initial.seed)}${initial.goal?" · "+safe(objectives[initial.goal]):""}</p><div class="eo-menu"></div>`);
+  document.body.append(dialog);
+  dialog.querySelector(".eo-x").onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  renderMenu(dialog.querySelector(".eo-menu"),false);dialog.showModal();
+}
+function addControl(){
+  if($("#eo-inplay"))return;
+  const button=html("button","eo-small","Save &amp; replay");
+  button.id="eo-inplay";button.type="button";button.onclick=openMenu;
+  const anchor=$("#savebtn,#saveBtn,#rulesbtn2,#quitLink,#btnCode,#rulesBtn2");
+  if(anchor)anchor.after(button);
+  else $("#screen-game")?.prepend(button);
+}
+
+function nativeMode(){
+  return $("#modeSelect")?.value||$("#modeOpen.on")?.id?.replace("modeOpen","open")||$("[data-mode].on")?.dataset.mode||($("#histmode")?($("#histmode").checked?"historical":"open"):"historical");
+}
+function seedBox(){return $("#seedin,#seedIn,#seed,#seedinput,#seedInput")}
+function launch(opts){
+  if(!people.some(c=>keyFor(c)===opts.player))return notice("Choose a player in this election.");
+  if(seedBox())seedBox().value=opts.seed;
+  const mode=opts.mode==="open"?"open":"historical";
+  const selector=$("#modeSelect");
+  if(selector&&[...selector.options].some(x=>x.value===mode))selector.value=mode;
+  $("#modeSeg [data-mode='"+mode+"'],#screen-select [data-mode='"+mode+"']")?.click();
+  if(y===1378)$(mode==="open"?"#modeOpen":"#modeHist")?.click();
+  activeChallenge=opts.goal||"";
+  b.launch(opts.player,opts.extra||[],mode);
+  schedule();
+}
+function renderSetup(){
+  if($("#eo-setup"))return;
+  const anchor=y===1061?$(".title-go"):$("#selgrid");
+  if(!anchor)return;
+  const picker=html("div","eo-setup",`<div class="eo-row">
+    ${y===1061?"":'<button type="button" class="eo-random">Random cardinal</button>'}
+    <button type="button" aria-expanded="false" class="eo-challenge">Set a challenge</button>
+    <span class="eo-resume"></span></div><div class="eo-compose" hidden></div>`);
+  picker.id="eo-setup";anchor.before(picker);
+  const regular=people.filter(c=>!c.optional&&c.playable!==false);
+  const random=picker.querySelector(".eo-random");
+  if(random)random.onclick=()=>{
+    const c=regular[Math.floor(Math.random()*regular.length)];
+    const seed=seedBox()?.value.trim()||"draw-"+makeId().slice(0,8);
+    launch({player:keyFor(c),seed,mode:nativeMode()});
+  };
+  const opts={player:params.get("player")||keyFor(regular[0]),seed:params.get("seed")||seedBox()?.value,goal:params.get("challenge")||"history",mode:params.get("mode")||nativeMode(),
+    extra:params.getAll("extra").filter(id=>people.some(c=>c.optional&&keyFor(c)===id))};
+  if(people.some(c=>keyFor(c)===opts.player&&c.optional)&&!opts.extra.includes(opts.player))opts.extra.push(opts.player);
+  const compose=picker.querySelector(".eo-compose");
+  const toggle=picker.querySelector(".eo-challenge");
+  toggle.onclick=()=>{
+    compose.hidden=!compose.hidden;toggle.setAttribute("aria-expanded",String(!compose.hidden));
+    if(!compose.hidden&&!compose.children.length)shareFields(compose,{...opts,seed:params.get("seed")||seedBox()?.value||opts.seed,mode:params.get("mode")||nativeMode()},true);
+  };
+  if(Object.hasOwn(objectives,params.get("challenge")||"")&&opts.seed){
+    toggle.click();
+    // The received link is a particular draw. To set up another, return to the ordinary chooser.
+    for(const control of compose.querySelectorAll("[data-field]"))control.disabled=true;
+    compose.append(html("a","eo-new","Set a different challenge"));
+    compose.lastChild.href="./"+file+".html";
+    compose.prepend(html("p","eo-brief",`Challenge · <strong>${safe(labelFor(opts.player))}</strong> · ${safe(opts.seed)} · ${safe(objectives[opts.goal])}`));
+  }
+  const row=get(ownKey);
+  if(row?.active){
+    const resume=html("button","eo-return","Continue as "+safe(row.player));resume.type="button";
+    resume.onclick=()=>archive("read").then(restore,()=>notice("Saved game unavailable."));
+    picker.querySelector(".eo-resume").append(resume);
+  }
+}
+function visible(el){return el&&!el.hidden&&!el.classList.contains("hidden")&&el.getClientRects().length>0}
+function watch(){
+  if(loading)return;
+  const start=y===1061?$("#startBtn"):y===2025?$("#cover"):$("#screen-select");
+  if(visible(start)){
+    if(game&&finished){game=null;activeChallenge="";$("#eo-setup")?.remove()}
+    renderSetup();return
+  }
+  const s=b.read();if(!s)return;
+  if(!game||y!==1061&&game!==s||y===1061&&(game.seed!==s.seed||finished&&!s.ended))startTracking(s);
+  const target=y===1061?$("#replayBtn")?.parentElement:y===1458?$(".finale"):y===2025?$("#finale"):$("#screen-end");
+  const ended=s.over||s.ended||s.phase==="done";
+  if(ended){
+    if(visible(target)){
+      trackAction(s);
+      rememberEnding(s,target);
+    }
+    return;
+  }
+  addControl();
+  if(!safePoint(s))return;
+  trackAction(s);
+  const label=roundKey(s);
+  if(!checkpoints.some(p=>p.label===label)){
+    checkpoints.push({label,raw:b.serialise(),actions:timeline.length});
+    write(s);stamp=signature;
+  }else if(stamp!==signature){
+    stamp=signature;clearTimeout(watch.saveTimer);
+    watch.saveTimer=setTimeout(()=>{const state=b.read();if(state&&!loading&&safePoint(state)&&finished!==game)write(state)},350);
+  }
+}
+let timer;
+function schedule(){clearTimeout(timer);timer=setTimeout(watch,30)}
+function boot(){
+  people=b.people();
+  names={...Object.fromEntries(people.map(c=>[keyFor(c),c.short||c.name])),prignano:"Prignano",visconti:"Visconti",anselm:"Anselm of Baggio",hildebrandus:"Hildebrand"};
+  document.addEventListener("click",e=>{
+    if(!(e.target instanceof Element)||e.target.closest(".eo-archive,.eo-setup,.eo-small,.eo-notice"))return;
+    const btn=e.target.closest('button,[role="button"]');
+    if(btn)inputLabel=xhtml(btn.innerText||btn.textContent).slice(0,190);
+    const s=b.read();
+    if(s&&game&&!finished&&safePoint(s)&&!visible($("#screen-select")))watch();
+    if(btn&&/^(?:savebtn|saveBtn|btnCode)$/.test(btn.id)&&s&&game&&!finished&&safePoint(s))write(s);
+    schedule();
+  },true);
+  const observer=new MutationObserver(records=>{
+    if(records.some(r=>!r.target.closest?.(".eo-archive,.eo-setup,.eo-notice")))schedule();
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+  window.addEventListener("pageshow",schedule);
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)return;
+    const s=b.read();if(s&&game&&!finished&&safePoint(s))write(s);
+  });
+  if(params.has("jump")){
+    const key="eo.jump."+params.get("jump");
+    try{const r=JSON.parse(sessionStorage.getItem(key));sessionStorage.removeItem(key);restore(r)}
+    catch(_){notice("Couldn’t retrieve the earlier position.")}
+  }else if(params.get("resume")==="folio"){
+    if(get(ownKey)?.active)archive("read").then(restore,()=>notice("The last saved position was unavailable."));else notice("No saved election is in progress.");
+  }else if(params.get("resume")==="native"){
+    $("#continueBtn,#continuebtn,#resumeBtn,#resumebtn,#contBtn")?.click();
+    history.replaceState(null,"",location.pathname);
+  }
+  watch();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);
+else boot();
+})();

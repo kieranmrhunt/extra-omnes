@@ -360,6 +360,8 @@ html{min-height:100%;background:#0d0d12;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(max-width:760px){body{background-attachment:scroll}}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <div id="toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -799,6 +801,7 @@ function workNetwork(network, assuranceKey, candidateId){
 		S.player.assurances??={};
 		S.player.assurances[cand]??={};
 		S.player.assurances[cand][network]=assuranceKey;
+		(S.player.hearings??=[]).push({id:cand,network,ballot:S.ballotNo+1});
 	}
 	const affinity=ID[S.playerId].tags.includes(network)?1.1:.85;
 	const gain=(success?1.8+rnd()*.9:.35+rnd()*.25)*affinity;
@@ -851,6 +854,8 @@ function baseUtility(voter,cand){
 	for(const k of PROFILE_AXES_1978){const candidateValue=clamp((cp[k]||0)+(mods[k]||0),-2.5,2.8);u+=(2.0-Math.abs((vp[k]||0)-candidateValue))*.48}
 	u += S.relationships[voter][cand] * 1.25;
 	for(const tag of v.tags){if(cTags.has(tag))u+=.18}
+	const visit=S.flags.visit;
+	if(visit?.backed===cand&&utilityBallotNo()===3&&vTags.has(visit.network))u+=3.5;
 	const supper=S.flags.supper;
 	if(supper && cand===supper.id && utilityBallotNo()===5 && vTags.has(supper.network))u+=4;
 	const heard=S.player.assurances?.[cand];
@@ -882,6 +887,7 @@ function voterUtility(voter,cand){return baseUtility(voter,cand)}
 function ballotScore(voter,cand,ballotNo){return baseUtility(voter,cand)+ballotNoise(ballotNo,voter,cand)}
 function activeCandidatePool1978(playerVote){
 	const required=new Set([S.playerId,playerVote,S.player.transferTo,"siri","benelli","wojtyla","colombo","pignedoli","lorscheider"].filter(Boolean));
+	if(S.flags.visit?.backed&&utilityBallotNo()===3)required.add(S.flags.visit.backed);
 	if(S.flags.supper && [5,6].includes(utilityBallotNo()))required.add(S.flags.supper.id);
 	for(const [id,appeal] of Object.entries(S.flags.appeals||{}))if(appeal.ballot===utilityBallotNo())required.add(id);
 	ELECTOR_IDS_1978.forEach(function(id){if(Object.keys(S.candidateMods[id]||{}).length||Object.values(S.transfers).includes(id))required.add(id)});
@@ -930,6 +936,7 @@ function runBallot(playerVote){
 	for(const id of ELECTOR_IDS_1978)S.momentum[id]=S.momentum[id]*.35 + (counts[id]||0)/16;
 	S.lastRoll=roll;S.lastCounts=counts;const hist={ballot:S.ballotNo,roll:{...roll},counts:{...counts},label:BALLOT_LABELS[S.ballotNo]||`Ballot ${S.ballotNo}`};
 	S.history.push(hist);
+	if(hist.ballot===3&&S.flags.visit?.backed)log("<b>At lunch.</b> "+esc(visitResult1978(S.flags.visit)),"event");
 	if(hist.ballot===5 && S.flags.supper){
 		const {id}=S.flags.supper;
 		const before=S.history[3].counts[id]||0, now=counts[id]||0;
@@ -953,6 +960,7 @@ function runBallot(playerVote){
 	}
 }
 function postBallotEffects(sorted){
+	if(S.ballotNo===2)offerVisit1978(sorted);
 	if(S.ballotNo===1)log(`Count the votes for Siri and Benelli separately. How many would each need from the other’s supporters to get to 75?`,"event");
 	if(S.ballotNo===2 && (S.lastCounts.siri||0)>30)log(`Siri has more than thirty votes. Try asking a supporter of the Council what it would take to bring him round.`,"event");
 	if(S.ballotNo===3 && (S.lastCounts.benelli||0)>28)log(`Benelli has held the attention of the College. Some of his former colleagues in the Curia would still prefer almost anyone else.`,"event");
@@ -1167,6 +1175,7 @@ function nextPressurePoint(hist){
 	const entries=sortedCountEntries(hist.counts);
 	const leader=entries[0];
 	if(leader[1]>=THRESHOLD)return "The doors open. You can inspect the simulated papers after the announcement.";
+	if(hist.ballot===2&&S.flags.visit)return ID[S.flags.visit.visitor].short+" wants a word with you over lunch. You can check his account with a colleague before you answer.";
 	if(hist.ballot===4&&!S.flags.supper)return "Use one conversation at Sunday supper to see if a third name can break through on Monday.";
 	if(hist.ballot===5&&S.flags.supper&&!S.flags.supper.follow)return "Compare the two counts for your supper candidate. You can still make a public case or draw back before VI.";
 	if(S.metrics.exposure>60)return "Your exposure is high. Rest, transfer, or work through another network rather than pushing your own name openly.";
@@ -1207,10 +1216,77 @@ function followSupper(choice){
 	}
 	return true;
 }
+// Sunday lunchtime. A more familiar colleague is likelier to approach.
+// No one reads the sealed roll and an unanswered invitation uses no random draw.
+function offerVisit1978(sorted){
+	const me=S.playerId;
+	const contacts=ELECTOR_IDS_1978.filter(id=>id!==me&&VOTER_NETWORKS_1978[id].length)
+		.map(id=>({id,affinity:S.relationships[id][me]+.3*S.intel[id]+1.1*keyedUnit(S.seed,"visitor",id)}))
+		.sort((a,b)=>b.affinity-a.affinity);
+	for(const {id:visitor} of contacts){
+		const alternatives=sorted.slice(1,6).map(([id])=>id).filter(id=>id!==me&&id!==visitor);
+		if(!alternatives.length)continue;
+		const id=alternatives.sort((a,b)=>baseUtility(visitor,b)-baseUtility(visitor,a))[0];
+		const groups=[...new Set([...sharedNetworks(me,visitor),...VOTER_NETWORKS_1978[visitor]])];
+		for(const network of groups){
+			const others=ELECTOR_IDS_1978.filter(x=>![me,id,visitor].includes(x)&&TAG_SETS_1978[x].has(network));
+			if(others.length<4)continue;
+			const witness=others[Math.floor(keyedUnit(S.seed,"witness",visitor,network)*others.length)];
+			const visit={visitor,id,network,witness};
+			S.flags.visit=visit;
+			log("<b>On the way to lunch.</b> "+esc(visitRequest1978(visit)),"event");
+			return;
+		}
+	}
+}
+function visitRequest1978(v){
+	return ID[v.visitor].short+" catches you on the stairs. He thinks "+ID[v.id].short+" could gain ground this afternoon. Will you help him make the case?";
+}
+function answerVisit1978(reply){
+	const v=S.flags.visit;
+	if(!v||S.ballotNo!==2||v.backed||!actionEnabled())return false;
+	if(reply==="check"){
+		if(v.check||!spendAP())return false;
+		const id=v.witness;
+		S.intel[id]=Math.max(2,S.intel[id]);
+		S.soundings[id]=v.check=makeSounding(id,S.intel[id]);
+		log("You take <b>"+esc(ID[id].short)+"</b> aside. "+esc(soundingSummary(v.check)),"deal");
+		return true;
+	}
+	if(!["join","counter"].includes(reply))return false;
+	const counter=reply==="counter";
+	const name=counter?v.check?.candidates[0]:v.id;
+	if(!name||counter&&(name===v.id||name===S.playerId||name===v.visitor)||!spendAP())return false;
+	v.backed=name;
+	adjustMetric("exposure",counter?2:4);
+	adjustMetric("trust",counter?-2:2);
+	log("You "+(counter?"take a different name back to ":"join ")+esc(ID[v.visitor].short)+". The two of you discuss <b>"+esc(ID[name].short)+"</b> with his colleagues before the afternoon vote.","deal");
+	return true;
+}
+function visitResult1978(v){
+	const n=i=>S.history[i].counts[v.backed]||0;
+	return ID[v.visitor].short+" sought your help for "+ID[v.id].short+". You spoke for "+ID[v.backed].short+", who had "+n(1)+" on the morning’s last ballot and "+n(2)+" on the first of the afternoon.";
+}
+function visitDecision1978(host,button,finish){
+	const v=S.flags.visit;
+	const line=t=>host.appendChild(el("p",null,t));
+	if(v.backed){line("You have spoken for "+ID[v.backed].short+". The next count is this afternoon.");return}
+	line(visitRequest1978(v));
+	line(displayLabel(v.network)+" · "+ELECTORS.filter(e=>hasTag(e,v.network)).length+" electors in this circle.");
+	const counter=v.check?.candidates[0];
+	if(v.check)line(ID[v.witness].short+" · "+soundingSummary(v.check));
+	button("Reply to "+ID[v.visitor].short,()=>{
+		const choices=[{label:"Speak for "+ID[v.id].short,sub:"1 conversation · trust +2 · exposure +4. His colleagues give the name a hearing on III.",fn:()=>finish(answerVisit1978("join"))}];
+		if(!v.check)choices.push({label:"Ask "+ID[v.witness].short+" first",sub:"1 conversation · get a second opinion in confidence. If he favours someone else, you may be able to suggest that name instead.",fn:()=>finish(answerVisit1978("check"))});
+		else if(![v.id,S.playerId,v.visitor].includes(counter))choices.push({label:"Suggest "+ID[counter].short+" instead",sub:"1 conversation · trust −2 · exposure +2. His colleagues will consider the alternative on III.",fn:()=>finish(answerVisit1978("counter"))});
+		choices.push({label:"Leave it for now",sub:"You have until the College returns to the chapel."});
+		openModal("On the stairs",`<p>${esc(visitRequest1978(v))}</p><p>${v.check?esc(soundingSummary(v.check)):"This conversation is imagined. A second opinion may be as fallible as the first."}</p>`,choices);
+	});
+}
 function supperDecision(){
 	const host=$("#supper"), offer=S.flags.supper;
 	host.innerHTML="";
-	host.hidden=S.over||!(S.ballotNo===4||(S.ballotNo===5&&offer&&!offer.follow));
+	host.hidden=S.over||!((S.ballotNo===2&&S.flags.visit)||S.ballotNo===4||(S.ballotNo===5&&offer&&!offer.follow));
 	if(host.hidden)return;
 	const button=(text,handler)=>{
 		const b=el("button",{type:"button",onclick:handler},text);
@@ -1218,6 +1294,7 @@ function supperDecision(){
 		host.appendChild(b);
 	};
 	const finish=changed=>{if(changed){renderAll();$("#ballotBtn").focus()}};
+	if(S.ballotNo===2)return visitDecision1978(host,button,finish);
 	if(!offer){
 		host.appendChild(el("p",null,"Sunday, 15 October · Whose name could get a hearing beyond the camps of Siri and Benelli?"));
 		button("Find a supper table · 1 conversation",()=>{
@@ -1258,6 +1335,7 @@ function showWorld(){
 	<div class="statusbox"><b>Vatican II and doctrine</b><br>Conciliar confidence ${Math.round(m.conciliarConfidence)} · Doctrinal confidence ${Math.round(m.doctrinalConfidence)}. The settlement must promise renewal without chaos.</div>
 	<div class="statusbox"><b>The world Church</b><br>World-Church pressure ${Math.round(m.worldChurch)} · non-Italian viability ${Math.round(m.nonItalian)}. Latin America, Africa, Asia and Oceania make the old monopoly morally fragile.</div>
 	<h4>The Sunday conversations</h4>${SUPPER_HISTORY_1978}
+	<p>After II a colleague may ask you to speak for a rival to the leader. You can check his account with another elector. It costs a conversation each to check and to act. You can also leave him to make his own case.</p>
 	<p>After IV you can try a different name over supper, then act on the count after V. The tables, conversations and effects are simulated.</p>
 	<p>On 16 October the newly elected John Paul II greeted Rome in Italian and asked the crowd to correct any mistakes. <a href="https://www.vatican.va/content/john-paul-ii/it/speeches/1978/documents/hf_jp-ii_spe_19781016_primo-saluto.html" target="_blank" rel="noopener">Read his first greeting</a>.</p>`, [{label:"Close"}]);
 }
@@ -1366,6 +1444,7 @@ function endBody1978(w,me,name){
 		body+=`<p>From the loggia comes the name of <b>${esc(w.name)}</b>. He has chosen to be called <b>${esc(name)}</b>. ${S.player.transferTo===w.id?"You asked your supporters to vote for him.":""}</p>`;
 		if(w.id==="wojtyla")body+=`<p>The Italian monopoly is broken. For the first time since Adrian VI, Rome receives a non-Italian pope, and this time from behind the Iron Curtain.</p>`;
 	}
+	if(S.flags.visit?.backed&&S.history.length>=3)body+="<p><b>Sunday lunch</b> · "+esc(visitResult1978(S.flags.visit))+"</p>";
 	if(S.flags.supper&&S.history.length>=5){
 		const {id,network,follow}=S.flags.supper;
 		const trail=[3,4].map(i=>S.history[i].counts[id]||0);
@@ -1421,6 +1500,30 @@ function objectiveAchievedForState(state,winner){
 }
 const SERIES_SCORE_BY_GRADE={MAGISTERIAL:100,COMMANDING:96,SECURE:91,NARROW:84,MASTERFUL:94,STRONG:85,CAPABLE:75,MODEST:60,EXEMPLARY:90,PRINCIPLED:80,CREDITABLE:68,QUIET:52,DEFT:64,ADEQUATE:50,BARE:36,DEFIANT:46,STUBBORN:30,ROUTED:16,UNRESOLVED:0,UNFINISHED:0};
 function seriesScoreForVerdict(verdict){return SERIES_SCORE_BY_GRADE[verdict&&verdict.grade]??0}
+// Reconstruct support from the dated approach and the next valid roll.
+// A transfer without followers cannot make a pope-maker.
+function support1978(state){
+	const winner=state.electedId,player=state.playerId,last=state.history.at(-1);
+	const reached=new Set();
+	function check(ballot,network){
+		const before=state.history[ballot-2]?.roll,after=state.history[ballot-1]?.roll;
+		if(!after)return;
+		for(const id of ELECTOR_IDS_1978){
+			if(id===player||id===winner||after[id]!==winner||last.roll[id]!==winner||before?.[id]===winner)continue;
+			if(network?hasTag(ID[id],network):before?.[id]===player)reached.add(id);
+		}
+	}
+	const {transferTo,withdrawnAtBallot,hearings}=state.player;
+	if(transferTo===winner&&withdrawnAtBallot>0)check(withdrawnAtBallot+1,null);
+	for(const h of hearings||[])if(h.id===winner)check(h.ballot,h.network);
+	const {visit,supper}=state.flags;
+	if(visit?.backed===winner)check(3,visit.network);
+	if(supper?.id===winner)check(5,supper.network);
+	const n=reached.size,margin=(last?.counts[winner]||0)-THRESHOLD;
+	const kingmaker=player!==winner&&(n>=2||n===1&&margin===0);
+	const reason=kingmaker?(n===1?"One elector you approached":n+" electors you approached")+" backed "+ID[winner].short+" on the next scrutiny and on the winning ballot. "+(margin===0?"He needed every vote.":"He finished "+margin+" above the threshold."):"";
+	return {kingmaker,delivered:[...reached],margin,reason};
+}
 function scoreGame(state=S){
 	if(!state||!state.electedId)return {total:0,seriesScore:0,parts:[],kind:"unresolved",verdict:{grade:"UNRESOLVED",line:"The College has not yet elected."}};
 	const parts=[];let total=0;const add=(points,label)=>{if(!points)return;total+=points;parts.push({points,label})};
@@ -1433,12 +1536,16 @@ function scoreGame(state=S){
 	if(achieved)add(60,"Private objective achieved");
 	add(Math.max(0,Math.round(((state.metrics.stature+state.metrics.trust)/2-42)*1.2)),"Collegial standing");
 	add(-Math.max(0,Math.round((state.metrics.exposure-18)*.75)),"Visible overreach");
+	const support=support1978(state);
 	let kind="outmanoeuvred";
-	if(state.electedId===state.playerId)kind="pope";else if(state.player.transferTo===state.electedId||ballotsForWinner>=2)kind="kingmaker";else if(achieved)kind="principled";else if(ballotsForWinner)kind="survivor";
+	if(state.electedId===state.playerId)kind="pope";else if(support.kingmaker)kind="kingmaker";else if(ballotsForWinner>=2)kind="supporter";else if(achieved)kind="principled";else if(ballotsForWinner)kind="survivor";
 	const bands={pope:[[390,"MAGISTERIAL","The College has put you in charge of appointing the next generation of cardinals."],[320,"COMMANDING","A good many of your colleagues have put their trust in you."],[250,"SECURE","You have just elected a pope for the second time in two months. This time it’s you."]],kingmaker:[[180,"MASTERFUL","If the new pope has forgotten who helped him, you have 110 possible witnesses."],[135,"STRONG","You backed the man who will now choose his Secretary of State."],[95,"CAPABLE","You judged the mood well enough to back the winner."]],principled:[[135,"EXEMPLARY","Your colleagues got a pope. You got what you came to Rome for."],[100,"PRINCIPLED","On the issue you cared about most, you prevailed."],[70,"CREDITABLE","You achieved your private aim."]],survivor:[[85,"DEFT","The man you voted for will give the blessing from the loggia."],[50,"ADEQUATE","One of your papers bore the winner’s name."]],outmanoeuvred:[[80,"DEFIANT","The new pope found his 75 votes without yours."],[40,"STUBBORN","You held out to the end. The majority managed without you."]]};
 	const fallbacks={pope:["NARROW","The next task is to persuade the men who voted against you."],kingmaker:["MODEST","Yours was one of many voices in the winner’s favour."],principled:["QUIET","The result suits you well enough."],survivor:["BARE","You put the winner on your paper once."],outmanoeuvred:["ROUTED","You go home with a pope you opposed."]};
-	let verdict=null;(bands[kind]||[]).some(b=>{if(total>=b[0]){verdict={grade:b[1],line:b[2]};return true}return false});if(!verdict){const f=fallbacks[kind];verdict={grade:f[0],line:f[1]}}
-	return {total,seriesScore:seriesScoreForVerdict(verdict),parts,kind,verdict,achieved,votesReceived,averageSupport,ballotsForWinner};
+	const bandKey=kind==="supporter"?(achieved?"principled":"survivor"):kind;
+	let verdict=null;(bands[bandKey]||[]).some(b=>{if(total>=b[0]){verdict={grade:b[1],line:b[2]};return true}return false});if(!verdict){const f=fallbacks[bandKey];verdict={grade:f[0],line:f[1]}}
+	if(kind==="supporter")verdict.line="Loyal supporter. You wrote "+ID[state.electedId].short+" on "+ballotsForWinner+" of your "+state.history.length+" papers."+(achieved?" You also achieved your private aim.":"");
+	if(kind==="kingmaker")verdict.line="Pope-maker. "+support.reason;
+	return {total,seriesScore:seriesScoreForVerdict(verdict),parts,kind,verdict,achieved,votesReceived,averageSupport,ballotsForWinner,support};
 }
 function scoreSummaryHtml(result){return `<table class="scoretbl"><tbody>${result.parts.map(p=>`<tr><td>${esc(p.label)}</td><td class="n">${p.points>0?"+":""}${p.points}</td></tr>`).join("")}<tr><td>ROLE POINTS</td><td class="n">${result.total}</td></tr><tr class="total"><td>SERIES SCORE</td><td class="n">${result.seriesScore} / 100</td></tr></tbody></table><div class="verdictbox"><span class="vlabel">Verdict for your role</span><span class="vgrade">${esc(result.verdict.grade)}</span><span class="vline">${esc(result.verdict.line)}</span></div>`}
 function sealedRollBookHtml(){
@@ -1498,10 +1605,22 @@ function validateSavedState(data){
 	const audiences=data.player?.assurances;
 	if(audiences!==undefined&&(!isRecord(audiences)||!Object.entries(audiences).every(([id,groups])=>
 		Object.hasOwn(ID,id)&&isRecord(groups)&&Object.entries(groups).every(([tag,key])=>UTILITY_NETWORKS_1978.includes(tag)&&typeof key==="string"&&Object.hasOwn(ASSURANCES,key)))))return false;
+	const heard=data.player?.hearings;
+	if(heard!==undefined&&(!Array.isArray(heard)||heard.length>3*(data.ballotNo+1)||!heard.every(h=>isRecord(h)&&
+		typeof h.id==="string"&&Object.hasOwn(ID,h.id)&&UTILITY_NETWORKS_1978.includes(h.network)&&audiences?.[h.id]?.[h.network]&&
+		Number.isInteger(h.ballot)&&h.ballot>=1&&h.ballot<=data.ballotNo+1)))return false;
 	const appeals=data.flags.appeals;
 	if(appeals!==undefined&&(!isRecord(appeals)||!Object.entries(appeals).every(([id,a])=>
 		Object.hasOwn(ID,id)&&isRecord(a)&&Number.isInteger(a.ballot)&&a.ballot>0&&a.ballot<=data.ballotNo+1&&
 		Number.isInteger(a.audiences)&&a.audiences>=0&&a.audiences<=Object.keys(audiences?.[id]||{}).length)))return false;
+	if(data.flags.visit!==undefined){
+		const v=data.flags.visit;
+		if(!isRecord(v)||data.ballotNo<2||![v.visitor,v.id,v.witness].every(id=>typeof id==="string"&&Object.hasOwn(ID,id)))return false;
+		if(new Set([v.visitor,v.id,v.witness,data.playerId]).size!==4||!UTILITY_NETWORKS_1978.includes(v.network))return false;
+		if(![v.visitor,v.witness].every(id=>hasTag(ID[id],v.network)))return false;
+		if(v.check!==undefined&&(!savedSoundingIsValid(v.witness,v.check,2)||v.check.ballot!==2||v.check.depth<2||!v.check.candidates.every(id=>Object.hasOwn(ID,id))))return false;
+		if(v.backed!==undefined&&(typeof v.backed!=="string"||[v.visitor,data.playerId].includes(v.backed)||(v.backed!==v.id&&v.backed!==v.check?.candidates[0])))return false;
+	}
 	if(data.flags.supper!==undefined){
 		const offer=data.flags.supper;
 		if(!isRecord(offer)||data.ballotNo<4||!Object.hasOwn(ID,offer.id)||["siri","benelli"].includes(offer.id)||!SUPPER_NETWORKS.includes(offer.network))return false;
@@ -1524,9 +1643,9 @@ function validateSavedState(data){
 	return true;
 }
 function saveGame(){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify({...S,schemaVersion:SAVE_SCHEMA,savedAt:Date.now(),rngState:S.rng.state,rng:undefined}));toast("Conclave sealed in this browser.")}catch(e){toast("Could not seal: "+(e&&e.name||"storage error")+".")}}
-function hasSave(){try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return false}}
+function hasSave(){try{return !!(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY))}catch(e){return false}}
 function loadGame(){
-	let raw;try{raw=localStorage.getItem(SAVE_KEY)}catch(e){return null}
+	let raw;try{raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY))}catch(e){return null}
 	if(!raw)return null;
 	let data;try{data=JSON.parse(raw)}catch(e){return null}
 	if(isRecord(data)&&data.schemaVersion===2){data.schemaVersion=SAVE_SCHEMA;data.soundings={}}
@@ -1559,10 +1678,21 @@ function runNeutralHeadless(seed,maxBallots=20){
 }
 function startGame(){if(!pickedId)return;initState(pickedId,$("#seedin").value.trim()||Math.floor(Math.random()*1e9));$("#screen-select").classList.add("hidden");$("#screen-game").classList.remove("hidden");renderAll();if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo({top:0,left:0})}
 function boot(){renderSelect();$("#startbtn").onclick=startGame;$("#resumeBtn").onclick=resumeGame;if(hasSave())$("#resumeBtn").classList.remove("hidden");$("#helpSelect").onclick=openManual;$("#manualBtn").onclick=openManual;$("#saveBtn").onclick=saveGame;$("#actSound").onclick=doSound;$("#actNetwork").onclick=doNetwork;$("#actFloat").onclick=doFloat;$("#actDiscourage").onclick=doDiscourage;$("#actRest").onclick=doRest;$("#actTransfer").onclick=doTransfer;$("#worldBtn").onclick=showWorld;$("#ballotBtn").onclick=runBallotModal;$("#rosterSearch").addEventListener("input",renderRoster);$("#again").onclick=()=>location.reload();$("#exportLog").onclick=exportChronicle;}
-const OCTOBER_1978_ENGINE={ELECTORS,ID,THRESHOLD,initState,runBallot,runHeadless,runNeutralHeadless,topPreference,voterUtility,baseUtility,ballotScore,legalCandidateFor,papalNameForState,feastName1978,validateSavedState,makeSounding,playerNetworks,sharedNetworks,profileAlignment,currentProgrammeFit,networkAccess,workNetwork,promoteName1978,promotion1978,sortedCountEntries,portraitFor,scoreGame,seriesScoreForVerdict,axisPosition,selectionHook1978,activeCandidatePool1978,getState:()=>S};
+const OCTOBER_1978_ENGINE={ELECTORS,ID,THRESHOLD,initState,runBallot,runHeadless,runNeutralHeadless,topPreference,voterUtility,baseUtility,ballotScore,legalCandidateFor,papalNameForState,feastName1978,validateSavedState,makeSounding,answerVisit1978,playerNetworks,sharedNetworks,profileAlignment,currentProgrammeFit,networkAccess,workNetwork,promoteName1978,promotion1978,sortedCountEntries,portraitFor,scoreGame,seriesScoreForVerdict,axisPosition,selectionHook1978,activeCandidatePool1978,getState:()=>S};
 if(typeof module!=="undefined")module.exports=OCTOBER_1978_ENGINE;
 if(typeof window!=="undefined")window.__om=OCTOBER_1978_ENGINE;
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();}
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1978, read:()=>S, people:()=>ELECTORS,
+  safe:()=>true,
+  serialise:()=>JSON.stringify({...S,schemaVersion:SAVE_SCHEMA,savedAt:Date.now(),rngState:S.rng.state,rng:undefined}),
+  restore:()=>{resumeGame()},
+  launch:(id,extra,mode)=>{pickedId=id;startGame()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

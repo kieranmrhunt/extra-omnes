@@ -46,6 +46,8 @@ button.metric-button{display:block;width:100%;background:none;border:0;padding:.
 html{min-height:100%;background:#111018;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -651,7 +653,53 @@ function incomingColloquyCandidate1559(stage=S.stage){
 	}).sort((a,b)=>b.score-a.score||a.tie-b.tie);
 	return ranked[0]?.id||null;
 }
+// On 1 December a member of the family may seek a second guarantor.
+function palianoApproach1559(){
+	if(S.stage!==6||S.over||S.flags.paliano||!S.flags.carafaDeal||!canCampaign(S.playerId))return null;
+	if(!canBeElected('medici')||S.cards.ccarafa.promisesFrom.medici?.kind!=='protection')return null;
+	const visitor=['dcarafa','acarafa','ccarafa'].find(id=>id!==S.playerId&&canCampaign(id));
+	if(!visitor)return null;
+	const rival=Object.keys(S.lastFinal).filter(id=>![visitor,S.playerId,'medici','ccarafa','acarafa','dcarafa'].includes(id)&&canBeElected(id))
+		.sort((a,b)=>S.lastFinal[b]-S.lastFinal[a]||rel(visitor,b)-rel(visitor,a))[0];
+	if(!rival)return null;
+	return {visitor,rival};
+}
+function answerPaliano1559(reply){
+	const offer=palianoApproach1559();
+	if(!offer||!['witness','rival','decline'].includes(reply))return false;
+	if(reply!=='decline'&&(!S.ap||!spend()))return false;
+	S.flags.paliano={...offer,reply};
+	const {visitor,rival}=offer;
+	if(reply==='decline'){
+		log('You tell '+BY_ID[visitor].short+' that the family must settle the matter privately.','event');
+		return true;
+	}
+	const witness=reply==='witness',cause=witness?'medici':rival;
+	const group=witness?['afarnese','rfarnese','savelli','crispi']:['ccarafa','acarafa','dcarafa','vitelli','rebiba'];
+	for(const id of group){
+		if(id===S.playerId||id===cause||!canCampaign(id))continue;
+		S.R[id][cause]+=1.8;
+		if(!witness)S.R[id].medici-=1.2;
+	}
+	S.boost[cause]=(S.boost[cause]||0)+.8;
+	changeMetric('heat',witness?4:7);
+	changeMetric('carafaPeril',witness?-6:4);
+	log(witness?'You vouch for the agreement before the Farnese. Medici gains a hearing.':'You ask the family to approach <b>'+BY_ID[rival].short+'</b>. Medici’s promise still stands, but word of a second negotiation gets out.','deal');
+	return true;
+}
 function queueIncomingColloquy1559(){
+	const offer=palianoApproach1559();
+	if(offer){
+		const name=BY_ID[offer.visitor].short,other=BY_ID[offer.rival].short;
+		queueEvent(name+' asks for a witness',
+			'<p>Medici has offered the Carafa protection and compensation for Paliano. He had '+(S.lastFinal.medici||0)+' votes last time. '+name+' asks you to vouch for the agreement before the Farnese.</p>'+
+			'<p>There is another possibility. '+other+' had '+S.lastFinal[offer.rival]+'. Would the family be safer with a second offer?</p><div class="howto">The visit is imagined. Neither conversation binds a vote.</div>',[
+			{label:'Vouch for Medici',sub:'One hour · urge the Farnese to support Medici · Carafa peril −6 · heat +4',fn:()=>answerPaliano1559('witness')},
+			{label:'Send the family to '+other,sub:'One hour · weaken Medici among the Carafa · peril +4 · heat +7',fn:()=>answerPaliano1559('rival')},
+			{label:'Leave the agreement private',sub:'Keep the hour and make no undertaking.',fn:()=>answerPaliano1559('decline')}
+		]);
+		return offer.visitor;
+	}
 	const targetId=incomingColloquyCandidate1559();if(!targetId)return null;
 	const target=BY_ID[targetId],probability=personalUndertakingChance1559(targetId,true);
 	S.flags.incomingColloquies=Object.assign({},S.flags.incomingColloquies,{[targetId]:S.stage});
@@ -1016,6 +1064,10 @@ function validateSavedState1559(data){
     !Number.isInteger(final.electors)||final.electors<1||final.electors>IDS.length||final.threshold!==Math.ceil(2*final.electors/3)||
     !Array.isArray(final.supporters)||new Set(final.supporters).size!==final.supporters.length||
     final.supporters.length>final.electors||final.supporters.some(id=>!IDS.includes(id)||id===final.candidateId)))return false;
+  const deal=data.flags.paliano;
+  if(deal!==undefined&&(!savedRecord1559(deal)||data.stage<6||!data.flags.carafaDeal||!['witness','rival','decline'].includes(deal.reply)||
+    !['dcarafa','acarafa','ccarafa'].includes(deal.visitor)||data.playerId===deal.visitor||!IDS.includes(deal.rival)||
+    [data.playerId,'medici','ccarafa','dcarafa','acarafa'].includes(deal.rival)))return false;
   const papers=data.flags.cellPapers;
   if(papers!==undefined&&(!Array.isArray(papers)||!papers.length||papers.length>2||new Set(papers).size!==papers.length||
     papers.some(id=>!IDS.includes(id)||data.cards[id].out||data.cards[id].dead||data.stage<(data.cards[id].arrivalStage||0)||data.stage<(data.cards[id].qualifiedStage||0))))return false;
@@ -1029,7 +1081,7 @@ function validateSavedState1559(data){
 function serialiseState1559(){return Object.assign({},S,{schemaVersion:SAVE_SCHEMA_1559,rngState:S.rng.state,rng:undefined})}
 function saveGame1559(){if(!S)return;try{localStorage.setItem(SAVE_KEY_1559,JSON.stringify(serialiseState1559()));toast('Conclave sealed in this browser.')}catch(error){toast('The conclave could not be sealed: '+(error&&error.name||'storage error')+'.')}}
 function loadGame1559(){
-	let raw;try{raw=localStorage.getItem(SAVE_KEY_1559)}catch(error){return null}if(!raw)return null;
+	let raw;try{raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY_1559))}catch(error){return null}if(!raw)return null;
 	try{const data=JSON.parse(raw);if(!validateSavedState1559(data))throw new Error('Invalid saved conclave');// Earlier seals omitted untouched candidates and serialised NaN as null.
 		for(const id of IDS)if(data.boost[id]==null)data.boost[id]=0;
 		if(data.finalSettlement===undefined)data.finalSettlement=null;
@@ -1061,6 +1113,17 @@ const CARAFA_1559_ENGINE={ELECTORS,initState:(playerId,seed,options={})=>{HEADLE
 if(typeof window!=='undefined'){window.CARAFA_1559_ENGINE=CARAFA_1559_ENGINE;window.__om=Object.assign(window.__om||{},CARAFA_1559_ENGINE)}
 if(typeof module!=='undefined'&&module.exports)module.exports=CARAFA_1559_ENGINE;
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind()}
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1559, read:()=>S, people:()=>ELECTORS,
+  safe:()=>!MODALS.length&&!S.queue?.length&&!S.pendingScrutiny,
+  serialise:()=>JSON.stringify(serialiseState1559()),
+  restore:()=>{resumeGame1559()},
+  launch:(id,extra,mode)=>{picked=id;start()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

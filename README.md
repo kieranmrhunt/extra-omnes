@@ -1,32 +1,36 @@
 # Extra Omnes
 
-Eleven historical papal elections you can play in your browser. Start with [1492 as Oliviero Carafa](https://kieranmrhunt.github.io/extra-omnes/1492.html?player=carafa) and see if you can beat Borgia without buying a vote.
+Play eleven historical papal elections in your browser. Start with [1492 as Oliviero Carafa](https://kieranmrhunt.github.io/extra-omnes/1492.html?player=carafa) and see if you can beat Borgia without buying a vote. Or [take Borgia’s side](https://kieranmrhunt.github.io/extra-omnes/borgia.html) and follow his career from 1458 to 1492.
 
 [Play the series](https://kieranmrhunt.github.io/extra-omnes/) · [Replay guide, historical sources and save notes](UPDATES.md)
 
 ## Variant Status
 
-- `1492.html` — complete/stable baseline.
-- `in-nomine-domini-1061.html` — alpha.
-- `viterbo-1268.html` — alpha.
-- `april-1378.html` — alpha.
-- `constance-1417.html` — beta.
-- `accession-1458.html` — alpha.
+The [Borgia campaign](borgia.html) is in beta. Its five short chapters include three elections unique to the campaign, in 1464, 1471 and 1484. The eleven standalone games have their own release labels.
+
+- `1492.html` — complete.
+- `in-nomine-domini-1061.html` — beta.
+- `viterbo-1268.html` — beta.
+- `april-1378.html` — beta.
+- `constance-1417.html` — complete.
+- `accession-1458.html` — beta.
 - `carafa-winter-1559.html` — complete.
-- `venice-1800.html` — alpha.
-- `1903.html` — beta.
-- `october-1978.html` — alpha.
-- `may-2025.html` — alpha.
+- `venice-1800.html` — beta.
+- `1903.html` — complete.
+- `october-1978.html` — beta.
+- `may-2025.html` — beta.
 
 ## Local Use
 
 Open `index.html` in a browser, or serve this directory with any static file server.
 
-The five trails under **Through history** link related elections. You can follow Borgia from his first conclave in 1458 to his election in 1492, for instance. Each game has its own save.
+The five trails under **Through history** link related standalone elections. Each has its own save. For a continuous career, choose **Rodrigo Borgia**. You can take the full 1492 finale if you still hold the Vice-Chancellery and nobody in its starting College has already served as pope.
+
+**Set a challenge** fixes a role, a seed and an objective. Its link carries the starting conditions only. **Save & replay** keeps earlier positions in this browser. Replaying replaces the rest of the run, so you can try another approach without duplicating your result. The directory keeps the latest 300 results in **My elections**.
 
 In 1492, **Replay this seed** brings you back to the selection screen with the same seed, cardinal and optional electors. A link such as `1492.html?player=borgia&seed=test&extra=mila` preselects that setup. Repeat `extra` to invite more than one absentee.
 
-Each game fits in a single HTML file. There’s nothing to install. Offline, the browser uses local fonts in place of Google Fonts. The tests call the same game code through functions such as `runHeadless` and `initState`.
+Each standalone election still works from its HTML file alone. Keep the `assets` directory alongside the pages for the campaign, charts, common controls, photographs and engraving. For a shared record between pages, serve the directory on a single origin. Browser storage for local files varies. There’s no account or server-side save. The directory uses local storage for results and the campaign, IndexedDB for the larger checkpoints and session storage to revisit a decision. The games retain their original save controls.
 
 ## Regression Harness
 
@@ -68,7 +72,7 @@ The harness fails on:
 
 The report also prints winner distributions and ballot-count summaries. Threshold policy is variant-specific: October 1978 uses the two-thirds-plus-one rule in Paul VI's *Romano Pontifici Eligendo*. The minimal-DOM bootstrap and presentation-RNG probes catch common integration errors, but they do not replace a final play-through in a current browser.
 
-The Chromium suite checks every selection screen at a width of 390 pixels. It also tests the historical trails, the oral vote in 1378, the 1492 bargains and tally, the 1978 appeal, keyboard focus and several desktop and mobile layouts.
+The Chromium suite checks all eleven selection screens, challenge links and saved positions. It plays both campaign endings, compares earlier papers after a replay in 1417, 1903 and 2025, and checks keyboard focus, the historical trails and several desktop and mobile layouts.
 
 ```bash
 npm ci

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140f0b"><meta name="color-scheme" content="dark">
+<title>Rodrigo Borgia · Five elections · Extra Omnes</title>
+<link rel="stylesheet" href="./assets/folio.css">
+<style>
+:root{color-scheme:dark;--gold:#e0be73;--line:#604831}
+*{box-sizing:border-box}
+html{background:#140f0b;min-height:100%}
+body{margin:0;min-height:100dvh;background:#140f0b;color:#f0e4c9;font:18px/1.51 Georgia,serif;padding-bottom:env(safe-area-inset-bottom)}
+main,header{width:min(1050px,94%);margin:auto}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:15px 0;font:13px/1.4 monospace}
+a,small,summary{color:var(--gold)}
+a:hover,button:hover{color:#fff3ce}
+h1,h2,h3,p{margin:.3em 0 .65em}
+h1{font-weight:400;font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.04;letter-spacing:-.03em}
+h2{font-weight:400;font-size:clamp(1.65rem,4vw,2.15rem);line-height:1.22}
+h3{font-size:1.08rem}
+.mast{position:relative;overflow:hidden;background:linear-gradient(90deg,#190e0bed 5%,#170f0ad1 52%,#170e07a6),url(assets/art/conclave-1878.webp) center 55%/cover;padding:clamp(16px,4.1vw,48px);border:1px solid var(--line);border-top:3px solid #913c34}
+.mast p{max-width:55ch}
+small,.eyebrow{font:12px/1.5 monospace;letter-spacing:.06em;color:var(--gold);text-transform:uppercase}
+nav{padding:16px 0;gap:6px}
+nav span{flex:1;border-top:2px solid var(--line);text-align:center;padding:6px 0;color:#b8a78e}
+nav span.now{color:var(--gold);border-color:#dbb464}
+nav span.done{color:#bbd6b9;border-color:#719475}
+.shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,30%);gap:18px;padding-bottom:20px}
+article,aside,.panel{background:#211913;padding:clamp(15px,2.3vw,26px);border:1px solid var(--line);min-width:0}
+button,select,input,.cta{padding:10px 14px;border:1px solid #8d6943;border-radius:3px;font:inherit;color:#f8e8c3;background:#2d2118;cursor:pointer;max-width:100%}
+button:hover,select:hover,.cta:hover{background:#453022;border-color:#c99753}
+button:disabled{opacity:.5;cursor:default}
+button.primary,.cta{background:#83212a;border-color:#cc7253}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f2c467;outline-offset:3px}
+.option{display:block;text-align:left;width:100%;margin:.6rem 0}
+.option span,.note,aside,details,.tag{font-size:.94rem;line-height:1.5;color:#d3c5aa}
+.option span{display:block;margin-top:.22em}
+summary{cursor:pointer}
+details{margin:.8em 0}
+blockquote{border-left:2px solid var(--gold);font-style:italic;margin:1rem 0;padding:6px 15px}
+label{display:grid;gap:.2em;margin:.7em 0;min-width:0}
+label select{width:100%}
+ol,ul{padding-left:1.2em}
+li{padding:2px 0}
+.note{border-top:1px solid var(--line);padding-top:.8em}
+.status{font:14px/1.45 monospace;color:#cfbf9b;padding:5px 0 14px}
+#record{margin-bottom:2em}
+#record:empty{display:none}
+@media(max-width:700px){.shell{grid-template-columns:1fr} .mast p{font-size:16px}header{gap:6px}body{font-size:17px}input,select,button{min-height:42px}nav{gap:4px}}
+</style><link rel="stylesheet" href="./assets/analysis.css">
+</head>
+<body>
+<header><a href="./index.html">← Extra Omnes</a><span>Rome · 1458–1492</span><span id="saved" role="status"></span></header>
+<main>
+<section class="mast"><div class="eyebrow">A career in the Sacred College</div><h1>Rodrigo <i>Borgia</i></h1>
+<p id="intro">At twenty-seven you have the Vice-Chancellery, a dead uncle and rather a lot of people who’d like your job. Can you keep it long enough to trade it for the papacy?</p></section>
+<nav aria-label="Your career" id="years"></nav>
+<div id="scene"></div><div id="record"></div>
+<details class="panel"><summary>How to play &amp; sources</summary>
+<p>Play the same cardinal through five short elections. In the first four, help a candidate win and protect your interests. In 1492 you can stand yourself. An ally can remember what you did thirty years ago. A man who no longer attends may have a nephew who remembers too.</p>
+<p>After the opening negotiation you have two hours between counts. Spend an hour on a visit or go straight to the ballot. Your last cause is the one your friends associate with you. Favour, hostility, private tastes and the last count affect each man’s choice. A tip is fallible, and a promise may be broken.</p>
+<p>For these short chapters each man can write one other name. You need two thirds of the College. Five inconclusive counts leave the chapter unresolved. Later vacancies keep their historical dates and incoming electors, even when you change the winner. A previous pope is removed from subsequent rolls. The longer 1458 and 1492 games have their own voting rules.</p>
+<p>The accounts linked below describe the elections. We’ve invented the private dialogue, household accounts, reports, votes and long-term consequences. The figures for money cover disposable funds. The 1878 engraving in the heading is credited in the directory.</p>
+<div class="row" id="sources"></div></details>
+<p class="note">A campaign saves in this browser. Keep the same browser and site address to resume.</p>
+</main>
+<script src="./assets/borgia.js"></script><script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script><script src="./assets/career.js"></script>
+</body></html>

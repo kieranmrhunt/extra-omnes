@@ -141,6 +141,10 @@ h1 em{font-style:normal;color:var(--sienna)}
 .beat-walk,.beat-adjourn{border-left:3px solid var(--french)}
 .beat-silence{color:var(--dim);font-style:italic}
 .acc-controls{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.4rem}
+.acc-offer{margin-top:1rem;padding:.8rem;border-left:3px solid var(--gold);background:var(--surface);border-radius:4px}
+.acc-offer .dec-opts{margin-top:.65rem}
+.acc-offer .btn{text-align:left;white-space:normal}
+.acc-offer .price{display:block;color:var(--dim);font-size:.85rem;margin-top:.15rem}
 .acc-target{min-width:170px;background:var(--surface);color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:.5rem}
 /* chronicle */
 #chronicle{max-height:430px;overflow-y:auto}
@@ -206,6 +210,8 @@ h1 em{font-style:normal;color:var(--sienna)}
 html{min-height:100%;background:#141009;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <a class="skip" href="#centre">Skip to the decision</a>
@@ -734,18 +740,19 @@ function officeAvailableTo(S,officeId,promiser){
 function officeConflict(S,promiser,officeId,target){
 	return S.promises.filter(p=>p.office===officeId&&p.by===promiser&&p.to!==target);
 }
-function promiseOffice(S,promiser,officeId,target){
+function promiseOffice(S,promiser,officeId,target,cause){
 	if(!officeAvailableTo(S,officeId,promiser))throw new Error("That office is not yours to promise");
 	if(!ID[target]||target===promiser)throw new Error("Unknown beneficiary");
 	const o=OFFICE[officeId];
 	const prior=S.promises.filter(function(p){return p.office===officeId&&p.by===promiser});
+	if(prior.some(p=>p.to===target))return {double:prior.some(p=>p.to!==target),office:o,existing:true};
 	const double=prior.length>0&&prior.every(function(p){return p.to!==target});
 	S.promises.push({by:promiser,office:officeId,to:target,ballot:S.ballotNo,double:double});
 	/* the beneficiary warms to the promiser's line */
 	if(promiser===S.playerId){
 		S.playerStats.promisesMade++;
 		S.trust[target]=clamp(S.trust[target]+8+o.weight,0,100);
-		const line=playerLine(S);
+		const line=cause||playerLine(S);
 		S.lean[target][line]=(S.lean[target][line]||0)+1.1+o.weight*0.35;
 	}
 	/* unseating the sitting Vice-Chancellor has a special edge */
@@ -1055,6 +1062,80 @@ function accessionEligible(S,id,targetId){
 	return targetId?targets.includes(targetId):targets.length>0;
 }
 
+/* A private approach on a public floor. Rendering and reloading must not draw lots. */
+function accessionCounteroffer(S){
+	const A=S.accession,rec=S.history[S.history.length-1];
+	if(S.pending||S.over||S.electedId||!A||A.phase!=="live"||A.count<8||A.beatNo>=BEAT_CAP||
+		A.playerStaged||!rec||rec.counteroffer||S.ill[S.playerId]||A.suppressed[S.playerId])return null;
+	// A man who can still join the leader is worth seeking out, even to a rival.
+	const eligible=IDS.filter(id=>id!==S.playerId&&!A.walked?.ids.includes(id)&&accessionEligible(S,id,A.leaderId));
+	const priority=id=>S.trust[id]+(S.flags.lastVisitor===id?14:0)+
+		(S.promises.some(p=>p.by===S.playerId&&p.to===id&&!p.exposed&&!p.floor)?10:0);
+	eligible.sort((a,b)=>priority(b)-priority(a)||ID[a].precedence-ID[b].precedence);
+	const cardinal=eligible[0];
+	if(!cardinal)return null;
+	const prior=S.promises.filter(p=>p.by===S.playerId&&p.to===cardinal);
+	const credit=prior.find(p=>!p.exposed&&!p.floor);
+	const preferred=cardinal==="borgia"?"vicechancery":ID[cardinal].axes.learning>=2?"penitentiary":
+		ID[cardinal].axes.ambition>=2?"patrimony":ID[cardinal].axes.purse<0?"richvacancy":"bologna";
+	const office=credit?.office||[preferred,"marches","richvacancy","bologna","penitentiary","patrimony"]
+		.find(id=>!prior.some(p=>p.office===id));
+	if(!office)return null;
+	const conflict=officeConflict(S,S.playerId,office,cardinal);
+	const targets=accessionTargets(S,cardinal);
+	const cause=playerLine(S);
+	const alternative=targets.includes(cause)&&cause!==A.leaderId?cause:targets.find(id=>id!==A.leaderId);
+	const terms=[A.leaderId,alternative].filter(Boolean).map(target=>{
+		const count=rec.counts[target],counter=target!==A.leaderId;
+		const oath=S.oath[cardinal]==="rouen"&&target!=="estouteville";
+		const risk=clamp(Math.round(8+(100-S.metrics.secrecy)*.45+(60-S.trust[cardinal])*.4+
+			(conflict.length?28:0)+(oath?10:0)+(counter?8:0)+(count===THRESHOLD-1?10:0)-(credit?12:0)),5,90);
+		return {target,count,risk,counter,oath};
+	});
+	return {cardinal,office,credit:!!credit,conflict:[...new Set(conflict.map(p=>p.to))],terms};
+}
+
+function answerCounteroffer(S,cardinal,choice){
+	const offer=accessionCounteroffer(S);
+	const terms=offer?.terms.find(t=>t.target===choice);
+	if(!offer||offer.cardinal!==cardinal||(!terms&&choice!=="decline"))throw new Error("That offer is no longer open");
+	const A=S.accession,rec=S.history[S.history.length-1];
+	const who=esc(shortName(cardinal)),office=offer.office;
+	const result=rec.counteroffer={cardinal,target:terms?.target||null,office,choice:terms?(terms.counter?"counter":"accept"):"decline",exposed:false};
+	function record(html){
+		const b={type:"offer",html};
+		A.beats.push(b);addLog(S,html,"accession");
+		return b;
+	}
+	if(!terms)return record("You turn down <b>"+who+"</b>. The count is unchanged.");
+	breakHistoricalAccession(S);
+	A.beatNo++;
+	const target=terms.target;
+	if(!offer.credit)promiseOffice(S,S.playerId,office,cardinal,target);
+	const pledge=S.promises.find(p=>p.by===S.playerId&&p.to===cardinal&&p.office===office&&!p.exposed&&!p.floor);
+	pledge.floor=A.ballot;
+	pledge.cause=target;
+	if(office==="vicechancery"&&cardinal!=="borgia")S.conscience.promisedChancery=true;
+	adjustMetric(S,"secrecy",-4);
+	result.risk=terms.risk;
+	const bargain=(offer.credit?"You confirm your promise to ":"You give your word to ")+"<b>"+who+"</b>. "+
+		"If he rises for <b>"+esc(shortName(target))+"</b>, you’ll help him "+
+		(office==="vicechancery"&&cardinal==="borgia"?"keep ":"secure ")+
+		"<b>"+esc(OFFICE[office].label.replace(/^The /,"the "))+"</b>. ";
+	if(nextRand(S)*100<terms.risk){
+		// Resolve before an election can close the ledger. A failed approach cannot yield a voice later this round.
+		pledge.exposed=result.exposed=true;
+		S.exposures.push(pledge);
+		A.suppressed[cardinal]=true;
+		adjustMetric(S,"standing",-12);
+		if(offer.conflict.length)S.conscience.exposedDouble=true;
+		[cardinal,...offer.conflict].forEach(id=>{S.trust[id]=clamp(S.trust[id]-22,0,100)});
+		return record(bargain+"A neighbour repeats the terms aloud. "+who+" stays seated for the rest of this accession. You lose 12 standing.");
+	}
+	record(bargain+who+" gets to his feet.");
+	return maybeRestrainedAccede(S,cardinal,false,target);
+}
+
 function accessionUrge(S,id){
 	const A=S.accession;
 	const c=ID[id];
@@ -1072,7 +1153,7 @@ function accessionUrge(S,id){
 
 function stageAccessionChoice(S,choice){
 	/* choice: {act:"accede",target}|{act:"hold"}|{act:"walk"} — the player's move for the next beat */
-	if(!S.accession||S.accession.phase!=="live")throw new Error("The floor is not open");
+	if(S.pending||!S.accession||S.accession.phase!=="live")throw new Error("The floor is not open");
 	S.accession.playerStaged=choice;
 }
 
@@ -1086,7 +1167,7 @@ function breakHistoricalAccession(S){
 function stepAccession(S){
 	/* advances one beat; returns the beat, or a {need:"choice",spec} demand, or null when done */
 	const A=S.accession;
-	if(!A||A.phase!=="live")return null;
+	if(S.pending||!A||A.phase!=="live")return null;
 	A.beatNo++;
 	if(A.beatNo>BEAT_CAP){
 		A.phase="spent";
@@ -1225,6 +1306,7 @@ function maybeRestrainedAccede(S,id,isPlayer,targetId){
 	if((rec.counts[to]||0)===THRESHOLD-1&&to!=="estouteville"){
 		/* the decisive voice draws the pact's hands */
 		const enforcers=IDS.filter(function(e){
+			if(e===S.playerId&&rec.counteroffer?.cardinal===id&&rec.counteroffer.target===to)return false;
 			return e!==id&&S.oath[e]==="rouen"&&!S.ill[e]&&e!==to&&(ID[e].axes.nerve>=1);
 		}).sort(function(a,b){return ID[b].axes.nerve-ID[a].axes.nerve}).slice(0,2);
 		if(enforcers.length>=1&&pureRand(S.seed+"|scuffle|"+A.ballot+"|"+A.beatNo)<0.7){
@@ -1471,7 +1553,7 @@ function finalizeElection(S,record,winner,how){
 	if(S.accession)S.accession.phase="done";
 	const w=ID[winner];
 	addLog(S,"It is done. The cardinals rise as one man and make the first obeisance, kissing the feet of him they have made; then, seat by seat, the election is made <i>unanimiter et concorditer</i> — unanimous, as the phrase and the fiction require.","election");
-	if(winner==="piccolomini"&&record.scripted){
+	if(winner==="piccolomini"&&record.scripted&&!S.flags.divergedFromRecord){
 		addLog(S,"<b>Bessarion</b> stands to speak, for himself and for Isidore: they opposed no man's merit, he says, only a sick man's feet — the burden wants a body to carry it — and if the College judges otherwise, God will supply the defect of the feet. It is gracious, it is necessary, and nobody in the chapel mistakes it for pleasure. The new pope answers with better grace than he was offered.","election");
 	}
 	queueDecision(S,"announce");
@@ -1549,6 +1631,7 @@ function performAction(S,id,extra){
 		if(!OFFICE[extra.office])throw new Error("Choose an office to promise");
 		if(!IDS.includes(extra.target)||extra.target===S.playerId)throw new Error("Choose a beneficiary");
 		if(!officeAvailableTo(S,extra.office,S.playerId))throw new Error("That office is not yours to promise");
+		if(S.promises.some(p=>p.by===S.playerId&&p.to===extra.target&&p.office===extra.office))throw new Error("You have already promised him that office");
 	}
 	S.ap-=act.cost;S.actionSerial++;
 	const me=ID[S.playerId];
@@ -1561,6 +1644,7 @@ function performAction(S,id,extra){
 				target=others.sort(function(a,b){return (S.trust[a]-S.trust[b])})[Math.floor(nextRand(S)*Math.min(4,others.length))]||others[0];
 			}
 			const line=playerLine(S);
+			S.flags.lastVisitor=target;
 			const sway=0.9+(me.axes.learning||0)*0.25+(S.trust[target]-45)/55+(nextRand(S)-0.4);
 			if(sway>0.8){
 				S.lean[target][line]=(S.lean[target][line]||0)+1.4;
@@ -1594,7 +1678,7 @@ function performAction(S,id,extra){
 		}
 		case "denounce":{
 			S.playerStats.denounces++;
-			const proof=!!S.flags.pactWitnessed||S.exposures.length>0;
+			const proof=!!S.flags.pactWitnessed||S.exposures.some(p=>p.by==="estouteville"&&p.by!==S.playerId);
 			if(proof||S.metrics.standing>=60){
 				adjustMetric(S,"standing",proof?6:2);
 				S.momentum.estouteville=(S.momentum.estouteville||0)-1.6;
@@ -2106,6 +2190,7 @@ function scoreGame(S){
 	if(S.conscience.feigned)conscience-=2;
 	if(S.conscience.refusedPact)conscience+=4;
 	if(S.conscience.exposedDouble)conscience-=6;
+	if(S.exposures.some(p=>p.floor&&p.by===S.playerId))conscience-=3;
 	if(S.playerStats.promisesMade>0)conscience-=Math.min(6,S.playerStats.promisesMade*2);
 	if(S.playerStats.denounces>0&&S.flags.pactWitnessed)conscience+=3;
 	if(S.conscience.laidHands)conscience-=3;
@@ -2246,7 +2331,7 @@ function validateSavedState(S){
 }
 function loadGame(){
 	if(!hasDOM())return null;
-	try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;return validateSavedState(JSON.parse(raw))}catch(e){return null}
+	try{const raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY));if(!raw)return null;return validateSavedState(JSON.parse(raw))}catch(e){return null}
 }
 function clearSave(){
 	try{localStorage.removeItem(SAVE_KEY)}catch(e){
@@ -2254,6 +2339,7 @@ function clearSave(){
 		return false;
 	}
 	$("continuebar").hidden=true;
+	globalThis.window?.EOFolio?.forget?.();
 	return true;
 }
 
@@ -2623,6 +2709,7 @@ function promisePicker(S){
 	function describePromise(){
 		const conflicts=officeConflict(S,S.playerId,os.value,ts.value);
 		const already=S.promises.some(p=>p.by===S.playerId&&p.office===os.value&&p.to===ts.value);
+		go.disabled=already;
 		note.textContent=(OFFICE[os.value]||{}).line||"";
 		if(already)note.textContent+=" You have already promised him this office.";
 		if(conflicts.length){
@@ -2653,6 +2740,40 @@ function colloquyPicker(S){
 	box.appendChild(ts);box.appendChild(go);box.appendChild(note);
 	return box;
 }
+function renderCounteroffer(S,offer){
+	const box=el("div","acc-offer");
+	const name=esc(shortName(offer.cardinal));
+	const keep=offer.office==="vicechancery"&&offer.cardinal==="borgia";
+	const office=esc(OFFICE[offer.office].label.replace(/^The /,"the "));
+	box.innerHTML="<div class='panel-title'>A word from "+name+"</div>"+
+		(S.flags.lastVisitor===offer.cardinal?"After your private conversation, ":"")+
+		"<b>"+name+"</b> "+(offer.credit?"asks you to confirm your promise of <b>"+office+"</b> before he rises.":
+			"will rise if you give your word to help him "+(keep?"keep":"secure")+" <b>"+office+"</b>.")+
+		(offer.conflict.length?" <span class='dbl'>Already promised to "+offer.conflict.map(shortName).map(esc).join(", ")+".</span>":"")+
+		"<div class='acc-note'>If anyone overhears, he stays seated and you lose 12 standing. Your promise goes in the ledger either way."+
+		(accessionEligible(S,S.playerId)?" You keep your own voice.":"")+
+		(S.accession.scripted?" Taking the bargain departs from the recorded accession.":"")+"</div>";
+	const buttons=el("div","dec-opts");
+	function button(choice,label,style){
+		const b=el("button","btn "+style,label);
+		b.type="button";
+		b.onclick=function(){
+			try{answerCounteroffer(S,offer.cardinal,choice)}catch(e){toast(e.message);return}
+			renderAll();
+		};
+		buttons.appendChild(b);
+	}
+	offer.terms.forEach(t=>{
+		const decisive=t.count+1===THRESHOLD;
+		button(t.target,(t.counter?"Counter with ":"Agree on ")+esc(shortName(t.target))+" · "+t.count+" → "+(t.count+1)+
+			"<span class='price'>"+t.risk+"% risk of discovery."+(t.oath?" He must break with Rouen.":"")+
+			(decisive?" His voice could elect the pope.":"")+"</span>","dec-btn");
+	});
+	button("decline","Decline and keep your seat","ghost");
+	box.appendChild(buttons);
+	return box;
+}
+
 function renderAccession(S,c){
 	const A=S.accession;
 	const d=el("div","accession-panel");
@@ -2696,6 +2817,8 @@ function renderAccession(S,c){
 	controls.appendChild(acc);controls.appendChild(hold);controls.appendChild(walk);
 	if(targets.length)d.appendChild(projection);
 	d.appendChild(controls);
+	const offer=accessionCounteroffer(S);
+	if(offer)d.appendChild(renderCounteroffer(S,offer));
 	d.appendChild(el("div","acc-note","Choose any name that received a scrutiny vote, except your own name and the name already on your paper. Twelve elects on the floor, in the open, with everyone watching everyone."));
 	c.appendChild(d);
 }
@@ -2739,6 +2862,7 @@ function rulesHtml(){
 	return "<p><b>The situation.</b> Calixtus III is dead; his Catalans are hunted in the streets; Capranica, the man everyone expected this conclave to crown, died four days before it opened. Eighteen cardinals are walled into the Apostolic Palace in the Roman August that killed him. <b>Twelve voices of eighteen make a pope.</b></p>"+
 	"<p><b>The scrutiny.</b> You have <b>two actions</b> between ballots. You can then put one name on your paper or leave it blank. In <b>historical</b> mode the first two counts follow the evidence for as long as your choices allow. Once you depart from the record, the game calculates what happens next. In <b>open</b> mode it does so from the outset.</p>"+
 	"<p><b>The accessio.</b> If nobody reaches twelve, you may rise and publicly back someone who has already received at least one vote. You can’t choose the man on your own paper. Others may follow, try to stop you standing or even walk out, as happened on the Friday. The first to twelve wins.</p>"+
+	"<p><b>A last offer.</b> Once the leader has eight votes, a cardinal may offer to rise in exchange for an office. He’s more likely to approach you if you spoke privately or promised him something earlier. Back the leader, propose a rival or turn him down. You can make one deal per accession. A second promise of the same office, a broken oath or a public count of eleven makes discovery more likely. If caught, you lose standing and the cardinal stays seated. Even if he rises, someone can still stop him. The private approaches are imagined.</p>"+
 	"<p><b>Promises.</b> Check the ledger before you offer an office. If you promise it twice, the less discreet the College, the sooner the two men are likely to find out. Borgia already holds the Vice-Chancellery.</p>"+
 	"<p><b>Conditions in Rome.</b> As <b>fever</b> spreads, the cardinals become anxious to leave. <b>Tumult</b> tells you how restless the crowd is. A rumour of election may be enough to get a man’s house sacked. <b>Secrecy</b> measures how much stays inside the palace and <b>standing</b> how seriously your colleagues take you.</p>"+
 	"<p><b>Scoring.</b> One hundred points across the Church (a pope, honestly made), your conscience, your nation and ambition, the city, and the crusade.</p>";
@@ -2771,6 +2895,7 @@ const ACCESSION_1458_ENGINE={
 	beginScrutiny:beginScrutiny,validatePlayerPicks:validatePlayerPicks,
 	startAccession:startAccession,stepAccession:stepAccession,stageAccessionChoice:stageAccessionChoice,
 	accessionTargets:accessionTargets,accessionEligible:accessionEligible,accessionUrge:accessionUrge,autoAccessionChoice:autoAccessionChoice,
+	accessionCounteroffer:accessionCounteroffer,answerCounteroffer:answerCounteroffer,
 	forecastCounts:forecastCounts,makeSounding:makeSounding,scoreCandidate:scoreCandidate,aiVote:aiVote,
 	promiseOffice:promiseOffice,officeAvailableTo:officeAvailableTo,
 	sessionLabel:sessionLabel,ballotDateLabel:ballotDateLabel,scrutinyLabel:scrutinyLabel,roman:roman,
@@ -2788,6 +2913,17 @@ const ACCESSION_1458_ENGINE={
 if(typeof module!=="undefined"&&module.exports){module.exports=ACCESSION_1458_ENGINE}
 if(typeof window!=="undefined"){window.__om=ACCESSION_1458_ENGINE}
 
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1458, read:()=>UI.state, people:()=>ELECTORS,
+  safe:()=>!UI.modalTimer,
+  serialise:()=>JSON.stringify(UI.state),
+  restore:()=>{document.getElementById("continuebtn").click()},
+  launch:(id,extra,mode)=>{UI.selected=id;document.getElementById("startbtn").click()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

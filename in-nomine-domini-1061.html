@@ -539,6 +539,8 @@ button{ font-family:inherit; color:inherit; cursor:pointer }
   *{ animation:none !important; transition:none !important }
 }
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 
 <body>
@@ -1256,7 +1258,7 @@ const ENGINE = (() => {
           choices:[{id:"close",label:"Enter them in the ledger",detail:"",fx(){}}]});
       }},
     colloquy:{ act:1, label:"Seek a private colloquy", cost:"1 action",
-      detail:"Find out where one bishop stands and try to win him over.",
+      detail:"Find out where one bishop stands. If he objects to the escort later, you can ask him to vouch for a Roman guard.",
       can:()=> !S.elected && S.electors.some(e=>e.present && (S.met[e.id]||0)<2),
       run(){
         const available=S.electors.filter(e=>e.present && (S.met[e.id]||0)<2);
@@ -1480,6 +1482,42 @@ const ENGINE = (() => {
     });
     return L.conference;
   }
+  function escortParley(L,proceed){
+    // A bishop who has already assented can still object to the guard at the doors.
+    const bishops=L.conference.filter(r=>!(r.id==="damian" && S.candidate==="damianus"));
+    const speaker=bishops.find(r=>!r.assents && S.met[r.id]) || bishops.find(r=>!r.assents)
+      || bishops.find(r=>S.met[r.id]) || bishops[0];
+    const met=S.met[speaker.id] || (speaker.id==="damian" && S.flags.damianSteadied);
+    const name=speaker.name+" ("+speaker.see+")";
+    const price=met?0:12;
+    function settle(choice,loss,bonus){
+      const kept=choice==="go", roman=choice==="roman";
+      S.flags.escortTerms={bishop:speaker.id,choice,withheld:!speaker.assents};
+      if(kept){
+        log(name+" asks the notary to record that the Norman escort stood at the doors when the clergy came in.","M");
+      }else{
+        if(roman)pay(price);
+        pillar("sword",-loss);
+        speaker.assents=true;
+        const terms=roman?"Roman guards took charge of the doors":"the Normans withdrew to the city gates";
+        addRec(name+" witnessed that "+terms,"clean",roman?1:2);
+        log(name+" gives his assent and certifies that "+terms+". "+(roman?"The escort stays within call.":"For the rest of the day you must look to the Romans for your safety."),"M");
+      }
+      proceed(bonus);
+    }
+    return {
+      body:"<strong>"+name+"</strong> "+(speaker.assents?"has assented to the choice. He still wants":"will give his assent if you order")+" the Norman escort "+(speaker.assents?"away from the church.":"back to the city gates.")+
+        " If a clerk sees armed men at the door, he asks, how will anyone know he spoke freely? "+
+        (met?"You’ve spoken in private. He offers to find Roman guards himself.":"Roman watchmen will take their place for twelve pounds of silver.")+
+        "<br><br>Assent so far: "+L.conference.filter(r=>r.assents).length+" of "+L.conference.length+" bishops. "+
+        L.conference.map(r=>r.name+(r.assents?" assents":" reserves judgement")).join(", ")+". The cardinal clerics are waiting outside.",
+      choices:[
+        {id:"go",label:"Keep the Normans at the door",detail:"Keep all your protection. The bishop will tell the inquiry where the soldiers stood.",fx(){settle("go",0,0);}},
+        {id:"withdraw",label:"Send the escort back to the gates",detail:"Sword −"+Math.min(14,S.pillars.sword)+". Clerical assent +10, acclamation −10. The bishop will defend the election under oath.",fx(){settle("withdraw",14,10);}},
+        {id:"roman",price,label:met?"Accept his offer of Roman guards":"Hire the Roman watch (12 lb)",detail:"Sword −"+Math.min(5,S.pillars.sword)+". Clerical assent +5, acclamation −3. He’ll vouch for the change of guard.",fx(){settle("roman",5,5);}}
+      ]
+    };
+  }
   function liturgyStage(){
     const L = S.flags.liturgy; const cand = DATA.candidates[S.candidate];
     const present = S.electors.filter(e=>e.present);
@@ -1498,7 +1536,7 @@ const ENGINE = (() => {
         near(){ const rows=modelConference("near"); log("The modelled conference is hesitant: "+rows.filter(r=>r.assents).map(r=>r.name).join(", ")+" indicate assent; the others reserve or withhold it. No individual roll survives.","M"); },
         fail(){ const rows=modelConference("fail"); pillar("decree",-6); log("The modelled conference proceeds with serious reservations. Assent is indicated by "+(rows.filter(r=>r.assents).map(r=>r.name).join(", ")||"none of the reconstructed participants")+". This is a counterfactual model, not a documented tally.","M"); } },
       { key:"assensus", title:"III · The assent — Assensus cleri",
-        body:(L.conference?"Modelled cardinal-bishop indications: "+L.conference.map(r=>r.name+" ("+(r.assents?"assents":"reserves")+")").join("; ")+". ":"")+"The cardinal clerics are then called in, followed by the remaining Roman clergy, in the order described by the decree.",
+        body:"The cardinal clerics are then called in, followed by the remaining Roman clergy, in the order described by the decree.",
         base: ()=> S.pillars.decree/2 + S.pillars.rome/2 + 12,
         good(){ log("The cardinal clerics and other Roman clergy give broad assent. The number and names are not preserved and are not invented here.","M"); },
         near(){ log("The wider clergy assent, though several prominent churches are represented only indirectly. The support is sufficient but visibly uneven.","M"); },
@@ -1518,16 +1556,23 @@ const ENGINE = (() => {
     ];
     if(L.stage >= stages.length){ finishLiturgy(); return; }
     const st = stages[L.stage];
-    push({ id:"lit_"+st.key, title:st.title, tag:"R", setpiece:"liturgy",
-      body: st.body,
-      choices:[{ id:"go", label:"Proceed", detail:"", fx(){
-        const c = check(st.base(), [], st.title);
-        const sc = c.tier==="high"?90 : c.tier==="pass"?70 : c.tier==="near"?45 : 20;
-        L.scores.push(sc);
-        if(c.tier==="high"||c.tier==="pass") st.good(c.tier); else if(c.tier==="near") st.near(); else st.fail();
-        L.stage++;
-        liturgyStage();
-      } }]});
+    function proceed(bonus=0){
+      const mods=bonus?[{l:"bishop’s assurance",v:bonus}]:[];
+      if(st.key==="laudatio" && S.flags.escortTerms?.choice!=="go"){
+        mods.push({l:"fewer men to keep order",v:S.flags.escortTerms?.choice==="roman"?-3:-10});
+      }
+      const c = check(st.base(), mods, st.title);
+      const sc = c.tier==="high"?90 : c.tier==="pass"?70 : c.tier==="near"?45 : 20;
+      L.scores.push(sc);
+      if(c.tier==="high"||c.tier==="pass") st.good(c.tier); else if(c.tier==="near") st.near(); else st.fail();
+      L.stage++;
+      liturgyStage();
+    }
+    // Keep the old 'go' command and roll, including for previously saved campaigns.
+    const terms=st.key==="assensus"?escortParley(L,proceed):null;
+    push({ id:"lit_"+st.key, title:st.title, tag:terms?"M":"R", setpiece:"liturgy",
+      body: terms?terms.body:st.body,
+      choices:terms?terms.choices:[{id:"go",label:"Proceed",detail:"",fx:proceed}]});
   }
   function finishLiturgy(){
     const L=S.flags.liturgy; const cand=DATA.candidates[S.candidate];
@@ -1674,7 +1719,10 @@ const ENGINE = (() => {
     score = clamp(Math.round(score), 0, 100);
     const out = S.mode==="historical" ? "clean" : score>=62 ? "clean" : score>=40 ? "qualified" : "adverse";
     S.flags.burchard=out; S.flags.burchardExhibits=exhibits;
-    const lead = "Burchard of Halberstadt conducts an inquiry into the election. He examines the cardinal-bishops separately, reads the record and asks how church and private money were used during the vacancy. ";
+    const escort=S.flags.escortTerms;
+    const witness=escort && DATA.electors.find(e=>e.id===escort.bishop);
+    const lead = "Burchard of Halberstadt conducts an inquiry into the election. He examines the cardinal-bishops separately, reads the record and asks how church and private money were used during the vacancy. "+
+      (witness?witness.name+(escort.choice==="go"?" objects that Norman soldiers guarded the doors throughout the assent. ":escort.choice==="roman"?" confirms that Romans took over the watch before the clergy came in. ":" swears that you sent the escort back to the gates before the clergy came in. "):"");
     const texts = {
       clean: lead+"His report goes north in the spring: the election of 30 September was canonical and unbought. "+(exhibits.length? "The irregularities he found — "+exhibits.join("; ")+" — he weighs, and sets aside as the frictions of a city at war. ":"")+"It is the exoneration on which everything after stands.",
       qualified: lead+"His report goes north qualified: canonical in form, he finds, but he itemises what he found — "+ (exhibits.length? exhibits.join("; ") : "the hurried hours, the hired lances") +" — and recommends the pope purge himself by oath before a council. He has, in effect, written the agenda for Mantua, and put your conscience on it.",
@@ -2062,7 +2110,7 @@ const UI = (() => {
     <div class="title-wrap">
       <header class="masthead">
         <a class="back" href="index.html">&larr; Extra Omnes — all years</a>
-        <span class="stage-tag">alpha</span>
+        <span class="stage-tag">beta</span>
       </header>
       <h1 class="game-title">In <em>Nomine</em> Domini</h1>
       <p class="place-line">Rome &middot; Basel &middot; the meadows of Nero &middot; 1061&ndash;1064</p>
@@ -2159,6 +2207,7 @@ const UI = (() => {
       <p><strong>Historical course</strong> fixes well-attested turning points such as Basel, the defeat outside Rome and Kaiserswerth. <strong>Open counterfactual</strong> allows preparation to change them. Both modes begin from the same historical baseline.</p>
       <p><strong>Soundings</strong> give you an estimate of each bishop’s support. A private meeting gives you a better estimate and may persuade him to take part. The six names and offices come from modern scholarship. No record of individual votes survives.</p>
       <p><strong>The election procedure</strong> follows the order in In nomine Domini: cardinal-bishops confer first, cardinal clerics are then summoned, and the remaining clergy and Roman people assent. The game requires four bishops. The decree specifies no quorum.</p>
+      <p><strong>The escort.</strong> In this reconstruction a bishop asks you to send the Normans away before the clergy enter. You’ll gain his testimony at the inquiry but may struggle to keep order outside. If you’ve met him privately, he can arrange a Roman guard at no cost.</p>
       <p>For each <strong>check</strong>, the game rolls a hundred-sided die against the target shown. You can consult the ledger or a dossier as often as you like without affecting the next roll. If you save partway through a decision, you’ll resume there.</p>
       <p><strong>The record</strong> preserves actions a later inquiry could regard as clean or compromising. Burchard's investigation and the council at Mantua weigh that record, the election's form and your wider political position.</p>`);
   }
@@ -2375,7 +2424,7 @@ const UI = (() => {
       <header class="topbar">
         <a class="back" href="index.html">&larr; all years</a>
         <div class="topmid"><h1 class="date-h">${esc(c.date)} &middot; <em>${esc(c.label)}</em></h1><p class="act-sub">${actName}</p></div>
-        <span class="stage-tag">alpha</span>
+        <span class="stage-tag">beta</span>
       </header>
       <main class="board">
         <section class="col col-l">${left}</section>
@@ -2478,6 +2527,17 @@ const UI = (() => {
   else start();
 })();
 
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1061, read:()=>ENGINE.view(), people:()=>IN_NOMINE_PLAYERS,
+  safe:()=>true,
+  serialise:()=>ENGINE.serialise(),
+  restore:()=>{if(ENGINE.restore(window.EOBinding.source))UI.render()},
+  launch:(id,extra,mode)=>{document.getElementById("startBtn").click()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

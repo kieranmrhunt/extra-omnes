@@ -282,6 +282,8 @@ body.finished #main,body.finished #tabs{display:none}
 html{min-height:100%;background:#15110e;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <div id="cover">
@@ -739,7 +741,7 @@ const EVENTS_CONCLAVE = {
  blacksmoke2:{tag:"doc", t:"Black smoke, 11:51 a.m.",
   b:"Two morning ballots burned together: black again, to fifteen thousand in the square and the world's slow-news cameras. But inside, the arithmetic has moved, and everyone who can count knows it."},
  lunch:{tag:"doc", t:"Lunch at Santa Marta",
-  b:"Rigatoni, thin soup, water — the kitchen is deliberately penitential — and the most consequential meal of the year. Tables re-sort themselves. Voices drop. This is the hour when a two-thirds majority is actually assembled: not in the chapel, but over the bread."},
+  b:"Rigatoni, thin soup and water. The men who sat together yesterday are scattered across half a dozen tables. The question over lunch is whether anyone can reach 89 this afternoon."},
  candy:{tag:"doc", t:"A sweet from a neighbour",
   b:"In the afternoon session, as the count begins and his own name comes again and again, the man beside the rising candidate — Tagle, seated by fate's good humour at his elbow — silently passes him a boiled sweet. He takes it. The chapel pretends not to smile."},
  headinhands:{tag:"doc", t:"Head in his hands",
@@ -1025,6 +1027,14 @@ function runScrutiny(playerVote){
   b.elected=winner!=null;
   b.winnerId=winner==null?null:st.electors[winner].key;
   st.ballots.push(b);
+  settleRelease(st,b.n);
+  if(st.lunchTable?.n===b.n-1){
+    const {target,n}=st.lunchTable;
+    if(target!=null){
+      const morning=st.ballots.find(r=>!r.void&&r.n===n);
+      logCard("mod","The first count after lunch",st.electors[target].surname+" had "+morning.counts[target]+" before lunch and has "+b.counts[target]+" now. How many came from your table remains a matter of conjecture.");
+    }else st.lunchTable=null;
+  }
   st.votedFor.push({n:b.n,who:playerEntry?st.byKey[playerEntry.candidate].ix:null});
   if(winner!=null)st.electedIx=winner;
   else{
@@ -1137,6 +1147,83 @@ function endSession(){
   else if(st.session==="am"){ st.session="lunch"; st.slots=2; st.slot=0; conclaveMealIntro("lunch"); }
   else if(st.session==="pm"){ st.session="dinner"; st.slots=2; st.slot=0; conclaveMealIntro("dinner"); }
 }
+// A host can bring a few colleagues to the table. The morning totals are
+// public. Neither choosing a host nor gauging an offer reads a secret roll.
+function lunchHosts(st){
+  if(st.phase!=="conclave"||st.cDay!==2||st.session!=="lunch"||st.slot>=st.slots||
+    st.lunchTable?.route!=="open"||st.lunchTable.n!==st.ballots.at(-1)?.n||st.electedIx!=null)return [];
+  return st.electors.filter(e=>e.ix!==st.player&&st.met[e.ix]&&st.trust[e.ix]>0)
+    .sort((a,b)=>st.trust[b.ix]-st.trust[a.ix]||a.ix-b.ix);
+}
+function lunchOffer(st,host){
+  if(!lunchHosts(st).includes(host))return null;
+  const trust=st.trust[host.ix];
+  const [leader,rival]=st.ballots.at(-1).top.filter(c=>eligibleName(st,c.ix)).map(c=>st.electors[c.ix]);
+  if(!leader)return null;
+  const group=st.electors.filter(e=>e.ix!==st.player&&(e.bloc===host.bloc||st.trust[e.ix]>=1))
+    .sort((a,b)=>Number(b===host)-Number(a===host)||Number(b.bloc===host.bloc)-Number(a.bloc===host.bloc)||
+      st.trust[b.ix]-st.trust[a.ix]||Math.abs(a.lean-host.lean)-Math.abs(b.lean-host.lean)||a.ix-b.ix)
+    .slice(0,Math.floor(6+trust*7));
+  const brief=leader.ix!==st.player?AULA_BRIEFS[st.choices.note]:null;
+  const chance=brief?Math.min(95,Math.round(20+trust*16+(st.choices.follow!=null?18:0)+
+    (host.tags.includes(brief.topic)?12:0)+(leader.tags.includes(brief.topic)?16:0))):0;
+  return {leader,rival,group,brief,chance};
+}
+function negotiateLunch(hostIx,route){
+  const st=G,host=st.electors[hostIx];
+  const o=Number.isInteger(hostIx)&&lunchOffer(st,host);
+  if(!o||!["back","rally","question"].includes(route)||route==="rally"&&!o.rival||route==="question"&&!o.brief)return false;
+  const {leader,rival,group,brief,chance}=o;
+  const answer=route==="question"&&keyedUnit(st.seed,"lunch|"+host.key+"|"+brief.topic)<chance/100;
+  const target=route==="rally"?rival:leader;
+  const failed=route==="question"&&!answer;
+  const own=target.ix===st.player;
+  for(const e of group){
+    const i=e.ix;
+    // The host can break the rush towards the favourite at his own table.
+    if(route==="rally"||failed)st.C[i*N+leader.ix]-=1.15;
+    if(!failed&&i!==target.ix)st.C[i*N+target.ix]+=route==="rally"?2.35:answer?1.65:1.25;
+  }
+  st.lunchTable={n:st.lunchTable.n,route,host:hostIx,target:target.ix,answer};
+  st.trust[hostIx]=Math.min(st.trust[hostIx],Math.max(0.2,st.trust[hostIx]-0.35));
+  if(own)st.ambition=Math.min(10,st.ambition+2);
+  else if(!failed)creditAdvocacy(st,target.ix,answer?1.2:0.7);
+  const unity=failed?-3:route==="rally"?-2:answer?4:2;
+  st.communion=clamp(st.communion+unity,0,100);
+  const detail=failed?leader.surname+" offers no undertaking. Several at the table want another ballot to think it over.":
+    answer?leader.surname+" agrees to put the question to his first consistory. Your host asks the others to give him their support.":
+    route==="rally"?"You ask them to give "+(own?"you":rival.surname)+" another hearing before they settle on "+leader.surname+".":
+    "Your host asks the others to join you in backing "+(own?"your candidacy":leader.surname)+".";
+  logCard("player","Lunch with "+host.surname,(route==="question"?brief.question+" ":"")+detail+
+    " Communion "+(unity>0?"+":"")+unity+(own?", ambition +2":"")+".");
+  spendSlot();
+  return true;
+}
+function pickLunchHost(){
+  const st=G,hosts=lunchHosts(st);
+  if(!hosts.length)return;
+  openModal(`<h2>Who can get you a hearing?</h2><p>Each friend can bring a few neighbours to the table. The better he knows you, the further his invitation travels.</p>
+    <div class="pickerlist">${hosts.map(e=>`<button data-host="${e.ix}"><span class="nm">${esc(cardName(e))}</span><span class="mt">${esc(REGION_NAMES[e.bloc])} · trust ${st.trust[e.ix].toFixed(1)} · ${lunchOffer(st,e).group.length} places</span></button>`).join("")}</div>`);
+  document.querySelectorAll("#modalcontent [data-host]").forEach(b=>b.addEventListener("click",()=>{
+    closeModal();
+    const host=st.electors[+b.dataset.host],o=lunchOffer(st,host);
+    if(!o)return;
+    const {leader,rival,group,brief,chance}=o;
+    const line=(route,title,detail)=>`<button data-lunch="${route}"><span class="nm">${esc(title)}</span><span class="mt">${esc(detail)}</span></button>`;
+    const name=e=>e.ix===st.player?"your own name":e.surname;
+    const cost=e=>e.ix===st.player?" · +2 ambition":"";
+    openModal(`<h2>At ${esc(host.surname)}’s table</h2><p>${group.length} men are listening. ${esc(leader.surname)} led this morning with ${lastCounts()[leader.ix]}. You have time to make one request.</p>
+      ${brief?"<p>"+esc(brief.question)+"</p>":""}
+      <div class="pickerlist">
+      ${line("back","Put your weight behind "+name(leader),"Ask for agreement now · +2 communion"+cost(leader))}
+      ${rival?line("rally","Reopen the case for "+name(rival),"Hold the table back from "+leader.surname+" · −2 communion"+cost(rival)):""}
+      ${brief?line("question","Ask for a hearing at the first consistory",brief.label+" · "+chance+"% chance. Agreement brings the table behind "+leader.surname+" (+4 communion). A refusal costs him support and you 3 communion."):""}
+      </div><p class="small">One action · costs your host 0.35 trust, down to 0.2. Each man still writes his own ballot.</p>`);
+    document.querySelectorAll("#modalcontent [data-lunch]").forEach(c=>c.addEventListener("click",()=>{
+      closeModal();if(negotiateLunch(host.ix,c.dataset.lunch))renderAll();
+    }));
+  }));
+}
 function conclaveMealIntro(kind){
   const st=G;
   if(kind==="lunch"&&st.cDay===2&&!st.lunchDone){
@@ -1145,11 +1232,12 @@ function conclaveMealIntro(kind){
     // the documented consolidation: blocs converge on the acceptable leader
     const lb=[...st.ballots].reverse().find(b=>!b.void);
     if(lb){
+      st.lunchTable={n:lb.n,route:"open"};
       const L=lb.top[0];
       if(L && lb.counts[L.ix]>=40){
         const cand=st.electors[L.ix];
         if(cand.lean>=-0.4&&cand.lean<=1.5){
-          logCard(cand.key==="prevost"?"doc":"mod","The tables re-sort","Latin America moves first, then the Africans and the Asians follow their own soundings; the Europeans read the room. By the coffee it is no longer a question of whether, only of how large the number should be — large enough, the elders say, that no one can ever say the Church was divided.");
+          logCard("mod","The tables fill up",cand.surname+" has "+L.v+". Several tables are ready to settle on him over coffee. There is still time to call a few friends over.");
           const boost=1.0+0.35*st.rng(); for(let i=0;i<N;i++){ if(st.electors[i].lean>=-0.6) st.C[i*N+L.ix]+=boost; }
           const tg=st.byKey.tagle.ix;
           if(L.ix!==tg){ for(let i=0;i<N;i++){ if(st.lastVote[i]===tg) st.C[i*N+L.ix]+=1.2; } }
@@ -1441,16 +1529,57 @@ function canRelease(st){
   const ballot=st.ballots.at(-1);
   return !!ballot&&!ballot.void&&ballot.counts[st.player]>=3;
 }
+// The first valid roll after the request is the only evidence we can use.
+// This also handles a restricted scrutiny, where two men have no vote.
+function releaseOutcome(st,entry){
+  const before=st.ballots.find(b=>!b.void&&b.n===entry.n);
+  const after=st.ballots.find(b=>!b.void&&b.n===entry.n+1);
+  if(!before||!after)return null;
+  const mine=st.electors[st.player].key,to=st.electors[entry.to].key;
+  const next=new Map(after.roll.map(v=>[v.voter,v.candidate]));
+  const result={total:0,followed:0,stayed:0,elsewhere:0,absent:0};
+  for(const v of before.roll){
+    if(v.candidate!==mine)continue;
+    result.total++;
+    const choice=next.get(v.voter);
+    result[choice===to?"followed":choice===mine?"stayed":choice?"elsewhere":"absent"]++;
+  }
+  return result;
+}
+function settleRelease(st,n){
+  const entry=st.releases?.at(-1);
+  if(!entry||entry.n!==n-1)return;
+  const {total,followed}=releaseOutcome(st,entry);
+  const key=st.electors[entry.to].key;
+  // Replace provisional credit without disturbing earlier advocacy.
+  st.advocacy[key]=Math.max(0,(st.advocacy[key]||0)-total*0.4)+followed*0.4;
+  st.impact+=0.4*(followed-total);
+}
+function releaseReport(st){
+  if(!st.over)return [];
+  return (st.releases||[]).flatMap(entry=>{
+    const r=releaseOutcome(st,entry);
+    if(!r)return [];
+    return ["After scrutiny "+entry.n+" you asked "+r.total+" supporters to consider "+cardName(st.electors[entry.to])+". On the next valid ballot "+r.followed+" followed your advice, "+r.stayed+" stayed with you and "+r.elsewhere+" chose someone else."+(r.absent?" A further "+r.absent+" could no longer vote.":"")];
+  });
+}
+function releaseReportHTML(st){
+  const reports=releaseReport(st);
+  if(!reports.length)return "";
+  return '<div class="panelbox" style="margin-bottom:14px"><h3>Where your votes went</h3>'+reports.map(s=>"<p>"+esc(s)+"</p>").join("")+'<p class="small">Only votes that went to your nominee count towards your influence with him. The simulated rolls tell us who moved, but leave us to guess why.</p></div>';
+}
 function actRelease(candIx){
   const st=G;
   if(!canRelease(st)||!Number.isInteger(candIx)||!st.electors[candIx]||candIx===st.player||!eligibleName(st,candIx))return false;
   st.marks.released=true;
+  (st.releases??=[]).push({n:st.ballots.at(-1).n,to:candIx});
   let moved=0;
   // Use the signed roll. Runoff candidates can retain an older lastVote.
   for(const vote of st.ballots.at(-1).roll){
     if(vote.candidate!==st.electors[st.player].key)continue;
     const i=st.byKey[vote.voter].ix;
-    st.C[i*N+candIx]+=1.6; st.C[i*N+st.player]-=1.0; moved++;
+    if(i!==candIx)st.C[i*N+candIx]+=1.6;
+    st.C[i*N+st.player]-=1.0; moved++;
   }
   creditAdvocacy(st,candIx,moved*0.4); st.communion=clamp(st.communion+2,0,100); st.ambition=Math.max(0,st.ambition-2);
   logCard("player","You release your votes","You thank the "+moved+" men who voted for you and ask them to consider "+cardName(st.electors[candIx])+" next time. They still have to write their own papers.");
@@ -1619,6 +1748,7 @@ function endDay(){
 function migrateLegacy2025(st){
   // Older codes recorded a release only in the chronicle. Count it just
   // for the meal after the most recent smoke, never for a later scrutiny.
+  if(st.marks.released===undefined&&st.releases?.at(-1)?.n===st.ballots.at(-1)?.n&&st.releases?.length)st.marks.released=true;
   if(st.marks.released===undefined){
     const lastSmoke=st.log.findLastIndex(c=>c.t.startsWith("Black smoke"));
     st.marks.released=["lunch","dinner"].includes(st.session)&&st.slot>0&&lastSmoke>=0&&
@@ -1656,6 +1786,7 @@ function serializeGame(st=G){
     version:SAVE_VERSION,seed:st.seed,player:st.electors[st.player].key,rngCount:st.rng.count(),
     phase:st.phase,day:st.day,slot:st.slot,slots:st.slots,cDay:st.cDay,session:st.session,sessionQueue:cloneData(st.sessionQueue),
     energy:st.energy,ambition:st.ambition,communion:st.communion,impact:st.impact,gravBonus:st.gravBonus,papBonus:st.papBonus,
+    releases:cloneData(st.releases||[]),lunchTable:cloneData(st.lunchTable||null),
     legacyRolls:st.legacyRolls||0,choices:cloneData(st.choices),advocacy:cloneData(st.advocacy),interventions:cloneData(st.interventions),
     pactActive:st.pactActive,voidUsed:st.voidUsed,avelineDone:st.avelineDone,lunchDone:st.lunchDone,runoff:cloneData(st.runoff),
     exhortations:st.exhortations,pauseHandled:cloneData(st.pauseHandled),pauseDue:st.pauseDue,pendingRunoff:st.pendingRunoff,
@@ -1733,6 +1864,25 @@ function validElectionRecord(o){
   }
   if(!!o.marks.refused!==refused||o.voidUsed!==voidSeen||lastVote.some((x,i)=>x!==o.lastVote[i]))return false;
   if(o.marks.released&&(!n||valid.at(-1).counts[player]<3))return false;
+  if(o.lunchTable!=null){
+    const t=o.lunchTable;
+    if(!o.lunchDone||!saveRecord(t)||!saveInt(t.n,1,n)||!["open","back","rally","question"].includes(t.route))return false;
+    const b=valid[t.n-1];
+    if(b.day!==2||b.session!=="am")return false;
+    if(t.route!=="open"){
+      if(!saveInt(t.host,0,N-1)||t.host===player||!o.met[t.host]||!saveInt(t.target,0,N-1)||!b.counts[t.target])return false;
+      if(typeof t.answer!=="boolean"||(t.route==="question"?o.choices?.note==null:t.answer))return false;
+    }
+  }
+  if(o.releases!==undefined){
+    if(!Array.isArray(o.releases)||o.releases.length>n)return false;
+    let last=0;
+    for(const r of o.releases){
+      if(!saveRecord(r)||!saveInt(r.n,last+1,n)||!saveInt(r.to,0,N-1)||r.to===player)return false;
+      if(valid[r.n-1].counts[player]<3||(r.n===n&&o.marks.released===false))return false;
+      last=r.n;
+    }
+  }
   if(o.runoff){
     if(n<34||!saveRecord(o.runoff))return false;
     const names=pair(o.choices!=null&&refused);
@@ -1805,7 +1955,7 @@ function decodeGame(code){
   const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
   if(!validateSavedState(o))throw new Error("Saved conclave is invalid or from another version");
   const st=createGame(o.player,o.seed);
-  const fields=["legacyRolls","phase","day","slot","slots","cDay","session","energy","ambition","communion","impact","gravBonus","papBonus",
+  const fields=["releases","lunchTable","legacyRolls","phase","day","slot","slots","cDay","session","energy","ambition","communion","impact","gravBonus","papBonus",
     "pactActive","voidUsed","avelineDone","lunchDone","runoff","exhortations","pauseHandled","pauseDue","pendingRunoff","marks","sal","votedFor",
     "pope","popeName","electedIx","electedBallot","awaitAccept","over","log","chron","knownVotes","smoke","choices","advocacy","interventions",
     "pactFray","prevRead","oversleepPending","eve1Asked","eve1Skipped","tickerSealed","lastAdvocated"];
@@ -1833,6 +1983,7 @@ function chronicleText(){
   const st=G;
   const lines=["EXTRA OMNES — MAY 2025","Seed: "+st.seed+" · Playing: "+cardName(st.electors[st.player]),"".padEnd(60,"—")];
   st.chron.forEach(c=>{lines.push("["+c.when+"] ("+c.tag.toUpperCase()+") "+c.t);lines.push(c.b);lines.push("");});
+  if(st.over)lines.push(...releaseReport(st));
   st.ballots.forEach(b=>{
     lines.push("SCRUTINY "+b.n+(b.void?" — VOID (134 papers)":"")+" · day "+b.day+" "+(b.session||""));
     b.top.forEach(x=>lines.push("  "+String(x.v).padStart(3)+"  "+cardName(st.electors[x.ix])));
@@ -1903,6 +2054,7 @@ function theoreticalPlayerWin(playerKey){
 /* ---------- test API ---------- */
 window.__EO2025 = {
   newGame, get state(){return G;}, getState:()=>G, runScrutiny, startConclave, endSession, advanceConclaveDay,
+  lunchHosts, lunchOffer, negotiateLunch, releaseOutcome, releaseReport, actRelease,
   tally, threshNow, saveCode, loadCode, serializeGame, validateSavedState, applyFx, fireDayEvents, startDay, endDay, buildElectors,
   baseUtility, alignmentWithPlayer, totalValidBallots, sessionBallotsLeft, handleElection, acceptElection, chronicleText, makeSounding, resumeAfterPause,
   runHeadless, validateData, theoreticalPlayerWin, assertBallotRecord,
@@ -2067,9 +2219,13 @@ function renderConclaveStage(){
     title="Santa Marta — "+(s==="lunch"?"lunch":"dinner");
     desc="You’re back at Santa Marta. Choose whom to sit beside before the next ballot. Actions left: "+(st.slots-st.slot)+".";
     if(st.slot<st.slots){
+      if(s==="lunch"&&st.cDay===2&&st.lunchTable?.route==="open"){
+        if(lunchHosts(st).length)acts.push(actBtn("lunchTable","Call your friends over","Ask a friend to gather support for one of the two leaders"+(st.choices.note!=null?" or put your question from the aula to the favourite":"")+". You have until the buses leave.","1 action"));
+        else desc+=" Sound out a neighbour to find a host for lunch.";
+      }
       if(totalValidBallots())acts.push(actBtn("sound","Sound out an elector","Ask a neighbour how he voted last time."," 1 action"));
       acts.push(actBtn("persuade","Make the case","Ask one elector to consider a candidate. It costs you a little of his trust.","1 action"));
-      if(canRelease(st))acts.push(actBtn("release","Release your votes","Direct the "+lastCounts()[st.player]+" men writing your name toward another. You can do this once per scrutiny.","1 action"));
+      if(canRelease(st))acts.push(actBtn("release","Release your votes","Ask your "+lastCounts()[st.player]+" supporters to back someone else. Only those who follow count towards your influence. You’ll see how many after the election.","1 action"));
       acts.push(actBtn("readroom","Read the room","Listen to the conversations round you and estimate the next count.","1 action"));
       acts.push(actBtn("praym","Chapel of Santa Marta","Take half an hour to yourself in the chapel.","1 action · +energy"));
     }
@@ -2115,6 +2271,7 @@ function doAction(a){
     case "votemorn": st.eve1Asked=true; collegeEveVote(false); break;
     case "todinner": st.session="dinner"; st.slots=2; st.slot=0; conclaveMealIntro("dinner"); break;
     case "scrutiny": pickVote(reviewVote2025); return;
+    case "lunchTable": pickLunchHost(); return;
     case "sound": pickElector({title:"Sound out whom?",met:false,all:true},ix=>{actSound(ix);renderAll();}); return;
     case "persuade": pickElector({title:"Persuade whom?",metOnly:true},ix=>{pickElector({title:"…for which candidate?",cands:true,excludeIx:ix},c=>{actPersuade(ix,c);renderAll();});}); return;
     case "release": pickElector({title:"Release your votes toward…",cands:true,noSelf:true},ix=>{actRelease(ix);renderAll();}); return;
@@ -2445,6 +2602,7 @@ function renderFinale(){
    <p class="latin">${latin}</p></div></div>
    <p style="margin:12px 0 18px">${first}</p>
    ${briefHTML(st)}
+   ${releaseReportHTML(st)}
    <div class="panelbox" style="margin-bottom:14px">
      <h3>Your conclave — ${esc(st.electors[st.player].name)}</h3>
      <div class="scoreline"><span><b>Series score</b></span><span class="v">${sc.total} / 100</span></div>
@@ -2571,6 +2729,17 @@ document.addEventListener("DOMContentLoaded",()=>{
   $("#btnExport").addEventListener("click",exportChronicle);
 });
 
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:2025, read:()=>G, people:()=>ELECTORS,
+  safe:()=>!G.awaitAccept&&!UI.modalMandatory&&G.electedIx==null,
+  serialise:()=>saveCode(),
+  restore:()=>{const candidate=decodeGame(window.EOBinding.source);G=candidate;if(!G.awaitAccept&&!G.over&&["eve1","am","pm"].includes(G.session)&&(G.electedIx!=null||G.pauseDue!=null||sessionBallotsLeft()<=0))endSession();renderAll();document.body.classList.add("playing");document.body.classList.toggle("finished",G.over);window.scrollTo(0,0)},
+  launch:(id,extra,mode)=>{beginGame(id)}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

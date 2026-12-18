@@ -498,6 +498,8 @@ html{min-height:100%;background:#111821;color-scheme:dark}
 body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(max-width:760px){body{background-attachment:scroll}}
 </style>
+<link rel="stylesheet" href="./assets/folio.css">
+<link rel="stylesheet" href="./assets/analysis.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the conclave</a>
@@ -1172,6 +1174,7 @@ function resolveNetworkAction(S,network,candidateId){
 	const roll=randomFor(S,"network|"+network+"|"+candidateId);
 	const success=roll<chance;
 	const boost=success ? (inside ? 3.3 : 2.6)+fit*2.4 : .7+fit*.8;
+	if(success)(S.player.hearings??=[]).push({candidateId,network,ballot:S.ballotNo+1});
 	addMomentum(S,candidateId,boost);
 	S.player.endorsedId=candidateId;
 	adjustMetric(S,"stature",success ? 3 : 0);
@@ -1232,6 +1235,7 @@ function resolveColloquyPressure(S,voterId,candidateId){
 	const success=randomFor(S,"colloquy-pressure|"+voterId+"|"+candidateId)<chance;
 	const pressure={candidateId,ballot:S.ballotNo+1,success,chance,fit,strength:success ? 5.2 : 0,used:false};
 	S.personalPersuasion[voterId]=pressure;
+	if(success)(S.player.hearings??=[]).push({candidateId,ids:[voterId],ballot:S.ballotNo+1,release:false});
 	const entry=S.colloquies[voterId]||{};
 	entry.pressure=pressure;
 	S.colloquies[voterId]=entry;
@@ -1274,6 +1278,7 @@ function resolveSupportDirective(S,candidateId){
 	S.player.directive=directive;
 	S.player.endorsedId=candidateId;
 	if(accepted.length){
+		(S.player.hearings??=[]).push({candidateId,ids:accepted.slice(),ballot:directive.ballot,release:true});
 		addMomentum(S,candidateId,.6+accepted.length*.52);
 		addMomentum(S,S.playerId,-Math.min(4,accepted.length*.35));
 	}
@@ -1327,9 +1332,12 @@ function adjustQuotaForPlayerVote(quotas,playerVote){
 	}).sort(function(a,b){return quotas[b]-quotas[a]})[0];
 	if(donor)quotas[donor]--;
 }
-function assignVotes(S,quotas,playerVote,ballotNumber){
-	if(!ID[playerVote])throw new Error("Invalid player vote: "+playerVote);
+function checkPlayerVote1903(S,playerVote){
+	if(typeof playerVote!=="string"||!Object.hasOwn(ID,playerVote))throw new Error("Invalid player vote: "+playerVote);
 	if(playerVote===S.playerId)throw new Error("Self-voting is forbidden");
+}
+function assignVotes(S,quotas,playerVote,ballotNumber){
+	checkPlayerVote1903(S,playerVote);
 	const remaining=Object.assign({},quotas);
 	adjustQuotaForPlayerVote(remaining,playerVote);
 	capCandidateQuota(remaining,ELECTORS.length-1,S.playerId);
@@ -1454,6 +1462,7 @@ function applyPostBallot(S,record){
 function simulateBallot(S,playerVote){
 	if(S.over)throw new Error("The conclave has ended");
 	const number=S.ballotNo+1;
+	if(number===5&&S.flags.declaration){checkPlayerVote1903(S,playerVote);settleDeclaration1903(S)}
 	const forecast=forecastCounts(S);
 	const votes=assignVotes(S,forecast,playerVote,number);
 	const counts=countVotes(votes);
@@ -1589,6 +1598,38 @@ function objectiveAchieved(S){
 }
 const SERIES_SCORE_BY_GRADE={MAGISTERIAL:100,COMMANDING:96,SECURE:91,NARROW:84,MASTERFUL:94,STRONG:85,CAPABLE:75,MODEST:60,EXEMPLARY:90,PRINCIPLED:80,CREDITABLE:68,QUIET:52,DEFT:64,ADEQUATE:50,BARE:36,DEFIANT:46,STUBBORN:30,ROUTED:16,UNRESOLVED:0,UNFINISHED:0};
 function seriesScoreForVerdict(verdict){return SERIES_SCORE_BY_GRADE[verdict&&verdict.grade]??0}
+// Use the paper immediately after a successful approach, and check that
+// the same man backed the winner at the end. A name counts only once.
+function support1903(state){
+	const winner=state.electedId, player=state.playerId;
+	const rolls=state.history.map(h=>Object.fromEntries(h.votes.map(v=>[v.voter,v.candidate])));
+	const last=rolls.at(-1), reached=new Set();
+	function check(ballot,ids,release=false){
+		const before=rolls[ballot-2],after=rolls[ballot-1];
+		for(const id of ids){
+			if(id===player||id===winner||after?.[id]!==winner||last[id]!==winner)continue;
+			if(before?.[id]===winner||release&&before?.[id]!==player)continue;
+			reached.add(id);
+		}
+	}
+	for(const h of state.player.hearings||[]){
+		if(h.candidateId!==winner)continue;
+		if(h.network)check(h.ballot,IDS.filter(id=>hasTag(ID[id],h.network)));
+		else check(h.ballot,h.ids,h.release);
+	}
+	// Earlier saves kept the latest private approaches but no network diary.
+	for(const [id,p] of Object.entries(state.personalPersuasion||{})){
+		if(p.success&&p.candidateId===winner)check(p.ballot,[id]);
+	}
+	const d=state.player.directive;
+	if(d?.candidateId===winner)check(d.ballot,d.accepted,true);
+	const draft=state.flags.declaration;
+	if(winner==="rampolla"&&draft?.endorse&&draft.signed)check(5,draft.signed);
+	const n=reached.size, margin=(state.history.at(-1)?.counts[winner]||0)-THRESHOLD;
+	const kingmaker=player!==winner&&(n>=2||n===1&&margin===0);
+	const reason=kingmaker?(n===1?"One elector you approached":n+" electors you approached")+" backed "+ID[winner].short+" on the next scrutiny and on the winning ballot. "+(margin===0?"He needed every vote.":"He finished "+margin+" above the threshold."):"";
+	return {kingmaker,delivered:[...reached],margin,reason};
+}
 function scoreGame(S){
 	if(!S || !S.electedId)return {total:0,seriesScore:0,parts:[],kind:"unresolved",verdict:{grade:"UNRESOLVED",line:"The College has not yet elected."}};
 	const winnerId=S.electedId;
@@ -1614,9 +1655,11 @@ function scoreGame(S){
 	add(standing,"Collegial standing");
 	const exposurePenalty=-Math.max(0,Math.round((S.metrics.exposure-18)*.75));
 	add(exposurePenalty,"Visible overreach");
+	const support=support1903(S);
 	let kind="outmanoeuvred";
 	if(winnerId===S.playerId)kind="pope";
-	else if(S.player.endorsedId===winnerId || ballotsForWinner>=2)kind="kingmaker";
+	else if(support.kingmaker)kind="kingmaker";
+	else if(ballotsForWinner>=2)kind="supporter";
 	else if(achieved)kind="principled";
 	else if(ballotsForWinner)kind="survivor";
 	const bands={
@@ -1628,12 +1671,15 @@ function scoreGame(S){
 	};
 	const fallbacks={pope:["NARROW","You have a pope’s authority, on paper at least."],kingmaker:["MODEST","Yours was one of many voices in his favour."],principled:["QUIET","You secured the one thing you set out to achieve."],survivor:["BARE","You voted for the winner once."],outmanoeuvred:["ROUTED","You will have to take your chances with a pope you opposed."]};
 	let verdict=null;
-	(bands[kind]||[]).some(function(band){
+	const bandKey=kind==="supporter"?(achieved?"principled":"survivor"):kind;
+	(bands[bandKey]||[]).some(function(band){
 		if(total>=band[0]){verdict={grade:band[1],line:band[2]};return true}
 		return false;
 	});
-	if(!verdict){const fallback=fallbacks[kind]||fallbacks.outmanoeuvred;verdict={grade:fallback[0],line:fallback[1]}}
-	return {total,seriesScore:seriesScoreForVerdict(verdict),parts,kind,verdict,achieved,votesReceived,ballotsForWinner};
+	if(!verdict){const fallback=fallbacks[bandKey]||fallbacks.outmanoeuvred;verdict={grade:fallback[0],line:fallback[1]}}
+	if(kind==="supporter")verdict.line="Loyal supporter. You wrote "+ID[winnerId].short+" on "+ballotsForWinner+" of your "+S.history.length+" papers."+(achieved?" You also achieved your private aim.":"");
+	if(kind==="kingmaker")verdict.line="Pope-maker. "+support.reason;
+	return {total,seriesScore:seriesScoreForVerdict(verdict),parts,kind,verdict,achieved,votesReceived,ballotsForWinner,support};
 }
 const PAPAL_NAMES_1903=["Pius X","Leo XIV","Benedict XV","Clement XV","Gregory XVII","Innocent XIII","Adrian VII"];
 const PAPAL_NAME_FLAVOR_1903={
@@ -2007,7 +2053,7 @@ function alignmentPanelHtml(candidateId){
 }
 function chooseElector(title,callback,options){
 	const opts=options||{};
-	const context=S && opts.showAlignment!==false ? "<div class='picker-context'>"+(opts.intro ? esc(opts.intro)+"<br>" : "")+"Your private objective: <b>"+esc(S.player.objective.title)+"</b>. Cards show shared modelled networks and fixed baseline affinity; any separate programme fit can change. Neither is a prediction of support.</div>" : "";
+	const context=opts.explanation?"<div class='picker-context'>"+esc(opts.explanation)+"</div>":S && opts.showAlignment!==false ? "<div class='picker-context'>"+(opts.intro ? esc(opts.intro)+"<br>" : "")+"Your private objective: <b>"+esc(S.player.objective.title)+"</b>. Cards show shared modelled networks and fixed baseline affinity; any separate programme fit can change. Neither is a prediction of support.</div>" : "";
 	const html=context+"<div class='picker-tools'><input id='pickerSearch' type='search' placeholder='Search electors…' aria-label='Search electors'><select id='pickerNetwork' aria-label='Filter electors by network'></select></div><div class='pickgrid' id='pickerGrid'></div>";
 	const overlay=showModal(title,html,[],"wide");
 	const filterSelect=$("#pickerNetwork",overlay);
@@ -2036,7 +2082,7 @@ function chooseElector(title,callback,options){
 			grid.appendChild(el("button",{type:"button",class:S && electorRecord.id===S.playerId ? "self-cause" : "",onclick:function(){
 				closeModal();
 				callback(electorRecord.id);
-			}},electorRecord.name,el("small",null,opts.showAlignment===false ? electorRecord.country+" · "+electorRecord.office : candidateContext(electorRecord))));
+			}},electorRecord.name,el("small",null,opts.detail?opts.detail(electorRecord):opts.showAlignment===false ? electorRecord.country+" · "+electorRecord.office : candidateContext(electorRecord))));
 		});
 	}
 	$("#pickerSearch",overlay).addEventListener("input",draw);
@@ -2163,6 +2209,11 @@ function decisionCopy(){
 	if(S.ballotNo===2 && !S.flags.vetoResolved)return {title:"An emperor’s paper",body:"Franz Joseph wants Rampolla ruled out. Before the third ballot Puzyna must decide what to do with the Emperor’s instruction."};
 	if(S.ballotNo===4 && S.flags.vetoDelivered){
 		const votes=S.lastCounts.rampolla||0;
+		if(S.flags.declaration){
+			const draft=S.flags.declaration;
+			return {title:draft.endorse?"A declaration for Rampolla":"A declaration of independence",
+				body:"Considering your draft – "+draft.invited.map(id=>ID[id].short).join(", ")+". They must decide before scrutiny V. Each can withdraw."};
+		}
 		if(S.flags.protest==="rally")return {title:"Your public test",body:"Rampolla needs "+Math.max(1,votes)+" on scrutiny V to vindicate your challenge. Promotion and court diplomacy are still open."};
 		if(!S.flags.protest)return {title:"Sunday evening · Perraud’s protest",body:"Rampolla has "+votes+" of 42 needed. The French reject the veto. You have until scrutiny V to decide whether to join them."};
 	}
@@ -2178,12 +2229,99 @@ function renderDecision(){
 	const copy=decisionCopy();
 	$("#decision").innerHTML="<span class='kicker'>Current decision</span><b>"+esc(copy.title)+"</b><p>"+esc(copy.body)+"</p>";
 	if(protestOpen(S)){
-		const button=el("button",{type:"button",onclick:showProtest},"Answer the protest · 1 conversation");
+		const button=el("button",{type:"button",onclick:showProtest},"Answer the protest");
 		button.disabled=!S.ap;
 		$("#decision").appendChild(button);
+	}else if(canDraft1903(S)&&S.flags.declaration){
+		$("#decision").appendChild(el("button",{type:"button",onclick:showDeclaration1903},"Review the declaration"));
 	}
 }
 const MATHIEU_1903="https://fr.wikisource.org/wiki/Les_Derniers_jours_de_L%C3%A9on_XIII_et_le_Conclave_de_1903";
+// A signature is a public act. The vote itself remains secret.
+function canDraft1903(state){
+	return !state.over && state.ballotNo===4 && state.flags.vetoDelivered &&
+		(!state.flags.protest || state.flags.protest==="declaration");
+}
+function signerEligible1903(state,id){
+	return Object.hasOwn(ID,id) && ![state.playerId,"perraud","puzyna","rampolla"].includes(id);
+}
+function signatureChance1903(state,id,endorse){
+	const e=ID[id], contact=state.colloquies[id];
+	const spoken=contact?.reading?.frank || contact?.pressure?.success;
+	const fear=(state.metrics.courtPressure-38)*.003+(state.metrics.exposure-10)*.002;
+	const base=.56+.28*colloquyAccess(state,id)+.06*profileFor(state,id).freedom-fear;
+	const cost=endorse?(hasTag(e,"Leonian")?.12:.36):0;
+	return clamp(base+(spoken?.14:0)-cost,.08,.96);
+}
+function inviteSigner1903(state,id){
+	if(!canDraft1903(state)||!signerEligible1903(state,id))return false;
+	const draft=state.flags.declaration||{invited:[],endorse:false};
+	if(draft.invited.includes(id)||draft.invited.length>=3||!spendAP(state))return false;
+	state.flags.protest="declaration";
+	state.flags.declaration=draft;
+	draft.invited.push(id);
+	addLog(state,"You take the draft to <b>"+ID[id].short+"</b>. He agrees to consider it overnight. He has yet to sign.","deal","Sunday evening · the declaration");
+	return true;
+}
+function nameRampolla1903(state){
+	const draft=state.flags.declaration;
+	if(!canDraft1903(state)||!draft||draft.endorse||!spendAP(state))return false;
+	draft.endorse=true;
+	addLog(state,"You add a sentence asking the College to elect Rampolla. An objection to Vienna is one thing. Several of your colleagues may draw the line at this.","event","Sunday evening · the declaration");
+	return true;
+}
+function declarationReport1903(draft){
+	const names=ids=>ids.map(id=>ID[id].short).join(", ");
+	const withdrawn=draft.invited.filter(id=>!draft.signed.includes(id));
+	return (draft.endorse?"You asked the College to elect Rampolla. ":"You defended the right to choose without naming a candidate. ")+
+		(draft.signed.length?"Joining you in public – "+names(draft.signed)+". ":"No one put his name beside yours. ")+
+		(withdrawn.length?"Withdrew overnight – "+names(withdrawn)+".":"Everyone you approached signed.");
+}
+function settleDeclaration1903(state){
+	const draft=state.flags.declaration;
+	if(!draft||draft.signed||!canDraft1903(state))return;
+	// Keep each man's hesitation fixed when the player changes the order of visits.
+	draft.signed=draft.invited.filter(id=>unitFrom(state.seed+"|declaration|"+id)<signatureChance1903(state,id,draft.endorse));
+	const n=draft.signed.length, lost=draft.invited.length-n;
+	const countries=new Set(draft.signed.map(id=>ID[id].country));
+	const broad=countries.size>=2;
+	const why="The declaration against Vienna draws "+n+" further signature"+(n===1?"":"s");
+	adjustMetric(state,"freedom",n?4*n+(broad?4:0):-3,why);
+	adjustMetric(state,"courtPressure",n?(draft.endorse?3:-2*n):4,why);
+	adjustMetric(state,"exposure",3*lost+(draft.endorse?3:0));
+	if(broad)adjustMetric(state,"stature",4);
+	if(draft.endorse)addMomentum(state,"rampolla",n?1.65*n:-1.2);
+	addLog(state,declarationReport1903(draft)+(broad?" Two countries at least have answered Vienna.":""),n?"deal":"event","Monday · before scrutiny V");
+}
+function declarationChances1903(state,id){
+	const pc=endorse=>Math.round(100*signatureChance1903(state,id,endorse))+"%";
+	return state.flags.declaration?.endorse?pc(true)+" for Rampolla":pc(false)+" for freedom alone · "+pc(true)+" naming Rampolla";
+}
+function showDeclaration1903(){
+	if(!canDraft1903(S))return;
+	const draft=S.flags.declaration;
+	const wording=draft?.endorse?"We ask the College to answer the Emperor by electing Cardinal Rampolla.":"The Emperor has no part in the choice of a pope. We reserve our votes.";
+	const names=(draft?.invited||[]).map(id=>"<li>"+esc(ID[id].short)+" · "+esc(declarationChances1903(S,id))+"</li>").join("");
+	const choices=[];
+	if(!draft||draft.invited.length<3)choices.push({
+		label:draft?"Ask another cardinal":"Ask for the first signature",disabled:!S.ap,small:"One conversation per visit. A frank exchange earlier in the conclave helps.",
+		fn:()=>chooseElector("Who might sign?",id=>{if(inviteSigner1903(S,id)){render();showDeclaration1903();}},{
+			filter:e=>signerEligible1903(S,e.id)&&!draft?.invited.includes(e.id),
+			detail:e=>e.country+" · "+declarationChances1903(S,e.id),
+			explanation:"Estimated chance of signing on Monday. The man who speaks to you tonight may think better of it by morning.",
+			sort:(a,b)=>signatureChance1903(S,b.id,!!draft?.endorse)-signatureChance1903(S,a.id,!!draft?.endorse)
+		})
+	});
+	if(draft&&!draft.endorse)choices.push({
+		label:"Add Rampolla’s name",disabled:!S.ap,small:"One conversation. Fewer men may sign. Each signature now helps Rampolla on V. You risk an extra 3 exposure.",
+		fn:()=>{if(nameRampolla1903(S)){render();showDeclaration1903();}}
+	});
+	choices.push({label:draft?"Leave the draft as it stands":"Return to the chapel",fn:()=>$("#ballotBtn").focus()});
+	showModal("A declaration for Monday", "<p><i>“"+wording+"”</i></p>"+
+		(names?"<b>Considering the draft</b><ul>"+names+"</ul>":"<p>Perraud has spoken. Ask up to three others to put their names beside yours. The declaration and replies are imagined.</p>")+
+		"<div class='callout'>Each signature adds 4 freedom. Signatures from two or more countries add another 4 freedom and 4 stature. Each withdrawal costs 3 exposure. If you stand alone, lose 3 freedom and gain 4 court pressure.</div>"+
+		"<p>"+(draft?.endorse?"If anyone signs, court pressure rises by 3. If no one signs, Rampolla loses ground.":"Each signature also reduces court pressure by 2. You can add Rampolla’s name before the vote.")+" Each man keeps his ballot secret.</p>",choices);
+}
 function protestOpen(state){
 	return !state.over && state.ballotNo===4 && state.flags.vetoDelivered && !state.flags.protest;
 }
@@ -2217,7 +2355,8 @@ function showProtest(){
 	const chance=Math.round(networkAccess(S,"Iberian")*100);
 	showModal("Who will second Perraud?",
 		"<p>On Sunday evening Perraud invoked Pius IX and spoke for the French against secular interference. The <a href='"+MATHIEU_1903+"' target='_blank' rel='noopener'>1904 account attributed to Cardinal Mathieu</a> records surprise at the silence from across the Pyrenees.</p>"+
-		"<div class='callout'>Your alternatives are simulated. Each costs one conversation. Close to keep silent and spend it elsewhere.</div>",[
+		"<div class='callout'>Your alternatives are simulated. Choose one course, or close to keep silent. A single reply costs one conversation.</div>",[
+		{label:"Circulate a joint declaration",small:"One conversation per signature requested. Your colleagues can withdraw overnight. You may also ask them to back Rampolla.",fn:showDeclaration1903},
 		{label:"Defend the right to choose",small:"Freedom +5 · trust +2 · keep your preferred candidate private",fn:answer("witness")},
 		{label:"Seek a second from the Iberian benches",small:chance+"% chance of freedom +12 and court pressure −4. A refusal costs exposure +5 and court pressure +4.",fn:answer("iberia")},
 		{label:"Make Rampolla the test",small:"Rally support at the cost of court pressure +4. Reach "+Math.max(1,S.lastCounts.rampolla||0)+" votes on V for freedom +10 and stature +5. Fall short and lose 4 freedom, gaining 7 exposure.",fn:answer("rally")}
@@ -2764,7 +2903,7 @@ function showScrutiny(record,advance){
 		if(timer)clearTimeout(timer);
 		const blank=record.counts._blank||0;
 		host.innerHTML="<div class='scrutiny-grid'><div><div class='threshold'>"+esc(record.date)+" · "+(gap ? gap+" short of election" : "election reached")+"</div><div class='race-head'><span>Candidate</span><span></span><span>Votes</span><span>Change</span></div><div class='race'>"+scrutinyRows(record,record.counts,true)+"</div><div class='count-progress'>Count complete · "+record.votes.length+" papers"+(blank?" · "+blank+" blank":"")+"</div></div>"+
-			"<div>"+smokeMarkup(record)+"<p class='dim'>The modelled aggregate count is public. Every individual simulated ballot remains under seal until the conclave ends; the historical individual votes are largely unknown.</p></div></div>"+comparison;
+			"<div>"+smokeMarkup(record)+(record.ballot===5&&S.flags.declaration?.signed?"<div class='callout'>"+esc(declarationReport1903(S.flags.declaration))+"</div>":"")+"<p class='dim'>The modelled aggregate count is public. Every individual simulated ballot remains under seal until the conclave ends; the historical individual votes are largely unknown.</p></div></div>"+comparison;
 		const actions=el("div",{class:"choices"});
 		const label=advance ? (S.over ? "Witness the acceptance" : "Return to the conclave") : "Close the scrutiny book";
 		actions.appendChild(el("button",{type:"button",onclick:function(){
@@ -2805,7 +2944,7 @@ function showRules(){
 		"<h3>Promotion versus compromise</h3><p><b>Promote one name</b> helps a candidate immediately, at some cost to your discretion. <b>Broker a compromise</b> lets you suggest anyone except the two opening favourites. The immediate gain is smaller, but your colleagues trust you a little more.</p>"+
 		"<h3>Historical pressure and open conclave</h3><p><b>Historical pressure</b> starts each of the first seven ballots from the reported totals for that round. The five pressures on the College have 35% of their usual effect. In <b>Open conclave</b> only the first ballot starts from the historical count. Each subsequent ballot builds on the one you just saw, with the pressures at full strength.</p>"+
 		"<h3>Can the Emperor veto a candidate?</h3><p>Before scrutiny III, Puzyna carries Franz Joseph’s exclusion of Rampolla. The Holy See never recognised such a right. A public veto creates immediate outrage and sympathy for Rampolla, followed by the practical fear of electing a pope against Vienna.</p>"+
-		"<h3>Why Sarto hesitates</h3><p>Part of Sarto’s appeal is that he seems to have no desire to be pope. If you play him, let someone else tell the College you would accept.</p>"+
+		"<p>After a public veto, answer Perraud on Sunday evening. If you circulate a declaration, each conversation buys one visit. Men who speak frankly to you in private are more likely to sign on Monday. Asking them to endorse Rampolla as well costs a further conversation and risks losing signatures. The declaration is imagined.</p><h3>Why Sarto hesitates</h3><p>Part of Sarto’s appeal is that he seems to have no desire to be pope. If you play him, let someone else tell the College you would accept.</p>"+
 		"<h3>What is exact?</h3><ul><li>62 present electors, two absentees and a threshold of 42.</li><li>The reported totals for the seven historical ballots and the main public events.</li><li>The prohibition on self-voting and the College’s decision not to use <i>accessus</i>.</li></ul>"+
 		"<p>We have estimated the cardinals’ views and most of their relationships. All individual votes are simulated. The profiles tell you roughly where a man stands on a question. They cannot tell you how much it matters to him.</p>"+
 		"<h3>Scoring across years</h3><p><b>Series score</b> runs from 0 to 100 and lets you compare conclaves. <b>Role points</b> show how you earned your verdict in this one.</p>"+
@@ -2819,7 +2958,7 @@ function showRules(){
 		"</ul></div>",[],"wide");
 }
 function safeStorageGet(){
-	try{return localStorage.getItem(SAVE_KEY)}catch(error){return null}
+	try{return (globalThis.window?.EOBinding?.source ?? localStorage.getItem(SAVE_KEY))}catch(error){return null}
 }
 function savedRecord1903(value){return !!value&&typeof value==="object"&&!Array.isArray(value)}
 function sameCountMap1903(a,b){
@@ -2859,7 +2998,24 @@ function validateSavedState1903(data){
 	if(!savedRecord1903(data.momentum)||!IDS.every(function(id){return Number.isFinite(data.momentum[id])}))return false;
 	if(!savedRecord1903(data.profileMods)||!IDS.every(function(id){return savedRecord1903(data.profileMods[id])&&Object.values(data.profileMods[id]).every(Number.isFinite)}))return false;
 	if(!savedRecord1903(data.flags)||!savedRecord1903(data.player)||!Array.isArray(data.history)||data.history.length!==data.ballotNo||!data.history.every(savedBallot1903)||!Array.isArray(data.log)||data.log.length>1500)return false;
-	if(data.flags.protest!==undefined&&(!["witness","iberia","rally"].includes(data.flags.protest)||!data.flags.vetoDelivered||data.ballotNo<4))return false;
+	if(data.player.hearings!==undefined){
+		const heard=data.player.hearings;
+		if(!Array.isArray(heard)||heard.length>3*(data.ballotNo+1)||!heard.every(h=>savedRecord1903(h)&&
+			typeof h.candidateId==="string"&&Object.hasOwn(ID,h.candidateId)&&Number.isInteger(h.ballot)&&h.ballot>=1&&h.ballot<=data.ballotNo+1&&
+			(h.network!==undefined?WORKABLE_NETWORKS.includes(h.network):typeof h.release==="boolean"&&Array.isArray(h.ids)&&h.ids.length>0&&
+			h.ids.length<=IDS.length&&h.ids.every(id=>typeof id==="string"&&Object.hasOwn(ID,id)))))return false;
+	}
+	if(data.flags.protest!==undefined&&(!["witness","iberia","rally","declaration"].includes(data.flags.protest)||!data.flags.vetoDelivered||data.ballotNo<4))return false;
+	const draft=data.flags.declaration;
+	if(data.flags.protest==="declaration"){
+		if(!savedRecord1903(draft)||typeof draft.endorse!=="boolean"||!Array.isArray(draft.invited)||draft.invited.length<1||
+			draft.invited.length+Number(draft.endorse)>3||new Set(draft.invited).size!==draft.invited.length||
+			!draft.invited.every(id=>typeof id==="string"&&signerEligible1903(data,id)))return false;
+		if(data.ballotNo===4){
+			if(draft.signed!==undefined||draft.invited.length+Number(draft.endorse)+data.ap>3)return false;
+		}else if(!Array.isArray(draft.signed)||new Set(draft.signed).size!==draft.signed.length||
+			!draft.signed.every(id=>draft.invited.includes(id)))return false;
+	}else if(draft!==undefined)return false;
 	if(!savedRecord1903(data.colloquies)||!savedRecord1903(data.personalPersuasion))return false;
 	for(const voterId of Object.keys(data.colloquies)){
 		const entry=data.colloquies[voterId];
@@ -2959,6 +3115,7 @@ function endBody1903(winner,player,papalName){
 	if(winner.id==="sarto")body+="<p>"+(papalName==="Pius X"?"The College chooses the historical pope and name.":"The College chooses Sarto, who takes a different name in your conclave.")+" In 1904, as Pius X, Sarto forbade cardinals to convey a secular veto in <i>Commissum nobis</i>.</p>";
 	else if(winner.id==="rampolla")body+="<p>"+(S.flags.vetoDelivered?"The College has answered Franz Joseph by electing the very man he tried to exclude.":"The Secretary of State has secured the tiara without facing a public veto.")+" The Leonian course survives.</p>";
 	else body+="<p>In 1903 enough electors switched to Sarto to elect him on the seventh ballot. This time they have chosen "+esc(winner.short)+".</p>";
+	if(S.flags.declaration?.signed)body+="<p><b>Monday’s declaration</b> · "+esc(declarationReport1903(S.flags.declaration))+"</p>";
 	if(winner.id===player.id)body+="<p>The men who asked you for assurances during the conclave will be among the first to ask for an audience.</p>";
 	else body+="<p>You played as <b>"+esc(player.name)+"</b>. Your private objective was <i>"+esc(S.player.objective.title)+"</i>.</p>";
 	return body;
@@ -3130,6 +3287,7 @@ globalThis.__om1903={
 	activeCandidacyFloor:activeCandidacyFloor,
 	simulateBallot:simulateBallot,
 	resolveVeto:resolveVeto,
+	inviteSigner1903,nameRampolla1903,signatureChance1903,
 	reactToVeto:reactToVeto,
 	resolveSartoConsent:resolveSartoConsent,
 	scoreGame:scoreGame,
@@ -3141,6 +3299,17 @@ globalThis.__om1903={
 	validateSavedState:validateSavedState1903
 };
 if(typeof document!=="undefined")wire();
+
+/* The directory adds shared controls. A downloaded election also works alone. */
+if(typeof window!=="undefined")window.EOBinding={
+  year:1903, read:()=>S, people:()=>ELECTORS,
+  safe:()=>true,
+  serialise:()=>JSON.stringify(S),
+  restore:()=>{resumeGame()},
+  launch:(id,extra,mode)=>{pickedId=id;startPicked()}
+};
 </script>
+<script src="./assets/analysis.js"></script>
+<script src="./assets/folio.js"></script>
 </body>
 </html>

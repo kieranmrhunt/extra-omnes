@@ -1,4 +1,20 @@
-# Extra Omnes · Eleven elections to try again
+# Extra Omnes · Five elections with Rodrigo Borgia
+
+[Begin in 1458](https://kieranmrhunt.github.io/extra-omnes/borgia.html). Your uncle is dead. A French cardinal has just offered your job to somebody else. There are thirty-four years to go until the election of Alexander VI.
+
+* In [1464](https://www.csun.edu/~hcfll004/SV1464.html), the older cardinals are said to have agreed to elect one of their own. At 33, you count as an old man.
+* In [1471](https://www.csun.edu/~hcfll004/SV1471.html), try to secure the abbey of Subiaco. One account has Bessarion refusing the terms offered by Borgia and his colleagues. There are reasons to doubt it. The conditions in the game are invented.
+* In [1484](https://www.csun.edu/~hcfll004/SV1484.html), Giuliano della Rovere wants you to go round the cells with him. Consider what he might expect of you at the next vacancy.
+
+These are short elections with one name per paper. The College changes between chapters. Previous winners leave it, and new cardinals can remember what you did for their families. The dates of vacancies and the arrival of new electors follow the historical calendar even if you elect somebody else. If you keep your office and the 1492 College is intact, you can take your household and your debts into the full game.
+
+## Try a different decision
+
+**Save & replay** opens the list of earlier positions. At the end, select a name on the chart to see where he gained or lost support. When a man could write several names on one paper, you can see which names changed. We can’t say that one addition was a direct replacement for a particular omission.
+
+In 1492, 1903 and October 1978 you can support the winner on several ballots and finish as a loyal supporter. To earn credit for making a pope you’ll need evidence that you brought other electors with you, or a decisive committee vote in 1492. The record shows how they voted. It can’t prove what they would have done without you.
+
+## Eleven elections to try again
 
 [Open the games](https://kieranmrhunt.github.io/extra-omnes/) or pick an election below. To see how much difference one decision makes, keep the same cardinal and seed, then change just that move. The sources tell us rather more about the votes than about what was said over supper.
 
