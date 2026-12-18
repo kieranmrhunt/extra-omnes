@@ -1,0 +1,456 @@
+/* Venice, 1903, October 1978 and May 2025 share one way into the game.
+   Each edition supplies its own ink, paper and display face. */
+body.modern-edition {
+    --page:var(--void,var(--ink));
+    --type:var(--paper,var(--parchment));
+    --quiet:var(--paper-dim,var(--faded));
+    --accent:var(--gold);
+    --face:var(--display,Fraunces,Georgia,serif);
+    --book:var(--serif,Georgia,serif);
+    --interface:system-ui,-apple-system,"Segoe UI",sans-serif;
+    --wash:color-mix(in srgb,var(--type) 5%,var(--page));
+    --edge:color-mix(in srgb,var(--type) 23%,var(--page));
+    background:var(--page);
+    color:var(--type);
+}
+.modern-edition :is(#cover,#screen-select) {
+    width:100%;
+    max-width:78rem;
+    padding:0 clamp(.95rem,3vw,2rem) 1rem;
+    margin:0 auto;
+}
+.edition-head { margin:0 0 1rem }
+.edition-line,.edition-title {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:.25rem 1rem;
+}
+.edition-line {
+    padding:.7rem 0;
+    margin-bottom:1.2rem;
+    align-items:center;
+    border-bottom:1px solid var(--line);
+}
+.edition-line a,.edition-line button {
+    display:inline-flex;
+    align-items:center;
+    min-height:2.25rem;
+    padding:.2rem 0;
+    border:0;
+    background:none;
+    border-radius:0;
+    color:var(--quiet);
+    font:400 .875rem/1.3 var(--interface);
+    text-transform:none;
+    letter-spacing:0;
+    text-decoration:none;
+}
+.edition-line a { margin-right:auto }
+.edition-line :is(button,a):hover {
+    color:var(--type);
+    background:none;
+    text-decoration:underline;
+    text-underline-offset:.24em;
+}
+.edition-line #resumeBtn { color:var(--accent) }
+:is(#cover,#screen-select) .edition-title h1 {
+    font:600 clamp(1.9rem,4vw,3.05rem)/1.08 var(--face);
+    letter-spacing:-.02em;
+    color:var(--type);
+    margin:0;
+}
+.edition-title span {
+    color:var(--accent);
+    font:400 1.07rem/1.4 var(--book);
+}
+.edition-head p {
+    font:400 1.075rem/1.45 var(--book);
+    color:var(--quiet);
+    max-width:76ch;
+    margin:.65rem 0 0;
+}
+.modern-edition .selbar {
+    position:static;
+    display:grid;
+    align-items:center;
+    grid-template-columns:minmax(13rem,2fr) minmax(0,1fr) minmax(0,1fr) auto;
+    gap:.5rem;
+    padding:.3rem 0;
+    background:none;
+    backdrop-filter:none;
+    margin:0;
+}
+.modern-edition .selbar :is(input,select),.edition-mode select {
+    padding:.5rem .65rem;
+    width:100%;
+    min-width:0;
+    min-height:2.65rem;
+    font:400 .93rem/1.3 var(--interface);
+    border:1px solid var(--edge);
+    border-radius:4px;
+    color:var(--type);
+    background:var(--wash);
+}
+.modern-edition .selbar input::placeholder { color:var(--quiet); opacity:.89 }
+.modern-edition .selbar .seedrow {
+    display:flex;
+    align-items:center;
+    gap:.42rem;
+    margin:0;
+    font:400 .84rem/1.3 var(--interface);
+    color:var(--quiet);
+    letter-spacing:0;
+}
+.modern-edition .seedrow input { width:8.5rem }
+.edition-mode { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem .85rem; margin:.55rem 0 }
+.edition-mode select { width:auto; max-width:100% }
+.edition-mode #modeExplanation {
+    flex:1 1 20rem;
+    color:var(--quiet);
+    background:none;
+    padding:0;
+    border:0;
+    margin:0;
+    font:400 .9rem/1.45 var(--interface);
+}
+.modern-edition :is(.selbar,.edition-line,.edition-mode) :focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+}
+.modern-edition #selgrid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));
+    gap:0 1.4rem;
+    margin:.35rem 0 0;
+    padding:0;
+}
+#selgrid :is(.ccard,.pick) {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-start;
+    min-width:0;
+    min-height:0;
+    margin:0;
+    padding:.93rem .32rem 1.1rem;
+    text-align:left;
+    scroll-margin-block:1rem 6rem;
+    color:var(--type);
+    background:transparent;
+    border:0;
+    border-top:1px solid var(--edge);
+    border-radius:0;
+    transform:none;
+    box-shadow:none;
+    transition:background-color .12s;
+    cursor:pointer;
+}
+#selgrid :is(.ccard,.pick):hover { background:var(--wash); transform:none; box-shadow:none }
+#selgrid .ccard[aria-pressed="true"] {
+    background:color-mix(in srgb,var(--accent) 10%,var(--page));
+    box-shadow:inset 0 2px var(--accent);
+    border-color:var(--accent);
+}
+#selgrid :is(.ccard,.pick):focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:-2px;
+}
+#selgrid .selection-identity,
+#selgrid .selection-copy {
+    display:grid;
+    align-items:start;
+    grid-template-columns:4.1rem minmax(0,1fr);
+    gap:.18rem .8rem;
+    margin:.45rem 0 0;
+}
+#selgrid .selection-copy { margin:0 }
+#selgrid .selection-copy::after { content:none }
+#selgrid .portrait-unit {
+    float:none;
+    grid-column:1;
+    grid-row:1/span 3;
+    width:100%;
+    margin:0;
+}
+#selgrid .cardinal-thumb {
+    border-radius:2px;
+    border-color:var(--line);
+    background:var(--wash);
+}
+#selgrid :is(.name,.nm) {
+    display:block;
+    margin:0 0 .16rem;
+    color:var(--type);
+    font:600 1.12rem/1.2 var(--face);
+    letter-spacing:0;
+    overflow-wrap:anywhere;
+}
+#selgrid .office {
+    min-height:0;
+    font:400 .93rem/1.35 var(--book);
+    color:var(--quiet);
+}
+#selgrid .meta,#selgrid .chips .chip {
+    font:400 .78rem/1.45 var(--interface);
+    letter-spacing:0;
+    color:var(--quiet);
+    text-transform:none;
+}
+#selgrid .meta span:last-child {
+    font-size:.7rem;
+    white-space:nowrap;
+    color:var(--accent);
+}
+#selgrid .chips { display:block; margin:.45rem 0 0; line-height:1.2 }
+#selgrid .chips .chip { display:inline; border:0; background:none; padding:0; border-radius:0 }
+#selgrid .chip + .chip::before { content:" · "; color:var(--accent) }
+#selgrid :is(.role,.hook,.tagline) {
+    font:italic .94rem/1.38 var(--book);
+    color:var(--quiet);
+    border:0;
+    margin:.44rem 0 0;
+    padding:0;
+}
+#selgrid .tagline { margin:.16rem 0 0 }
+#screen-select .startbar:has(#startbtn:disabled) { display:none }
+#screen-select .startbar {
+    position:sticky;
+    bottom:0;
+    margin:0;
+    background:var(--page);
+    border-top:1px solid var(--edge);
+    padding:.36rem 0 max(.36rem,env(safe-area-inset-bottom));
+    box-shadow:none;
+    backdrop-filter:none;
+}
+#screen-select #startbtn {
+    background:#862838;
+    color:#fff7ed;
+    border:1px solid #be6470;
+    box-shadow:none;
+    border-radius:4px;
+    padding:.56rem 1.4rem;
+    min-height:2.75rem;
+    font:600 .96rem/1.3 var(--interface);
+}
+#screen-select #startbtn:hover { background:#9c3547 }
+@media(max-width:760px) {
+    .edition-line { gap:.25rem .85rem; padding:.36rem 0; margin-bottom:.8rem }
+    .edition-line button,.edition-line a { font-size:.81rem; min-height:2.55rem }
+    .edition-title { gap:.15rem .7rem }
+    .edition-title span { font-size:.98rem }
+    .edition-head { margin-bottom:.65rem }
+    .edition-head p { margin-top:.4rem; font-size:1rem; line-height:1.38 }
+    .modern-edition .selbar { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem }
+    .modern-edition .selbar .seedrow { grid-column:2; grid-row:1; justify-content:flex-end }
+    .modern-edition .seedrow input { width:calc(100% - 2.8rem) }
+    .modern-edition .selbar :is(input,select) { padding:.48rem; font-size:1rem }
+    .modern-edition #selgrid { column-gap:.85rem }
+    #selgrid :is(.ccard,.pick) { padding:.78rem .15rem .85rem }
+}
+
+/* Keep the reader's place without pinning several rows of controls over it. */
+.modern-edition :is(#screen-game header,#topbar) {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:.15rem .85rem;
+    padding:.42rem 1rem;
+    background:var(--page);
+    border-bottom:1px solid var(--line);
+    backdrop-filter:none;
+}
+.modern-edition :is(#screen-game header h1,#topbar .t) {
+    font:600 1.1rem/1.2 var(--face);
+    color:var(--type);
+}
+.modern-edition :is(#screen-game header,#topbar) :is(button,a) {
+    display:inline-flex;
+    min-height:2.5rem;
+    align-items:center;
+    padding:.25rem .1rem;
+    color:var(--quiet);
+    font:400 .86rem/1.25 var(--interface);
+    text-transform:none;
+    letter-spacing:0;
+    text-decoration:none;
+    border:0;
+    box-shadow:none;
+    background:none;
+}
+.modern-edition :is(#screen-game header,#topbar) :is(button,a):hover {
+    color:var(--type);
+    text-decoration:underline;
+    text-underline-offset:.25em;
+}
+.modern-edition :is(#dateLabel,#daychip) {
+    font:400 .82rem/1.35 var(--interface);
+    color:var(--quiet);
+    text-transform:none;
+    letter-spacing:0;
+}
+#screen-game .colhead, #screen-game .colhead span:last-child, #screen-game .meter .lb {
+    font:500 .78rem/1.35 var(--interface);
+    letter-spacing:.015em;
+    text-transform:none;
+}
+#screen-game .colhead { align-items:center; color:var(--quiet) }
+#screen-game .roster-filters summary {
+    font:400 .9rem/1.3 var(--interface);
+    margin-bottom:.45rem;
+    padding:.58rem 0;
+    cursor:pointer;
+    color:var(--type);
+}
+#screen-game .tabs button {
+    font:400 .82rem/1.25 var(--interface);
+    text-transform:none;
+    letter-spacing:0;
+    border-radius:3px;
+    min-height:2.3rem;
+}
+#screen-game #log {
+    height:auto;
+    max-height:42vh;
+    padding-right:.35rem;
+}
+#log :is(.le,.log-entry) {
+    padding:.35rem .65rem;
+    margin-bottom:.4rem;
+    background:none;
+    border-left-width:2px;
+    border-radius:0;
+    font-size:1rem;
+    line-height:1.4;
+}
+#log .stamp,#feed .card .k :is(.tag,.when) {
+    font:400 .75rem/1.35 var(--interface);
+    letter-spacing:.015em;
+    text-transform:none;
+    color:var(--quiet);
+}
+#log .stamp:empty { display:none }
+#centercol :is(#supportBrief,#decision) {
+    margin:0 0 .6rem;
+    border:0;
+    background:none;
+    padding:0;
+}
+#centercol #decision .kicker { display:none }
+#centercol #decision b { font-size:1.12rem }
+#screen-game #phaseLabel,#centercol .action-contrast,#centercol .brief-label {
+    font:400 .86rem/1.42 var(--interface);
+    text-transform:none;
+    letter-spacing:0;
+    color:var(--quiet);
+}
+#centercol #supportBrief button {
+    flex:1;
+    min-width:0;
+    color:var(--type);
+    border-radius:3px;
+    padding:.42rem;
+    overflow-wrap:anywhere;
+}
+#centercol #supportBrief small,#centercol .actions button small {
+    font:400 .77rem/1.25 var(--interface);
+    color:var(--quiet);
+}
+#centercol .actions button {
+    border-radius:3px;
+    font:500 .91rem/1.25 var(--interface);
+    letter-spacing:0;
+    padding:.56rem;
+}
+#centercol #ballotBtn {
+    background:#862838;
+    color:#fffaf0;
+    border:1px solid #be6470;
+    box-shadow:none;
+}
+#centercol #ballotBtn:hover { background:#9c3547 }
+.modern-edition #eo-private-notes {
+    background:none;
+    border:1px solid var(--edge);
+    border-radius:3px;
+    padding:.52rem .75rem;
+    min-height:2.75rem;
+}
+.modern-edition #eo-private-notes:hover { background:var(--wash); border-color:var(--accent) }
+.modern-edition #eo-private-notes b { font:500 .93rem/1.3 var(--interface) }
+#app #tabs button {
+    font:500 .9rem/1.25 var(--interface);
+    letter-spacing:0;
+    text-transform:none;
+    min-height:2.8rem;
+}
+#app .slotchip,#app .act .ac { font:400 .8rem/1.3 var(--interface); color:var(--quiet); letter-spacing:0 }
+#app .act .ad { line-height:1.4 }
+#app #feed .card {
+    border:0;
+    border-top:1px solid var(--line);
+    border-radius:0;
+    background:none;
+    padding:.85rem 0;
+    max-width:78ch;
+}
+#app #feed .card.player .tag { color:var(--scarlet-bright) }
+#app #feed .card.docu .tag { color:var(--gold) }
+#app #tickerbar {
+    position:static;
+    border-top:1px solid var(--line);
+    background:var(--page);
+    min-height:2.75rem;
+}
+#app #tickerwrap { overflow-x:auto }
+#app #ticker { animation:none; left:0 }
+#app #main { padding-bottom:1.5rem }
+@media(max-width:780px) {
+    .modern-edition :is(#screen-game header,#topbar) {
+        position:static;
+        gap:.1rem .8rem;
+        padding:.28rem .8rem .6rem;
+    }
+    .modern-edition :is(#screen-game header h1,#topbar .t) {
+        order:-1;
+        width:100%;
+        padding-top:.45rem;
+    }
+    .modern-edition :is(#screen-game header,#topbar) :is(button,a) {
+        padding:.2rem 0;
+        font-size:.82rem;
+    }
+    .modern-edition :is(#dateLabel,#daychip) {
+        text-align:left;
+        width:100%;
+        order:1;
+        margin:0;
+    }
+    .modern-edition #topbar .sp { display:none }
+    #screen-game .col { padding:.76rem }
+    #screen-game #log { max-height:39vh }
+    #centercol .actions { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem }
+    #centercol .actions button.primary { grid-column:1/-1 }
+    #app #tabs button { padding:.6rem .8rem }
+    #app .scenedesc { font-size:1rem; line-height:1.45 }
+    #app #actionsBox { gap:.42rem }
+    #app #actionsBox .act {
+        display:grid;
+        grid-template-columns:1fr auto;
+        gap:.17rem .45rem;
+        align-items:baseline;
+        padding:.65rem .7rem;
+    }
+    #app #actionsBox .act .ac { grid-column:2; grid-row:1 }
+    #app #actionsBox .act .ad { grid-column:1/-1 }
+}
+@media(max-width:540px) {
+    #app #tabs { justify-content:space-between; padding-inline:.3rem }
+    #app #tabs button { padding:.6rem .3rem; font-size:.81rem }
+    #app #tabs :is(.long-tab,.n) { display:none }
+}
+@media(max-width:360px) {
+    #centercol .actions { grid-template-columns:1fr }
+    #app #actionsBox .act .ac { grid-column:1/-1; grid-row:auto }
+}

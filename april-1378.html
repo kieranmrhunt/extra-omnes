@@ -50,27 +50,31 @@ input,select{font-family:var(--serif);font-size:.95rem;color:var(--paper);backgr
 .mono{font-family:var(--mono)}
 
 /* ---------- selection screen ---------- */
-#screen-select{max-width:1180px;margin:0 auto;padding:26px 18px 60px}
-.topnav{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.74rem}
-.topnav a{color:var(--paper-dim);text-decoration:none}
-.topnav a:hover{color:var(--torch-bright)}
-.titleblock{text-align:center;padding:24px 0 8px}
-.titleblock .over{font-family:var(--mono);font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;color:var(--tiber-bright)}
-.titleblock h1{font-family:var(--display);font-weight:600;font-size:4.5rem;line-height:1.02;margin:.4rem 0 .2rem;color:var(--paper);letter-spacing:.04em;text-shadow:0 0 44px rgba(208,138,62,.24)}
-.titleblock h1 em{font-style:normal;color:var(--torch-bright)}
-.titleblock .scenario{font-family:var(--display);font-weight:500;font-size:1.35rem;color:var(--tiber-bright);letter-spacing:.08em}
-.titleblock .sub{max-width:68ch;margin:.9rem auto 0;color:var(--paper-dim);font-size:1.02rem}
-.chantband{max-width:760px;margin:16px auto 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:.5rem 0;text-align:center;font-family:var(--display);letter-spacing:.14em;color:var(--ox-bright);font-size:.98rem}
-.setup{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin:20px 0 6px;font-size:.95rem}
+#screen-select{max-width:1180px;margin:0 auto;padding:16px 20px 54px}
+.topnav{display:flex;align-items:center;gap:1rem;border-bottom:1px solid var(--line);padding-bottom:.6rem}
+.topnav a{color:var(--paper-dim);text-decoration:none;margin-right:auto}
+.topnav button{color:var(--tiber-bright);padding:.3rem 0;border:0;background:none;font-size:.96rem}
+.topnav :hover{color:var(--torch-bright)}
+.titleblock{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:2rem;padding:1.5rem 0}
+.titleblock h1{font-family:var(--display);font-weight:500;font-size:clamp(2rem,3.9vw,3.25rem);line-height:1.08;margin:0 0 .35rem;color:var(--paper);letter-spacing:-.025em}
+.titleblock h1 em{color:var(--torch-bright)}
+.titleblock .scenario{font-size:1.02rem;color:var(--tiber-bright)}
+.titleblock .sub{max-width:58ch;margin:0;color:var(--paper-dim);font-size:1.03rem;line-height:1.42}
+.chantband{margin:.4rem 0 0;font-style:italic;color:#eaa899}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;padding:.8rem 0;border-top:1px solid var(--line)}
+.setup,.selbar{display:flex;gap:.6rem;align-items:center}
 .setup label{color:var(--paper-dim)}
-.setup .seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
-.setup .seg button{border:0;border-radius:0;background:transparent;padding:.45rem .85rem}
+.setup .seg{display:inline-flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden}
+.setup .seg button{border:0;border-radius:0;background:transparent;padding:.52rem .85rem}
 .setup .seg button.on{background:var(--torch-soft);color:var(--torch-bright);font-weight:600}
-.selbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0 12px}
-#selgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:11px}
-.selcard{position:relative;text-align:left;display:flex;flex-direction:column;gap:.3rem;padding:.85rem .9rem;border-radius:8px;border:1px solid var(--line);border-top:3px solid var(--faction-b,var(--line2));background:linear-gradient(165deg,var(--surface),var(--surface2));cursor:pointer}
-.selcard:hover{border-color:var(--torch)}
-.selcard.sel,.selcard.picked{border-color:var(--torch);box-shadow:0 0 0 1px var(--torch),0 10px 28px rgba(0,0,0,.4);background:linear-gradient(165deg,#20282a,#282b28)}
+#modeLabel{color:var(--paper-dim);font-style:italic;margin:0 0 .7rem;font-size:.96rem;border-bottom:1px solid var(--line);padding-bottom:.75rem}
+#selgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));column-gap:1rem}
+.selcard{position:relative;text-align:left;display:flex;flex-direction:column;gap:.22rem;padding:1rem .48rem;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;cursor:pointer;scroll-margin-block:1rem 5.5rem}
+.selcard:hover{background:var(--surface)}
+.selcard.sel,.selcard.picked{box-shadow:inset 3px 0 var(--torch);padding-left:.84rem;background:var(--surface)}
+.selcard:not(.picked) .clatin{display:none}
+#selgrid .cchip{font:inherit;font-size:.88rem;text-transform:none;letter-spacing:0;border:0;padding:0}
+#selgrid .chook{font-size:.93rem;color:var(--paper-dim)}
 .selcard .nm{font-family:var(--display);font-weight:600;font-size:1.06rem;letter-spacing:.02em}
 .selcard .see{font-size:.85rem;color:var(--paper-dim)}
 .selcard .hook{font-size:.85rem;color:var(--smoke);font-style:italic}
@@ -89,8 +93,9 @@ input,select{font-family:var(--serif);font-size:.95rem;color:var(--paper);backgr
 .chip.curial{color:var(--paper-dim)}
 .chip.roman{color:var(--ox-bright);border-color:rgba(217,80,96,.55)}
 .stars{font-family:var(--mono);font-size:.72rem;color:var(--torch);letter-spacing:.12em}
-.startrow{display:flex;gap:12px;justify-content:center;align-items:center;max-width:760px;margin:14px auto 18px;flex-wrap:wrap}
+.startrow{position:sticky;bottom:0;z-index:20;display:flex;gap:.6rem;justify-content:center;align-items:center;flex-wrap:wrap;background:var(--void);border-top:1px solid var(--line);padding:.7rem 0 calc(.7rem + env(safe-area-inset-bottom))}
 .startrow button{min-height:44px}
+.startrow:has(#continueBtn.hidden):has(#startBtn:disabled),#startBtn:disabled{display:none}
 .footnote{margin-top:26px;text-align:center;color:var(--smoke);font-size:.85rem}
 
 /* ---------- game screen ---------- */
@@ -98,7 +103,7 @@ input,select{font-family:var(--serif);font-size:.95rem;color:var(--paper);backgr
 .gametop{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-family:var(--mono);font-size:.72rem;color:var(--paper-dim);flex-wrap:wrap}
 .gametop a{color:var(--paper-dim);text-decoration:none}
 .gametop a:hover{color:var(--torch-bright)}
-.gametop .sess{color:var(--torch-bright);letter-spacing:.12em;text-transform:uppercase}
+.gametop .sess{color:var(--torch-bright);font:1rem Georgia,serif}
 
 /* the Piazza — signature instrument */
 #piazza{margin:10px 0 12px;border:1px solid var(--line2);border-radius:8px;background:linear-gradient(180deg,#182022,#111719);overflow:hidden}
@@ -123,9 +128,13 @@ input,select{font-family:var(--serif);font-size:.95rem;color:var(--paper);backgr
 .dial .bar i{display:block;height:100%;background:var(--tiber);transition:width .5s}
 
 .cols{display:grid;grid-template-columns:295px minmax(0,1fr) 315px;gap:13px;align-items:start}
-.panel{border:1px solid var(--line);border-radius:8px;background:linear-gradient(175deg,var(--surface),#12191b);padding:.75rem .8rem}
-.panel h2{font-family:var(--display);font-weight:600;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;margin:.1rem 0 .55rem;color:var(--torch-bright)}
-.panel h3{font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--paper-dim);margin:.7rem 0 .35rem}
+.panel{border-top:1px solid var(--line);padding:.75rem .3rem}
+.panel h2{font:600 1.14rem/1.24 var(--display);margin:.1rem 0 .55rem;color:var(--torch-bright)}
+.panel h3{font-size:1rem;color:var(--paper-dim);margin:.7rem 0 .35rem}
+#decision{background:var(--surface);padding:1rem}
+#actions:has(#ballotBtn:disabled){display:none}
+.selcard .cname::after{content:"›";margin-left:.5em;color:var(--torch-bright);font-weight:400}
+.selcard:hover .cname,.selcard.picked .cname{color:var(--torch-bright)}
 
 /* vote board */
 #board .row{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:6px;align-items:center;padding:.2rem 0;border-bottom:1px dotted var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:inherit;font-size:.9rem;border-radius:0}
@@ -330,20 +339,26 @@ input,select{font-family:var(--serif);font-size:.95rem;color:var(--paper);backgr
 	#actions{order:2}
 	#chroniclePanel{order:3}
 	#chronicle{max-height:none}
-	#screen-select{padding-bottom:130px}
-	.startrow{
-		position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));z-index:20;
-		width:min(calc(100% - 24px),520px);margin:0;padding:8px;transform:translateX(-50%);
-		border:1px solid var(--line2);border-radius:8px;background:rgba(17,23,25,.96);
-		box-shadow:0 12px 30px rgba(0,0,0,.48);backdrop-filter:blur(8px);
-	}
+	#colM{order:-1}
+	#screen-select{padding-top:12px}
+	.titleblock{grid-template-columns:1fr;gap:.55rem;padding:.9rem 0}
+	.titleblock h1{font-size:clamp(1.8rem,7.7vw,2.45rem)}
+	.titleblock .scenario{font-size:1rem}
+	.setup,.selbar{width:100%}
+	.setup .seg{flex-shrink:0}
+	.setup .seg button{padding:.48rem .68rem}
+	.setup input,.selbar input{flex:1;min-width:0;width:0}
+	.setup label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 	.startrow button{flex:1 1 140px}
+	.tools{padding:.62rem 0}
+	#modeLabel{font-size:.91rem;line-height:1.35}
+	#piazza .furylabels,.dial .k,#apline{font:normal .87rem Georgia,serif;text-transform:none;letter-spacing:0}
+	#chant{margin-top:.22rem;letter-spacing:.03em}
+	#furybar{height:9px}
 }
 @media(max-width:480px){
 	#screen-select,#screen-game,#screen-end{padding-left:12px;padding-right:12px}
-	.titleblock{padding-top:18px}
-	.titleblock h1{font-size:2.55rem}
-	.titleblock .scenario{font-size:1.02rem}
+	.topnav{gap:.83rem}
 	#selgrid{grid-template-columns:1fr}
 	#piazza .dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 	.dial{min-width:0;padding:.55rem .6rem}
@@ -380,24 +395,26 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <!-- ==================== selection ==================== -->
 <section id="screen-select">
 	<nav class="topnav" aria-label="Project navigation">
-		<a id="allYears" href="./index.html">&larr; Extra Omnes — all years</a>
-		<span class="mono">beta</span>
+		<a id="allYears" href="./index.html">&larr; Extra Omnes</a>
+		<button type="button" id="rulesBtn">Rules</button>
+		<button type="button" id="sourcesBtn">Sources</button>
 	</nav>
 	<div class="titleblock">
-		<div class="over">Extra Omnes &middot; Anno Domini MCCCLXXVIII</div>
-		<h1>The <em>Broken</em> Conclave</h1>
-		<div class="scenario">Rome &middot; the Vatican Palace &middot; 7&ndash;9 April 1378</div>
-		<p class="sub">Gregory XI has died, fifteen months after bringing the papacy back to Rome from Avignon. Eleven of the sixteen cardinals must agree on a successor. A thousand armed men outside the palace are demanding a Roman, or at least an Italian. If you give them what they want, how will you prove that you voted freely?</p>
+		<div>
+			<h1>The <em>Broken</em> Conclave</h1>
+			<div class="scenario">Vatican Palace · 7–9 April 1378</div>
+			<p class="chantband" lang="it">«Romano lo volemo, o almanco italiano!»</p>
+		</div>
+		<p class="sub">Gregory XI brought the papacy back to Rome fifteen months ago. Now eleven of you must agree on his successor. A thousand armed men want a Roman, or at least an Italian. If you oblige, how will you prove you voted freely?</p>
 	</div>
-	<div class="chantband" aria-hidden="true">&laquo;&nbsp;ROMANO LO VOLEMO, O ALMANCO ITALIANO&nbsp;&raquo;</div>
+	<div class="tools">
 	<div class="setup">
-		<label id="modeLabel" for="modeSeg">Mode</label>
-		<span class="seg" id="modeSeg" role="group" aria-labelledby="modeLabel">
-			<button type="button" id="modeHist" class="on">Historical pressure</button>
-			<button type="button" id="modeOpen">Open conclave</button>
+		<span class="seg" id="modeSeg" role="group" aria-label="Mode" aria-describedby="modeLabel">
+			<button type="button" id="modeHist" class="on">Historical</button>
+			<button type="button" id="modeOpen">Open</button>
 		</span>
 		<label for="seedInput">Seed</label>
-		<input id="seedInput" size="12" value="" placeholder="anno 1378" autocomplete="off">
+		<input id="seedInput" size="12" value="" placeholder="Seed (optional)" autocomplete="off">
 	</div>
 	<div class="selbar">
 		<input id="search" type="search" placeholder="Search the College&hellip;" aria-label="Search cardinals">
@@ -408,15 +425,15 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<option value="italian">Italians</option>
 			<option value="curial">Unaligned jurists</option>
 		</select>
-		<button type="button" id="rulesBtn" class="ghost">Rules &amp; mechanics</button>
-		<button type="button" id="sourcesBtn" class="ghost">Sources &amp; liberties</button>
 	</div>
+	</div>
+	<p id="modeLabel" aria-live="polite"></p>
+	<div id="selgrid" role="group" aria-label="Choose your cardinal"></div>
+	<p class="footnote">Only the count on the morning of 8 April survives. The sources explain how we reconstructed the other votes.</p>
 	<div class="startrow">
 		<button type="button" id="continueBtn" class="gold hidden">Continue saved conclave</button>
 		<button type="button" id="startBtn" class="primary" disabled>Enter the conclave</button>
 	</div>
-	<div id="selgrid" role="listbox" aria-label="Choose your cardinal"></div>
-	<p class="footnote">Only the count on the morning of 8 April survives. See <i>Sources &amp; liberties</i> for the testimony behind it and the assumptions we’ve made about the cardinals.</p>
 </section>
 
 <!-- ==================== game ==================== -->
@@ -2071,12 +2088,14 @@ function renderSelect(){
 		if(UI.faction!=="all"&&card.faction!==UI.faction)return;
 		if(q&&(card.name+" "+card.see+" "+card.origin).toLowerCase().indexOf(q)<0)return;
 		const node=el("button",{type:"button","class":"selcard f-"+card.faction+(UI.selected===card.id?" picked":""),
-			onclick:function(){UI.selected=card.id;renderSelect();updateStartBtn()}});
+			"aria-pressed":String(UI.selected===card.id),
+			onclick:function(){UI.selected=card.id;renderSelect();updateStartBtn();grid.querySelector(".picked")?.focus({preventScroll:true})}});
 		node.appendChild(el("div",{"class":"cardtop"},
 			el("span",{"class":"cname",text:card.name}),
 			el("span",{"class":"cstars mono",text:starsFor(card.stars),title:"Player difficulty: "+card.stars+" of 5","aria-label":"Player difficulty: "+card.stars+" of 5"})));
 		node.appendChild(el("div",{"class":"clatin",text:card.latin}));
-		node.appendChild(el("div",{"class":"csee",text:card.see+" · "+card.origin+" · æt. "+card.age}));
+		const origin=card.origin.charAt(0).toUpperCase()+card.origin.slice(1);
+		node.appendChild(el("div",{"class":"csee",text:card.see+(origin===factionLabel(card.faction)?"":" · "+origin)+" · æt. "+card.age}));
 		node.appendChild(el("div",{"class":"cchip chip "+card.faction,text:factionLabel(card.faction)}));
 		node.appendChild(el("div",{"class":"chook",text:card.hook}));
 		grid.appendChild(node);
@@ -2092,11 +2111,11 @@ function updateStartBtn(){
 }
 function updateModeSeg(){
 	const h=$("modeHist"),o=$("modeOpen"),lbl=$("modeLabel");
-	if(h)h.className="segbtn"+(UI.mode==="historical"?" on":"");
-	if(o)o.className="segbtn"+(UI.mode==="open"?" on":"");
-	if(lbl)lbl.innerHTML=UI.mode==="historical"
-		?"<b>The documented morning.</b> The other fifteen cardinals vote as the witnesses reported on 8 April. You decide what to say when your turn comes, how to announce the result and whether to defend it at Anagni."
-		:"<b>The counterfactual conclave.</b> The other electors respond to your negotiations, the crowd and the votes they’ve already heard. You have up to twelve scrutinies to find eleven votes for one man.";
+	if(h){h.className="segbtn"+(UI.mode==="historical"?" on":"");h.setAttribute("aria-pressed",String(UI.mode==="historical"))}
+	if(o){o.className="segbtn"+(UI.mode==="open"?" on":"");o.setAttribute("aria-pressed",String(UI.mode==="open"))}
+	if(lbl)lbl.textContent=UI.mode==="historical"
+		?"Choose a cardinal. The other fifteen vote as recorded. Speak in turn, announce the result and decide whether to defend it at Anagni."
+		:"The other cardinals respond to your arguments, the crowd and earlier votes. You have twelve scrutinies.";
 }
 
 /* ---------- game rendering ---------- */

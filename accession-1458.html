@@ -31,44 +31,53 @@ button{font:inherit;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:1.2rem 1.4rem 3rem}
 /* ---------- title ---------- */
-.titleblock{text-align:center;padding:2.6rem 0 1.2rem}
-.overline{font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.34em;text-transform:uppercase;color:var(--faint)}
-h1{font-family:Cinzel,serif;font-weight:700;font-size:clamp(2.4rem,6vw,4.2rem);letter-spacing:.06em;margin:.45rem 0 .2rem;color:var(--paper)}
-h1 em{font-style:normal;color:var(--sienna)}
-.scenario{font-family:Cinzel,serif;font-size:1.02rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
-.sub{max-width:62ch;margin:.9rem auto 0;color:var(--dim);font-size:1.03rem}
-.chantband{margin:1.5rem auto 0;max-width:56ch;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:.7rem 0;color:var(--gold);font-style:italic;letter-spacing:.05em}
-.chantband small{display:block;color:var(--faint);font-style:normal;letter-spacing:.12em;font-family:"IBM Plex Mono",monospace;font-size:.66rem;margin-top:.35rem;text-transform:uppercase}
-.title-actions{display:flex;justify-content:center;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:1rem}
-.hero-choose{text-decoration:none}
-/* ---------- select ---------- */
-.setup{display:flex;flex-wrap:wrap;gap:.9rem;justify-content:center;align-items:center;margin:1.4rem 0 .8rem}
+.booknav{display:flex;align-items:center;gap:1rem;border-bottom:1px solid var(--line);padding-bottom:.55rem}
+.booknav .directory-link{margin-right:auto;letter-spacing:0;text-transform:none;font:1rem Georgia,serif}
+.booknav button{padding:.35rem 0;border:0;color:var(--gold);background:none;font-size:.96rem}
+.booknav button:hover,.booknav a:hover{text-decoration:underline}
+.titleblock{display:grid;grid-template-columns:1fr 1.35fr;gap:2rem;align-items:center;padding:1.5rem 0}
+h1{font:normal clamp(2.25rem,4.4vw,3.6rem)/1.08 Georgia,serif;letter-spacing:-.035em;margin:0 0 .3rem;color:var(--paper)}
+h1 em{color:var(--sienna)}
+.scenario{color:var(--gold);font-size:1.04rem}
+.sub{max-width:64ch;color:var(--dim);font-size:1rem;line-height:1.44}
+.testimony{margin-top:.45rem;font-size:.92rem;color:var(--dim)}
+.testimony summary{width:fit-content;cursor:pointer;color:var(--gold)}
+.chantband{border-left:2px solid var(--sienna);padding-left:.85rem;margin-top:.45rem;font-style:italic}
+.chantband small{display:block;font-size:.9rem;font-style:normal}
+.setup{display:flex;flex-wrap:wrap;gap:.65rem;justify-content:flex-start;align-items:center}
+.register-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.8rem;padding:.85rem 0;border-block:1px solid var(--line)}
 .segment{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.segment button{background:var(--surface);color:var(--dim);border:0;padding:.5rem 1rem;font-family:"IBM Plex Mono",monospace;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.segment button{background:var(--surface);color:var(--dim);border:0;padding:.46rem .78rem;font-size:.94rem}
 .segment button.on{background:var(--sienna);color:var(--void);font-weight:600}
-.seed input{background:var(--surface);border:1px solid var(--line);color:var(--paper);padding:.5rem .7rem;border-radius:6px;font-family:"IBM Plex Mono",monospace;width:14ch}
+.seed input,.filterrow input{font:1rem Georgia,serif;color:var(--paper);background:var(--surface);border:1px solid var(--line);padding:.55rem .7rem;border-radius:4px}
+.seed{min-width:0}
+.seed input{width:9rem;max-width:100%}
 .btn{background:var(--raise);border:1px solid var(--line);color:var(--paper);padding:.55rem 1rem;border-radius:6px;letter-spacing:.02em}
 .btn:hover{border-color:var(--gold)}
 .btn.primary{background:var(--sienna);border-color:var(--sienna);color:#1b0f08;font-weight:600}
 .btn.primary:hover{background:var(--gold);border-color:var(--gold)}
 .btn.ghost{background:transparent;color:var(--dim)}
 .btn.off{opacity:.4;cursor:not-allowed}
-.filterrow{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:.6rem 0 1rem}
-.filterrow input{background:var(--surface);border:1px solid var(--line);color:var(--paper);padding:.45rem .7rem;border-radius:6px;min-width:220px}
+.filterrow{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+.filterrow input{min-width:200px}
 .filterrow .segment{max-width:100%;overflow-x:auto;scrollbar-color:var(--gold) var(--surface)}
-.filterrow .segment button{flex:0 0 auto;min-height:40px;padding:.45rem .7rem;font-size:.7rem}
-#continuebar{display:flex;gap:.7rem;justify-content:center;align-items:center;margin:.4rem 0 1rem;color:var(--gold)}
-.selection-launch{display:flex;justify-content:center;align-items:center;gap:.8rem;margin:.75rem 0 1rem;padding:.65rem .8rem;background:var(--night);border:1px solid var(--line);border-radius:8px}
-.selection-choice{color:var(--dim);font-size:.9rem}
-.selection-choice b{color:var(--paper)}
-.selgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:.7rem}
-.selcard{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.75rem .85rem;color:var(--paper);display:flex;flex-direction:column;gap:.28rem;transition:border-color .15s}
-.selcard:hover{border-color:var(--gold)}
-.selcard.on{border-color:var(--sienna);background:var(--raise);box-shadow:0 0 0 1px var(--sienna)}
-.selname{font-family:Cinzel,serif;font-weight:600;letter-spacing:.04em;font-size:1.02rem}
-.selsee{color:var(--dim);font-size:.82rem;line-height:1.3}
-.selhook{color:var(--gold);font-style:italic;font-size:.9rem}
-.selmeta{display:flex;gap:.55rem;align-items:center;font-size:.75rem;color:var(--faint);margin-top:.15rem}
+.filterrow .segment button{flex:0 0 auto;min-height:40px;padding:.4rem .64rem;font-size:.91rem}
+#continuebar{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center;align-items:center;margin:.4rem 0 1rem;color:var(--gold)}
+.selection-launch{position:sticky;z-index:12;bottom:0;display:flex;justify-content:center;align-items:center;gap:1.2rem;padding:.7rem 0 calc(.7rem + env(safe-area-inset-bottom));background:var(--void);border-top:1px solid var(--sienna)}
+.selection-launch summary{color:var(--gold);cursor:pointer;font-size:.94rem}
+.selection-launch .btn{flex:none}
+.selection-launch details[open] summary{font-style:italic}
+.selgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));column-gap:1.1rem}
+.selcard{text-align:left;display:flex;flex-direction:column;gap:.23rem;padding:.9rem .5rem;color:var(--paper);background:none;border:0;border-bottom:1px solid var(--line);line-height:1.33;scroll-margin-block:1rem 6rem}
+.selcard:hover{background:var(--night)}
+.selcard.on{background:var(--raise);box-shadow:inset 3px 0 var(--sienna);padding-left:.8rem}
+.selname{font-size:1.06rem;font-weight:600}
+.selname::after{content:"›";margin-left:.5em;color:var(--gold);font-weight:400}
+.selcard:hover .selname,.selcard.on .selname{color:var(--gold)}
+.selsee{color:var(--dim);font-size:.87rem}
+.selhook{color:var(--gold);font-style:italic;font-size:.92rem}
+.selmeta{display:flex;gap:.55rem;align-items:center;font-size:.82rem;color:var(--dim);margin-top:.2rem}
+.selmeta .chip{border:0;border-radius:0;padding:0;font:inherit;color:var(--dim);letter-spacing:0;text-transform:none}
 .stars{color:var(--gold);letter-spacing:.1em}
 .dimstar{color:var(--line)}
 .chip{display:inline-block;padding:.08rem .45rem;border-radius:99px;font-family:"IBM Plex Mono",monospace;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);color:var(--dim)}
@@ -78,7 +87,7 @@ h1 em{font-style:normal;color:var(--sienna)}
 .chip-catalan{border-color:var(--catalan);color:var(--catalan)}.chip-catalan:empty{background:var(--catalan)}
 .chip-greek{border-color:var(--greek);color:var(--greek)}.chip-greek:empty{background:var(--greek)}
 .chip-avis{border-color:var(--avis);color:var(--avis)}.chip-avis:empty{background:var(--avis)}
-#selblurb{max-width:78ch;margin:.75rem auto;background:var(--night);border:1px solid var(--line);border-left:3px solid var(--sienna);border-radius:6px;padding:.9rem 1.1rem;color:var(--paper)}
+#selblurb{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);width:min(100%,74ch);max-height:52vh;overflow:auto;background:var(--night);border:1px solid var(--line);border-left:3px solid var(--sienna);padding:.9rem 1.1rem;color:var(--paper);box-shadow:0 -8px 20px #0005}
 .record{margin-top:.55rem;color:var(--faint);font-size:.86rem;font-style:italic}
 .footnote{max-width:78ch;margin:1.2rem auto 0;color:var(--faint);font-size:.86rem;text-align:center}
 /* ---------- game ---------- */
@@ -99,7 +108,7 @@ h1 em{font-style:normal;color:var(--sienna)}
 .dial-num{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--dim)}
 .cols{display:grid;grid-template-columns:300px 1fr 300px;gap:1.1rem;margin-top:1rem}
 .panel{background:var(--night);border:1px solid var(--line);border-radius:8px;padding:.8rem .9rem;margin-bottom:1rem}
-.panel-title{font-family:Cinzel,serif;font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:.55rem}
+.panel-title{font-size:1.1rem;font-weight:600;color:var(--gold);margin-bottom:.45rem}
 /* board */
 .cand-row{display:flex;align-items:center;gap:.5rem;padding:.28rem 0;border-bottom:1px dashed rgba(61,49,34,.6)}
 .cand-row.elect .cand-name{color:var(--gold)}
@@ -203,7 +212,40 @@ h1 em{font-style:normal;color:var(--sienna)}
 .gamefoot{display:flex;gap:.6rem;justify-content:flex-end;align-items:center;margin-top:.4rem}
 .gamefoot .directory-link{margin-right:auto}
 @media(max-width:1020px){.cols{grid-template-columns:1fr 1fr}.cols>.col-right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}}
-@media(max-width:700px){.titleblock{padding:1.5rem 0 .8rem}.cols{grid-template-columns:1fr}.col-mid{order:1}.col-left{order:2}.col-right{order:3}.cols>.col-right{grid-template-columns:1fr}.stripe{grid-template-columns:1fr}.stripe #metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem}.dial{min-width:0}.act-row{align-items:stretch;flex-direction:column;gap:.3rem;padding:.5rem 0}.act-btn{flex-basis:auto;width:100%}.gametop{position:static}.gamefoot{flex-wrap:wrap}.gamefoot .directory-link{width:100%;margin-bottom:.25rem}.filterrow{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch}.filterrow input{width:100%;min-width:0}.filterrow .segment{justify-content:flex-start}.selection-launch{position:sticky;top:.5rem;z-index:12;justify-content:space-between;box-shadow:0 10px 24px rgba(12,8,4,.72)}.selection-choice{font-size:.82rem}.selection-launch .btn{white-space:nowrap}}
+@media(max-width:700px){.titleblock{padding:1.5rem 0 .8rem}.cols{grid-template-columns:1fr}.col-mid{order:1}.col-left{order:2}.col-right{order:3}.cols>.col-right{grid-template-columns:1fr}.stripe{grid-template-columns:1fr}.stripe #metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem}.dial{min-width:0}.act-row{align-items:stretch;flex-direction:column;gap:.3rem;padding:.5rem 0}.act-btn{flex-basis:auto;width:100%}.gametop{position:static}.gamefoot{flex-wrap:wrap}.gamefoot .directory-link{width:100%;margin-bottom:.25rem}.filterrow{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch}.filterrow input{width:100%;min-width:0}.filterrow .segment{justify-content:flex-start}}
+.gt-meta,.dial-label{font:normal .87rem/1.32 Georgia,serif;letter-spacing:0;text-transform:none}
+.panel,.decision,.actions,.votepanel,.accession-panel{border-radius:3px}
+.panel{border-width:1px 0 0;background:none;padding:.7rem .2rem}
+@media(max-width:850px){
+  .titleblock{display:block;padding:1rem 0}
+  .scenario{font-size:1rem}
+  .sub{margin-top:.55rem}
+  .setup,.filterrow{width:100%;display:flex;flex-wrap:nowrap;gap:.5rem}
+  .setup .seed{flex:1}
+  .seed input{width:100%}
+  .filterrow{display:grid;grid-template-columns:minmax(0,1fr)}
+  .filterrow .segment button{flex:1 0 auto;padding-inline:.38rem}
+}
+@media(max-width:700px){
+  .wrap{padding:.62rem 1rem 1rem}
+  .titleblock{padding:.8rem 0}
+  .register-tools{padding:.6rem 0;gap:.5rem}
+  .booknav{gap:.8rem;padding-bottom:.32rem}
+  .selection-launch{justify-content:space-between;gap:.5rem}
+  .selection-launch summary{font-size:.89rem}
+  .selection-launch .btn{max-width:60%;padding:.48rem .75rem;line-height:1.25}
+  .gt-title{display:none}
+  .gametop{padding:.25rem 0 .46rem}
+  .gt-meta{gap:.28rem .75rem}
+  .stripe{gap:.5rem;padding:.45rem 0}
+  #cityline{font-size:.93rem;line-height:1.35}
+  .stripe #metrics{gap:.32rem .9rem}
+  .dial{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.13rem}
+  .dial-bar{grid-column:1/-1;grid-row:2;margin:0}
+  .dial-num{grid-column:2;grid-row:1}
+  .decision{padding:.8rem;line-height:1.4}
+  .dec-btn{padding:.54rem .65rem}
+}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 <style>
@@ -218,27 +260,36 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 
 <section id="screen-select">
 	<div class="wrap">
+		<nav class="booknav" aria-label="Election">
+			<a class="directory-link" href="./index.html">← Extra Omnes</a>
+			<button id="rulesbtn" type="button">Rules</button>
+			<button id="sourcesbtn" type="button">Sources</button>
+		</nav>
 		<div class="titleblock">
-			<div class="overline">Extra Omnes · Anno Domini MCDLVIII</div>
-			<h1>The <em>Accession</em></h1>
-			<div class="scenario">Rome · 16–19 August 1458 · eighteen cardinals · twelve votes needed</div>
-			<p class="sub">Four days before the conclave opens, the favourite, Domenico Capranica, dies of fever. By Friday night Rouen reckons he has eleven votes. He needs twelve. Several of his supporters have even sworn to vote for him, in the one room where a gathering would attract little attention – the latrines. There’s a difficulty, though. Once the papers have been counted, a cardinal can stand up and declare for somebody else. This is the <i>accessio</i>.</p>
-			<div class="chantband">«Et ego Senensi Cardinali accedo, eumque Papam facio.»<small>And I accede to the Cardinal of Siena — and make him Pope. · Prospero Colonna, 19 August 1458, shaking two cardinals off his arms</small></div>
-			<div class="title-actions"><a class="btn primary hero-choose" href="#conclave-setup">Choose a cardinal</a><a class="directory-link" href="./index.html">← Conclave directory</a></div>
+			<div>
+				<h1>The <em>Accession</em></h1>
+				<div class="scenario">Rome · 16–19 August 1458</div>
+			</div>
+			<div>
+				<p class="sub">Rouen reckons he has eleven of the eighteen votes. He needs twelve. But once the papers are counted, a cardinal can stand up and declare for somebody else. This is the <i>accessio</i>.</p>
+				<details class="testimony"><summary>Piccolomini’s account</summary>
+					<p>Four days before the conclave, the favourite, Domenico Capranica, died of fever. By Friday night several of Rouen’s supporters had sworn to vote for him. They met in the one room where a gathering would attract little attention, the latrines.</p>
+					<blockquote class="chantband"><span lang="la">«Et ego Senensi Cardinali accedo, eumque Papam facio.»</span><small>“And I accede to the Cardinal of Siena and make him pope.” Prospero Colonna, 19 August, shaking two cardinals off his arms.</small></blockquote>
+				</details>
+			</div>
 		</div>
 		<div id="continuebar" hidden>
 			<span>You have a saved game.</span>
 			<button class="btn primary" id="continuebtn">Continue the conclave</button>
 			<button class="btn ghost" id="discardbtn">Burn it</button>
 		</div>
-		<div class="setup" id="conclave-setup">
+		<div class="register-tools" id="conclave-setup">
+		<div class="setup">
 			<div class="segment" role="group" aria-label="Mode">
 				<button data-mode="historical" class="on" type="button">Historical</button>
 				<button data-mode="open" type="button">Open</button>
 			</div>
-			<div class="seed"><input id="seedinput" placeholder="seed (optional)" aria-label="Seed"></div>
-			<button class="btn" id="rulesbtn" type="button">Rules</button>
-			<button class="btn" id="sourcesbtn" type="button">Sources &amp; liberties</button>
+			<div class="seed"><input id="seedinput" placeholder="Seed (optional)" aria-label="Seed"></div>
 		</div>
 		<div class="filterrow">
 			<input id="searchbox" placeholder="Search by name or see…" aria-label="Search cardinals">
@@ -251,10 +302,13 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 				<button data-filter="avis" type="button">Infante</button>
 			</div>
 		</div>
-		<div id="selblurb"></div>
-		<div class="selection-launch"><span class="selection-choice" id="selection-choice"></span><button class="btn primary" id="startbtn" type="button">Enter the conclave</button></div>
+		</div>
 		<div class="selgrid" id="selgrid"></div>
-		<p class="footnote">The main account of this election comes from the man who won it. See <i>Sources &amp; liberties</i> for what we know from Pius II’s <i>Commentarii</i> and J.&nbsp;P. Adams’ <i>Sede Vacante 1458</i> dossier, and where we’ve had to fill in the gaps.</p>
+		<p class="footnote">The man who won the election wrote its fullest account. The sources explain where we’ve had to fill in the gaps.</p>
+		<div class="selection-launch">
+			<details id="selected-life"><summary class="selection-choice" id="selection-choice"></summary><div id="selblurb"></div></details>
+			<button class="btn primary" id="startbtn" type="button">Enter the conclave</button>
+		</div>
 	</div>
 </section>
 
@@ -1756,7 +1810,7 @@ function decisionSpec(S){
 			if((me.axes.purse||0)>=2)opts.push({id:"fund",label:"Sign, and offer to stand surety for Article 5 yourself"});
 			else if((me.axes.purse||0)<0)opts.push({id:"thanks",label:"Sign, and thank the College for Article 5 — it is about men like you"});
 			return {key:"capitulation",title:"The seventeen articles",
-				body:"<b>Thursday 17 August.</b> You spend the day agreeing seventeen articles. The next pope must pursue the crusade and reform the Curia. He’ll need the College’s consent to move it out of Rome, and a majority to appoint new cardinals. Any cardinal earning less than 4,000 florins a year gets another 100 a month. The pope must leave a dead cardinal’s goods alone. Once a year the College can call him to account. Everyone signs, and the winner signs again under his new name before anyone announces the result. Which article will you speak up for?",
+				body:"<b>Thursday 17 August.</b> The next pope must pursue the crusade, reform the Curia and seek consent to move it from Rome. Poorer cardinals will get 100 florins a month. All eighteen must sign. Which article will you defend?<details class='testimony'><summary>Other terms</summary>Article 5 applies to men with less than 4,000 florins a year. New cardinals need majority approval. The pope must leave a dead cardinal’s goods alone. Once a year the College may call him to account. The winner signs again under his new name before the announcement.</details>",
 				options:opts};
 		}
 		case "canvass":{
@@ -2483,13 +2537,19 @@ function buildCards(){
 			"<span class='selsee'>"+esc(c.see)+"</span>"+
 			"<span class='selhook'>"+esc(c.hook)+"</span>"+
 			"<span class='selmeta'><span class='chip chip-"+c.faction+"'>"+esc(FACTIONS[c.faction].label)+"</span><span class='stars' role='img' aria-label='Difficulty "+c.stars+" of 3' title='Difficulty "+c.stars+" of 3'><span aria-hidden='true'>"+"★".repeat(c.stars)+"<span class='dimstar'>"+"★".repeat(3-c.stars)+"</span></span></span> <span class='age'>æt. "+c.age+"</span></span>";
-		card.onclick=function(){UI.selected=c.id;buildCards()};
+		card.onclick=function(){
+			const keyboard=document.activeElement===card;
+			UI.selected=c.id;
+			$("selected-life").open=false;
+			buildCards();
+			if(keyboard)grid.querySelector(".on")?.focus({preventScroll:true});
+		};
 		grid.appendChild(card);
 	});
 	const sel=ID[UI.selected];
 	if(sel){
 		$("selblurb").innerHTML="<b>"+esc(sel.name)+".</b> "+sel.blurb+"<div class='record'>"+esc(sel.record)+"</div>";
-		$("selection-choice").innerHTML="Selected: <b>"+esc(shortName(sel.id))+"</b>";
+		$("selection-choice").textContent="Biography";
 		$("startbtn").textContent="Enter as "+shortName(sel.id);
 	}
 }
@@ -2501,7 +2561,7 @@ function renderAll(){
 	saveGame();
 }
 function renderTop(S){
-	$("g-session").textContent=sessionLabel(S);
+	$("g-session").textContent=S.pending?.key==="capitulation"?"Thursday 17 August · the capitulation":sessionLabel(S);
 	$("g-ballot").textContent=S.history.length?("after "+scrutinyLabel(S.ballotNo,true)):"before the first scrutiny";
 	$("g-ap").textContent=S.over?"—":(S.ap+" of 2");
 	$("g-player").innerHTML="<b>"+esc(ID[S.playerId].name)+"</b> · "+esc(ID[S.playerId].see);

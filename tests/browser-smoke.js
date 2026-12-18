@@ -115,6 +115,30 @@ async function smokeSelection(browser, baseUrl, file) {
 		const fixedRole = file === "in-nomine-domini-1061.html";
 		if (fixedRole) await page.locator("#startBtn").waitFor();
 		else await page.waitForFunction(() => document.querySelectorAll("#selgrid > *").length > 0);
+		const first = page.locator(fixedRole ? "#startBtn" : "#selgrid > *").first();
+		await page.locator(".eo-disclose").waitFor();
+		const reachable = await first.evaluate(node => {
+			const rect = node.getBoundingClientRect();
+			const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(32, rect.height / 2));
+			return rect.top >= 0 && rect.top < innerHeight && node.contains(hit);
+		});
+		assert(reachable, `${file}: first choice is off screen or covered on a phone`);
+		const disclosure = page.locator(".eo-disclose");
+		assert(await page.locator("#eo-settings").isHidden(), `${file}: options cover the roster on entry`);
+		await disclosure.press("Enter");
+		assert(await disclosure.getAttribute("aria-expanded") === "true" && await page.locator("#eo-settings").isVisible(), `${file}: keyboard could not open options`);
+		if (!fixedRole) {
+			const difficulty = page.locator(".eo-level");
+			await difficulty.selectOption("historian");
+			assert(await page.evaluate(() => window.EOOptions.difficulty) === "historian", `${file}: difficulty change lost`);
+		}
+		await disclosure.press("Space");
+		assert(await page.locator("#eo-settings").isHidden(), `${file}: keyboard could not close options`);
+		if (await page.locator(".old-college").count()) {
+			assert(!await page.locator("#startbtn").isVisible(), `${file}: start bar covers unselected seats`);
+			await first.press("Enter");
+			assert(await first.getAttribute("aria-pressed") === "true" && await page.locator("#startbtn").isEnabled(), `${file}: keyboard selection failed`);
+		}
 		const cardCount = fixedRole ? 1 : await page.locator("#selgrid > *").count();
 		assert(cardCount > 0, `${file}: selection screen rendered no electors or fixed role`);
 		if (!fixedRole) {
@@ -211,6 +235,7 @@ async function checkCarafaStart(browser, baseUrl) {
 			visibleObjectives: [...document.querySelectorAll("#selgrid .ccard .objective")].filter((element) => getComputedStyle(element).display !== "none").length,
 		}));
 		assert(chooserRead.cards === 47 && chooserRead.visibleDescriptions === chooserRead.cards && chooserRead.visibleObjectives === 0, `${file}: elector descriptions are not all visible or private objectives are expanded before selection`);
+		await page.locator(".eo-disclose").click();
 		await page.locator("#seedin").fill("browser-carafa-1559");
 		await page.locator("#selgrid .ccard").first().click();
 		assert(await page.locator("#selgrid .ccard.sel .objective").count() === 1, `${file}: selecting an elector does not reveal that elector's objective`);
@@ -337,6 +362,7 @@ async function checkCarafaDesktopSoundings(browser, baseUrl) {
 	const { context, page, pageErrors } = await preparePage(browser, { width: 1365, height: 768 });
 	try {
 		await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
+		await page.locator(".eo-disclose").click();
 		await page.locator("#seedin").fill("browser-carafa-rebiba-soundings");
 		await page.locator("#selgrid .ccard", { hasText: "Scipione Rebiba" }).click();
 		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -376,6 +402,7 @@ async function checkCarafaMoroneOpening(browser, baseUrl) {
 	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
 	try {
 		await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
+		await page.locator(".eo-disclose").click();
 		await page.locator("#seedin").fill("browser-carafa-morone-opening");
 		await page.locator("#selgrid .ccard", { hasText: "Giovanni Girolamo Morone" }).click();
 		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -396,7 +423,8 @@ async function checkCarafaTournonCompletion(browser, baseUrl) {
 	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
 	try {
 		await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
-		assert(/Complete v6/.test(await page.locator(".startbar").innerText()), `${file}: the promoted release is not labelled Complete`);
+		assert(await page.locator('meta[name="release"]').getAttribute("content")==="Complete v6", `${file}: missing release metadata`);
+		await page.locator(".eo-disclose").click();
 		await page.locator("#seedin").fill("browser-carafa-tournon-feast");
 		await page.locator("#selgrid .ccard", { hasText: "François de Tournon" }).click();
 		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -598,6 +626,14 @@ async function check1492Bargains(browser, baseUrl) {
 		await button(/So it shall be/).click();
 		await button(/Sign the limit on new cardinals/).click();
 		await button(/Leave it furnished/).click();
+		const log = page.locator("#log");
+		const openingState = await inspect();
+		assert(await log.locator(":scope > .le").count() === 3, "1492: recent entries missing");
+		await log.locator("summary").click();
+		assert(await log.locator("details .le").first().isVisible(), "1492: earlier entries inaccessible");
+		await log.locator("summary").click();
+		assert(await inspect() === openingState, "1492: reading earlier entries altered play");
+		assert((await pageGeometry(page)).scrollWidth <= 390, "1492: College wider than the phone");
 		await page.locator("#daybtn").click();
 		await page.locator("#a-coll").click();
 		await button(/^Riario /).click();
@@ -708,7 +744,11 @@ async function checkIndexGeometry(browser, baseUrl, viewport) {
 	const { context, page, pageErrors } = await preparePage(browser, viewport);
 	try {
 		await page.goto(`${baseUrl}/index.html`, { waitUntil: "domcontentloaded" });
-		assert(await page.locator("a.card").count() === VARIANTS.length, "index.html: directory card count is wrong");
+		assert(await page.locator("a.card").count() === VARIANTS.length+2, "index.html: catalogue should include both 1503 elections");
+		for(const [status,n] of [["complete",5],["beta",8],["",13]]){
+			await page.selectOption("#edition",status);
+			assert(await page.locator("a.card:visible").count()===n,"index.html: wrong filtered list");
+		}
 		for (const route of ["borgia","schism","crowns","world","rules"]) {
 			await page.locator("#trail").selectOption(route);
 			assert(await page.locator("#itineraries ol:visible").count() === 1 && await page.locator("#"+route).isVisible(), "index.html: wrong trail");
@@ -758,7 +798,7 @@ async function main() {
 		await checkStickyChooser(browser, baseUrl, "1903.html");
 		await checkStickyChooser(browser, baseUrl, "october-1978.html");
 		await checkMay2025Start(browser, baseUrl);
-		console.log(JSON.stringify({ variants: selections, checks: ["mobile-and-desktop-geometry", "historical-trails", "all-card-selection-ages", "dialog-focus", "1061-fixed-role-start", "1378-oral-turn", "1492-bargains-and-history", "1978-appeal", "chooser-return", "sticky-portrait-stacking", "carafa-start-and-play-loop", "carafa-desktop-persistent-soundings", "carafa-morone-opening", "carafa-tournon-feast-ending", "1458-filter-strip", "2025-mobile-start-and-dossier"] }, null, 2));
+		console.log(JSON.stringify({ variants: selections, checks: ["mobile-and-desktop-geometry", "first-choice-and-keyboard-options", "historical-trails", "all-card-selection-ages", "dialog-focus", "1061-fixed-role-start", "1378-oral-turn", "1492-bargains-and-history", "1978-appeal", "chooser-return", "sticky-portrait-stacking", "carafa-start-and-play-loop", "carafa-desktop-persistent-soundings", "carafa-morone-opening", "carafa-tournon-feast-ending", "1458-filter-strip", "2025-mobile-start-and-dossier"] }, null, 2));
 	} finally {
 		if (browser) await browser.close();
 		await new Promise((resolve) => server.close(resolve));

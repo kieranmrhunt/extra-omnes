@@ -363,41 +363,43 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
 <link rel="stylesheet" href="./assets/modern-memory.css">
+<link rel="stylesheet" href="./assets/modern-type.css">
 <script src="./assets/modern-memory.js"></script>
 </head>
-<body>
+<body class="modern-edition">
 <div id="toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <section id="screen-select">
-	<div class="titleblock">
-		<p><a class="backlink" href="index.html">&larr; All conclaves</a></p>
-		<div class="over">ROME · OCTOBER MCMLXXVIII · SEDE VACANTE</div>
-		<h1>EXTRA <em>OMNES</em></h1>
-		<div class="sub">Only weeks ago you elected John Paul I. Now 111 of you are back in the Sistine Chapel. Can Siri of Genoa or Benelli of Florence find the 75 votes he needs?</div>
+	<div class="edition-head">
+		<div class="edition-line">
+			<a href="index.html">← All conclaves</a>
+			<button type="button" id="resumeBtn" class="hidden">Resume</button>
+			<button type="button" id="helpSelect">Rules</button>
+		</div>
+		<div class="edition-title"><h1>The Second Conclave</h1><span>Rome · October 1978</span></div>
+		<p>Only weeks after the election of John Paul I, 111 cardinals gather in Rome. Can Siri or Benelli muster the 75 votes needed?</p>
 	</div>
 	<div class="selbar">
-		<label class="sr-only" for="search">Search cardinals</label><input id="search" placeholder="Search cardinals, countries, networks…" aria-label="Search cardinals">
+		<label class="sr-only" for="search">Search cardinals</label><input id="search" placeholder="Find a cardinal…" aria-label="Search cardinals">
 		<label class="sr-only" for="networkFilter">Filter by network</label><select id="networkFilter" aria-label="Filter by network"></select>
 		<label class="sr-only" for="regionFilter">Filter by region</label><select id="regionFilter" aria-label="Filter by region"><option value="">All regions</option></select>
-		<button id="helpSelect">Rules</button>
+		<label class="seedrow" for="seedin">Seed <input id="seedin" aria-label="Game seed" placeholder="providence"></label>
 	</div>
 	<div class="grid-cards" id="selgrid"></div>
 	<div class="startbar">
 		<button id="startbtn" class="primary" disabled>Choose a cardinal</button>
-		<button id="resumeBtn" class="gold hidden">Resume sealed conclave</button>
-		<div class="seedrow"><label for="seedin">seed</label> <input id="seedin" placeholder="providence" aria-label="Game seed"> · all 111 October electors are playable</div>
 	</div>
 </section>
 <section id="screen-game" class="hidden">
 	<header>
-		<a class="backlink" href="index.html" aria-label="Return to all conclaves">&larr; Index</a>
-		<h1>Extra Omnes — October 1978</h1>
+		<a class="backlink" href="index.html" aria-label="Return to all conclaves">← All conclaves</a>
+		<h1>Rome · October 1978</h1>
 		<button id="manualBtn" class="ghost">Rules</button>
 		<button id="saveBtn" class="ghost">Seal</button>
 		<div class="date" id="dateLabel"></div>
 	</header>
 	<div class="col" id="leftcol">
 		<div class="colhead"><span>The College</span><span id="rosterCount"></span></div>
-		<div class="tabs" id="networkTabs"></div>
+		<details class="roster-filters"><summary id="activeFilter">All networks</summary><div class="tabs" id="networkTabs"></div></details>
 		<label class="sr-only" for="rosterSearch">Filter the elector roster</label><input id="rosterSearch" aria-label="Filter the elector roster" placeholder="Filter roster…" style="width:100%;margin-bottom:.55rem;background:#11131a;color:var(--paper);border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:.5rem">
 		<div class="roster" id="roster"></div>
 	</div>
@@ -1378,7 +1380,8 @@ function renderSelect(){
 					item.setAttribute("aria-pressed",String(item===card));
 				}
 				$("#startbtn").disabled=false;
-				$("#startbtn").textContent="Enter as "+e.short;
+				$("#startbtn").textContent="Play as "+e.short;
+				card.scrollIntoView?.({block:"nearest",behavior:"instant"});
 			};
 			const card=el("div",{class:"ccard"+(pickedId===e.id?" sel":""),role:"button",tabindex:"0","aria-pressed":String(pickedId===e.id),"aria-label":`Play as ${e.name}, age ${e.age}`,onclick:choose,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose()}}},
 				el("div",{class:"meta"},el("span",null,"#"+e.rank+" · "+e.country+" · age "+e.age),el("span",null,stars(e.difficulty))),
@@ -1391,6 +1394,7 @@ function renderSelect(){
 function renderRoster(){
 	const q=($("#rosterSearch")?.value||"").toLowerCase();
 	$("#rosterCount").textContent="111 electors";
+	$("#activeFilter").textContent=activeNetwork==="All"?"All networks":displayLabel(activeNetwork);
 	const tabs=$("#networkTabs");tabs.innerHTML="";NETWORKS.forEach(n=>tabs.appendChild(el("button",{class:n===activeNetwork?"active":"","aria-pressed":String(n===activeNetwork),onclick:()=>{activeNetwork=n;renderRoster();renderNetworkSummary()}},displayLabel(n))));
 	const rs=$("#roster");rs.innerHTML="";
 	ELECTORS.filter(e=>(activeNetwork==="All"||e.tags.includes(activeNetwork))).filter(e=>(e.name+" "+e.short+" "+e.country+" "+e.tags.join(" ")).toLowerCase().includes(q)).forEach(e=>{
@@ -1399,7 +1403,7 @@ function renderRoster(){
 		rs.appendChild(el("div",{class:"crow"+(e.id===S.playerId?" player":""),role:"button",tabindex:"0","aria-label":`Open dossier for ${e.name}`,onclick:open,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open()}}},el("span",{class:"vt",title:"Votes received in the latest scrutiny"},S.history.length?String(count||0):"—"),el("span",{class:"nm",html:`${esc(e.short)}<small>${esc(e.country)}${lean?` · sounding → ${esc(ID[lean].short)}?${report.ballot<S.ballotNo?" · stale":""}`:""}</small>`}),el("span",{class:"vt",title:"Opening papabile profile: "+papabileWord(e.papabile),html:`<span class="badgeword">${esc(papabileWord(e.papabile))}</span>`})))
 	});
 }
-function renderLog(){if(!S)return;const l=$("#log");if(!l)return;l.innerHTML="";S.log.slice(-100).forEach(x=>l.appendChild(el("div",{class:"le "+x.cls},el("div",{class:"stamp"},x.ballot?`after scrutiny ${roman(x.ballot)}`:"entry"),el("div",{html:x.html}))));l.scrollTop=l.scrollHeight}
+function renderLog(){if(!S)return;const l=$("#log");if(!l)return;l.innerHTML="";S.log.slice(-100).forEach((x,i,entries)=>l.appendChild(el("div",{class:"le "+x.cls},el("div",{class:"stamp"},x.ballot&&x.ballot!==entries[i-1]?.ballot?`After scrutiny ${roman(x.ballot)}`:""),el("div",{html:x.html}))));l.scrollTop=l.scrollHeight}
 function renderMeters(){
 	const m=S.metrics;
 	$("#meters").innerHTML=Object.entries(METRIC_LABELS).map(([k,label])=>{
@@ -1444,7 +1448,7 @@ function renderPlayerBox(){
 	const voteLine=S.history.length?`<br><span class="dim">Latest scrutiny support: <b>${votes}</b> of ${THRESHOLD} needed.</span>`:"";
 	$("#playerBox").innerHTML=`<div class="identity-row">${portraitMarkup(e.id)}<div><b>${esc(e.name)}</b><br><span class="dim">${esc(e.office)}</span><br><span class="goldtx">Your networks</span><br>${playerNetworks().map(displayLabel).map(esc).join(" · ")||"No strong network recorded"}<br><span class="goldtx">${esc(S.player.objective.title)}</span><br>${esc(S.player.objective.text)}${voteLine}${S.player.withdrawn?`<br><b class="greentx">Transferred to ${esc(ID[S.player.transferTo].short)}</b>`:""}</div></div>`
 }
-function renderAll(){if(!S)return;notes1978?.render(S);$("#dateLabel").textContent=S.over?`Elected on scrutiny ${roman(S.ballotNo)}`:phaseName()+` · scrutiny ${S.ballotNo+1} pending`;$("#apwrap").innerHTML=`Conversation windows ${S.ap} `+"<span class='pip'></span>".repeat(S.ap)+"<span class='pip spent'></span>".repeat(Math.max(0,3-S.ap));renderRoster();renderLog();renderMeters();renderBoard();renderNetworkSummary();renderPlayerBox();$("#ballotBtn").disabled=S.over;["actSound","actNetwork","actFloat","actDiscourage","actRest"].forEach(id=>{const b=$("#"+id);if(b)b.disabled=!actionEnabled()});const transfer=$("#actTransfer");transfer.disabled=!actionEnabled()||S.player.withdrawn;transfer.textContent=S.player.withdrawn?`Support transferred to ${ID[S.player.transferTo].short}`:"Transfer support";}
+function renderAll(){if(!S)return;notes1978?.render(S);$("#dateLabel").textContent=S.over?`Elected on scrutiny ${roman(S.ballotNo)}`:phaseName()+` · scrutiny ${S.ballotNo+1} pending`;$("#apwrap").innerHTML=`Conversations ${S.ap} `+"<span class='pip'></span>".repeat(S.ap)+"<span class='pip spent'></span>".repeat(Math.max(0,3-S.ap));renderRoster();renderLog();renderMeters();renderBoard();renderNetworkSummary();renderPlayerBox();$("#ballotBtn").disabled=S.over;["actSound","actNetwork","actFloat","actDiscourage","actRest"].forEach(id=>{const b=$("#"+id);if(b)b.disabled=!actionEnabled()});const transfer=$("#actTransfer");transfer.disabled=!actionEnabled()||S.player.withdrawn;transfer.textContent=S.player.withdrawn?`Support transferred to ${ID[S.player.transferTo].short}`:"Transfer support";}
 function openManual(){
 	openModal("The October conclave", `<div class="manual"><p><b>Ballots and secrecy:</b> each of the 111 electors writes one name. You see the totals after each count. The individual papers in your game remain sealed until the election ends. The historical votes are unknown.</p><p><b>Conversations.</b> You have three between ballots, falling to two after scrutiny VI. Decide whom to approach before you use the last one.</p><p><b>All 111 are eligible.</b> You can vote for any other eligible cardinal. For each ballot the game draws up a shortlist of about 24 names for the other voters to consider. It includes you, the name on your paper, the men you have promoted for this count and those to whom you have directed support.</p><h4>Reading the room</h4><p><b>Soundings</b> tell you what an elector seems to think today. A second conversation narrows the list, but he may still change his mind before he votes.</p><p><b>Networks</b> are relationships and shared ecclesial concerns. Your own networks are marked. Membership, trust and discretion raise the displayed chance of full access; high exposure lowers it.</p><p><b>Votes</b> count the papers cast in this game. <b>Meters</b> show what is influencing the electors. A high Italian lock, for instance, makes it harder to persuade them to vote for a foreigner.</p><p><b>Opening prospects</b> describe how likely a man seems to be elected when the doors close. That can change quite quickly.</p><p><b>Dossiers</b> give estimates of a cardinal’s views. A strong preference for the Council’s reforms tells you little about how much he cares about the issue.</p><p><b>The historical pull:</b> Siri and Benelli begin strong, the Italian lock fractures, and Wojtyła becomes increasingly thinkable. These pressures shape individual preferences before the vote. Once a paper is cast its contents stand.</p><h4>Actions</h4><p><b>Work a network</b> lets you choose any active cause, approach a faction or network, and tailor the assurance made for that candidate. A group that gives you a hearing remembers the case for that candidate. A well-chosen assurance carries extra weight with electors who share that concern. <b>Promote a name</b> makes a public appeal for one scrutiny. Each network reached beforehand strengthens the appeal, up to three. A further appeal requires a new audience and another count. Discouraging rivals is risky; transfer lets a blocked candidate become kingmaker.</p><h4>Scoring across years</h4><p><b>Series score</b> runs from 0 to 100 and lets you compare conclaves. <b>Role points</b> show how you earned your verdict in this one.</p></div>`,[{label:"Extra omnes."}])
 }

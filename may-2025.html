@@ -285,25 +285,23 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
 <link rel="stylesheet" href="./assets/modern-memory.css">
+<link rel="stylesheet" href="./assets/modern-type.css">
 <script src="./assets/modern-memory.js"></script>
 </head>
-<body>
+<body class="modern-edition">
 <div id="cover">
-  <a class="directory-link" href="index.html">All years</a>
-  <div class="eyebrow">Rome · May MMXXV · Sede Vacante</div>
-  <div class="mast"><h1>EXTRA <em>OMNES</em></h1></div>
-  <p class="lede">There are <b>133 electors from 70 countries</b> in Rome. You need 89 of them to agree on a successor to Francis. First it might be worth learning their names.</p>
-  <p class="small" style="max-width:66ch">Choose a cardinal. You have twelve general congregations, a funeral and rather a lot of dinners before the doors of the Sistine Chapel close on 7 May.</p>
-  <div class="coverbar">
-    <button class="btn" id="btnRules0">Rules &amp; sources</button>
-    <label class="mono small" for="seed">seed</label>
-    <input type="text" id="seed" size="10" maxlength="4096" value="" placeholder="habemus">
-    <button class="btn" id="btnResume0">Resume from code</button>
-  </div>
-  <hr class="rule">
-  <div class="coverbar" style="margin-top:2px">
+	<div class="edition-head">
+		<div class="edition-line">
+			<a href="index.html">← All conclaves</a>
+			<button type="button" id="btnResume0">Load code</button>
+			<button type="button" id="btnRules0">Rules &amp; sources</button>
+		</div>
+		<div class="edition-title"><h1>The College of Strangers</h1><span>Rome · May 2025</span></div>
+		<p>There are 133 electors from 70 countries. It takes 89 votes to succeed Francis. You have until 7 May to get to know your colleagues.</p>
+	</div>
+  <div class="coverbar selbar">
     <label class="visually-hidden" for="pickSearch">Search cardinals</label>
-    <input type="text" id="pickSearch" placeholder="Search 133 cardinals…" style="flex:1;min-width:180px">
+    <input type="text" id="pickSearch" placeholder="Find a cardinal…">
     <label class="visually-hidden" for="pickRegion">Filter cardinals by region</label>
     <select id="pickRegion">
       <option value="">All regions</option>
@@ -319,24 +317,25 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
       <option value="age">Sort: youngest</option>
       <option value="name">Sort: name</option>
     </select>
+    <label class="seedrow" for="seed">Seed <input type="text" id="seed" size="10" maxlength="4096" placeholder="habemus" aria-label="Game seed"></label>
   </div>
   <div class="pickgrid" id="selgrid"></div>
 </div>
 
 <div id="app">
   <div id="topbar">
-    <a class="all-years" href="index.html">All years</a>
-    <span class="t">EXTRA <em>OMNES</em> — 2025</span>
+    <a class="all-years" href="index.html">← All conclaves</a>
+    <span class="t">Rome · May 2025</span>
     <span id="daychip" class="mono"></span>
     <span class="sp"></span>
     <button class="btn" id="btnRules">Rules</button>
     <button class="btn" id="btnCode">Save code</button>
   </div>
   <div id="tabs" role="tablist">
-    <button id="tab-stage" role="tab" aria-selected="true" aria-controls="v-stage" tabindex="0" data-v="stage">The Day</button>
+    <button id="tab-stage" role="tab" aria-selected="true" aria-controls="v-stage" tabindex="0" data-v="stage"><span class="long-tab">The </span>Day</button>
     <button id="tab-college" role="tab" aria-selected="false" aria-controls="v-college" tabindex="-1" data-v="college">College <span class="n" id="metCount"></span></button>
-    <button id="tab-board" role="tab" aria-selected="false" aria-controls="v-board" tabindex="-1" data-v="board">Scrutiny board</button>
-    <button id="tab-you" role="tab" aria-selected="false" aria-controls="v-you" tabindex="-1" data-v="you">Your standing</button>
+    <button id="tab-board" role="tab" aria-selected="false" aria-controls="v-board" tabindex="-1" data-v="board">Scrutiny<span class="long-tab"> board</span></button>
+    <button id="tab-you" role="tab" aria-selected="false" aria-controls="v-you" tabindex="-1" data-v="you">You<span class="long-tab">r standing</span></button>
     <button id="tab-chronicle" role="tab" aria-selected="false" aria-controls="v-chronicle" tabindex="-1" data-v="chronicle">Chronicle</button>
   </div>
   <div id="main">
@@ -385,7 +384,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
     </div>
   </div>
   <div id="finale"></div>
-  <div id="tickerbar"><span id="tickerlabel">LIVE</span><div id="tickerwrap"><div id="ticker"></div></div></div>
+  <div id="tickerbar"><span id="tickerlabel">LIVE</span><div id="tickerwrap" role="region" aria-label="Headlines" tabindex="0"><div id="ticker"></div></div></div>
   <div class="visually-hidden" id="liveStatus" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
 
@@ -2608,9 +2607,9 @@ function renderTicker(){
   }
   bar.classList.remove("sealed");$("#tickerlabel").textContent="LIVE";
   const items=(TICKER[st.day]||[]);
-  const s=items.map(x=>`<b>${esc(x)}</b>`).join('<span class="sep">///</span>');
-  $("#ticker").innerHTML=s+'<span class="sep">///</span>'+s;
-  $("#ticker").style.animationDuration=Math.max(30,items.join("").length/4)+"s";
+  const s=items.map(x=>`<b>${esc(x)}</b>`).join('<span class="sep">·</span>');
+  $("#ticker").innerHTML=s;
+  $("#tickerwrap").scrollLeft=0;
 }
 
 /* ---------- finale ---------- */

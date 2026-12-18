@@ -1,0 +1,97 @@
+/* The three elections with a College, Chapel and ledger. */
+#screen-select.old-college{max-width:1140px;padding:14px clamp(16px,3vw,32px) 24px}
+.old-college .titleblock{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px 6px;margin:0;text-align:left}
+.old-college .titleblock .directory-link,.old-college .titleblock .over{
+  font:16px/1.35 var(--serif);text-transform:none;letter-spacing:0;margin:0;
+  border:0;background:none;padding:8px 0;color:var(--parch-dim)}
+.old-college .titleblock .directory-link{color:var(--gold);text-underline-offset:4px}
+.old-college .titleblock .directory-link:hover{text-decoration:underline}
+.old-college .titleblock .over{text-align:right;font-style:italic}
+.old-college .titleblock h1{grid-column:1/-1;font-size:clamp(32px,5vw,52px);font-weight:500;margin:0}
+.old-college .sel-intro{margin:10px 0 4px;max-width:74ch;text-align:left;font-size:18px;line-height:1.38}
+.old-college .eo-setup .eo-row{justify-content:flex-start}
+.old-college .eo-setup .eo-summary{color:var(--gold);margin-inline:-7px}
+.old-college #resumebtn:disabled{display:none}
+.old-college .eo-settings{max-width:none}
+.old-college .eo-setup .seedrow{display:inline-flex;align-items:center;gap:10px;margin:0 8px;color:var(--parch-dim)}
+.old-college .choose-title{font:normal 22px/1.3 var(--disp);margin:0 auto 0 7px;color:var(--parch)}
+.old-college .eo-settings .eo-tools{margin-top:12px}
+.old-college .ccard .meta span:first-child::first-letter{text-transform:uppercase}
+.old-college .seedrow #seedin{width:8em;padding:6px 9px;background:var(--ink2);color:var(--parch);border:1px solid var(--gold-dim);margin:0}
+.old-college .absent-row{border:0;padding:0;margin:10px 0;color:var(--parch-dim)}
+.old-college .absent-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 18px}
+.old-college .absent-options label{display:flex;align-items:flex-start;padding:4px 0;border:0;background:none;margin:0}
+.old-college .absent-options input{width:18px;height:18px;flex:none;margin:2px 0;accent-color:var(--gold)}
+.old-college .absent-options small{font-size:14px}
+.old-college .select-tools{margin:0 0 12px;gap:12px}
+.old-college .select-tools label,.old-college #select-count{min-width:0;font:15px/1.4 var(--serif);text-transform:none;letter-spacing:0;color:var(--parch-dim)}
+.old-college .select-tools :is(select,input){font:16px/1.3 var(--serif);width:100%;min-width:0;min-height:40px}
+.old-college #select-count{margin-left:auto;align-self:center}
+.old-college #selgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 24px;margin-top:10px}
+.old-college .ccard{
+  border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 6px;
+  scroll-margin-block:12px 90px;min-height:0;line-height:1.32;background:none;transform:none;box-shadow:none}
+.old-college .ccard:hover,.old-college .ccard:focus-visible{background:var(--ink2);border-color:var(--gold-dim)}
+.old-college .ccard.sel{background:var(--ink3);box-shadow:inset 3px 0 var(--gold);border-color:var(--gold);padding-inline:14px}
+.old-college .ccard .nm{font-size:19px;font-weight:500}
+.old-college .ccard .ttl{font-size:16px;min-height:0;margin-top:3px}
+.old-college .ccard .meta,.old-college .ccard .tier{
+  font:15px/1.3 var(--serif);color:var(--gold);text-transform:none;letter-spacing:0;margin-top:6px;gap:8px;flex-wrap:wrap}
+.old-college .ccard .meta span:last-child{white-space:nowrap}
+.old-college .ccard .meta .stars{letter-spacing:0}
+.old-college .ccard .tier{color:var(--parch-dim)}
+.old-college .ccard:not(.sel) :is(.tier,.tag,.stars){display:none}
+.old-college .ccard .tag{border:0;font:italic 15px/1.4 var(--serif);text-transform:none;letter-spacing:0;padding:0;margin:4px 10px 0 0}
+.old-college .ccard .hook{border:0;padding:0;margin-top:8px;color:var(--parch);font-size:16px;line-height:1.4;font-style:normal}
+.old-college .ccard .hook .caution{color:#f4ab99;font-size:15px}
+.old-college .ccard .hook .mono{font:italic 16px/1.4 var(--serif)}
+.old-college .startbar{position:sticky;bottom:0;z-index:5;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--ink);border-top:1px solid var(--line)}
+.old-college .startbar:has(#startbtn:disabled){position:static;padding:0;border:0}
+.old-college #startbtn:disabled{display:none}
+.old-college #startbtn{font:18px/1.25 var(--disp);min-height:46px;max-width:100%;padding:10px 24px;white-space:normal}
+#screen-game .mast{flex-wrap:wrap;align-items:center;padding:8px 16px;gap:4px 12px}
+#screen-game .mast .crossmark{display:none}
+#screen-game .mast h1{font-size:21px;font-weight:500;margin:0 6px 0 0}
+#screen-game .mast button:not(#helpbtn),#screen-game .mast :is(.directory-link,.backlink){
+  border:0;padding:5px 4px;box-shadow:none;background:none;color:var(--parch-dim);
+  font:16px/1.25 var(--serif);text-transform:none;letter-spacing:0;min-height:36px;width:auto}
+#screen-game .mast button:hover,#screen-game .mast a:hover{text-decoration:underline;text-underline-offset:4px}
+#screen-game .mast .date{font:italic 16px/1.3 var(--serif);color:var(--parch)}
+#screen-game .colhead{font:18px/1.3 var(--disp);text-transform:none;letter-spacing:0;color:var(--gold)}
+#screen-game .meter .lb,#screen-game .coachbox .ct{font:16px/1.35 var(--serif);letter-spacing:0;text-transform:none}
+#screen-game .coachbox{border:0;border-bottom:1px solid var(--line);background:none;padding:0 0 12px}
+#screen-game .coachbox .coachx{font-size:15px;min-height:34px}
+#screen-game #daybtn{position:static;box-shadow:none;min-height:44px}
+#screen-game .daytime:not(:has(button:enabled)){display:none}
+#screen-game #log.eo-log{max-height:none;overflow:visible;padding-right:0}
+.eo-log summary{cursor:pointer;color:var(--parch-dim);padding:8px 0;font-size:16px}
+.eo-log details{margin-bottom:6px}
+.eo-log details>div{max-height:45vh;overflow:auto;border-bottom:1px solid var(--line);margin:0 0 12px;padding-right:8px}
+#screen-game .mobile-tabs button{font:16px/1.25 var(--serif);letter-spacing:0;text-transform:none;min-height:40px}
+#screen-game .crisis-brief{background:none;border:0;border-bottom:1px solid var(--line);padding:0 0 10px}
+#screen-game .crisis-brief .eyebrow{display:none}
+#screen-game .crisis-brief .pulse{font:italic 15px/1.35 var(--serif);color:var(--gold)}
+#screen-game .le{border:0;background:none;padding:0;margin-bottom:10px}
+#screen-game .bench .bh{font:italic 15px/1.3 var(--serif);letter-spacing:0;text-transform:none;color:var(--parch-dim)}
+#screen-game .le .stamp{font:italic 15px/1.4 var(--serif);letter-spacing:0;text-transform:none;color:var(--parch-dim);margin-bottom:4px}
+@media(max-width:1020px){
+  #screen-game #roster .bench{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #screen-game .crow{min-width:0;gap:5px;min-height:44px}
+  #screen-game .crow .nm{white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:440px){
+  #screen-game #roster .bench{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .old-college .titleblock{gap:8px 4px}
+  .old-college .titleblock .over,.old-college .titleblock .directory-link{font-size:15px}
+  .old-college .sel-intro{font-size:17px}
+  .old-college .ccard{padding-block:13px}
+  .old-college .choose-title{width:100%;margin-top:8px;font-size:20px}
+  .old-college #selgrid{margin-top:2px}
+  .old-college .select-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+  .old-college #select-count{grid-column:1/-1;margin-left:0}
+  #screen-game .mast{gap:2px 8px;padding:6px 12px}
+  #screen-game .mast .date{width:100%;text-align:left}
+  #screen-game .mast button:not(#helpbtn){min-height:40px}
+}

@@ -364,6 +364,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
+<link rel="stylesheet" href="./assets/college.css">
 </head>
 <body>
 <script>
@@ -381,36 +382,36 @@ if(typeof window!=="undefined"&&typeof document!=="undefined")window.onerror=fun
 </div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<section id="screen-select">
+<section id="screen-select" class="old-college">
   <div class="titleblock">
-    <a class="directory-link" href="./index.html">← All conclaves</a>
-    <div class="over">ROME · AUGUST MCCCCXCII · SEDE VACANTE</div>
-    <h1>EXTRA <em>OMNES</em></h1>
-    <div class="sub">“Everyone else, out.” · The Keys of Heaven · 1492</div>
+    <a class="directory-link" href="./index.html">← All elections</a>
+    <div class="over">Rome · August 1492</div>
+    <h1>The Keys of Heaven</h1>
   </div>
-  <p class="sel-intro">Innocent VIII is dead. The Roman bankers fancy Carafa. Rodrigo Borgia, who has spent thirty-five years signing off papal business, rather fancies himself. <b>Choose one of the twenty-three cardinals</b> who went into the Sistine Chapel on 6 August. You can also invite any of the four who stayed away.</p>
-  <div class="grid-cards" id="selgrid"></div>
-  <div class="absent-row" id="absentlist"></div>
+  <p class="sel-intro">Innocent VIII is dead. The Roman bankers fancy Carafa. Rodrigo Borgia, after thirty-five years at the chancery, rather fancies himself.</p>
+  <h2 data-eo-summary class="choose-title">Choose a cardinal</h2>
+  <div class="grid-cards" id="selgrid" aria-label="Choose a cardinal" role="group"></div>
+  <div class="absent-row" id="absentlist" data-eo-options></div>
   <div class="startbar">
     <button id="startbtn" class="primary" disabled>Choose a cardinal</button>
-    <button id="briefbtn" style="margin-left:.5rem">How to play</button>
-    <button id="helpbtn2" style="margin-left:.5rem">Full rules</button>
-    <label class="seedrow" for="seedin">Seed <input id="seedin" placeholder="(providence)" autocomplete="off"> · optional electors can be added above</label>
-    <div class="seedrow"><button id="resumebtn" disabled>Resume saved conclave</button></div>
+    <button id="briefbtn" data-eo-summary>How to play</button>
+    <button id="helpbtn2" data-eo-options>Full rules</button>
+    <button id="resumebtn" data-eo-summary disabled>Resume saved game</button>
+    <label class="seedrow" data-eo-options for="seedin">Seed <input id="seedin" placeholder="Optional" autocomplete="off" title="Reuse a seed to play the same draw"></label>
   </div>
 </section>
 
 <section id="screen-game" class="hidden">
   <header class="mast">
-    <a class="directory-link" href="./index.html" aria-label="Return to all conclaves">← Years</a><span class="crossmark">✠</span><h1>Extra Omnes</h1>
+    <a class="directory-link" href="./index.html" aria-label="Return to all conclaves">← Directory</a><span class="crossmark">✠</span><h1>The Keys of Heaven</h1>
     <button id="helpbtn" title="How the conclave works">?</button>
-    <button id="mutebtn" title="bells">🔔</button>
-    <button id="savebtn" title="Seal this conclave for later">✒ Seal</button>
+    <button id="mutebtn" title="bells">Bells on</button>
+    <button id="savebtn" title="Seal this conclave for later">Save</button>
     <div class="date" id="daylabel"></div>
   </header>
   <div style="display:contents">
   <div class="col" id="leftcol">
-    <div class="colhead"><span>The Sacred College</span><span class="mono dim">tap a name</span></div>
+    <div class="colhead"><span>The Sacred College</span></div>
     <div id="roster"></div>
   </div>
   <div class="col" id="centercol">
@@ -418,14 +419,14 @@ if(typeof window!=="undefined"&&typeof document!=="undefined")window.onerror=fun
     <div id="coach"></div>
     <div id="log"></div>
     <div id="actionbar">
-      <div class="acts">
-        <button id="a-coll">⚜ Colloquy</button>
-        <button id="a-addr">⚜ Address the benches</button>
-        <button id="a-dev">✠ Devotions</button>
-        <button id="a-tend">✚ Tend the sick</button>
-        <button id="a-rota">✉ At the rota</button>
-        <button id="a-den">⚖ Denounce simony</button>
-        <button id="a-night">☾ The night…</button>
+      <div class="acts daytime">
+        <button id="a-coll">Colloquy</button>
+        <button id="a-addr">Address the benches</button>
+        <button id="a-dev">Devotions</button>
+        <button id="a-tend">Tend the sick</button>
+        <button id="a-rota">At the rota</button>
+        <button id="a-den">Denounce simony</button>
+        <button id="a-night">Night business</button>
       </div>
       <button id="daybtn" class="primary"></button>
     </div>
@@ -442,9 +443,9 @@ if(typeof window!=="undefined"&&typeof document!=="undefined")window.onerror=fun
       <div class="meter"><div class="lb"><span>Integrity</span><span id="intval"></span></div><div class="bar"><div class="fill int" id="intbar"></div></div></div>
       <div id="cashrow"></div>
       <button id="bookbtn" class="book-link gold">Political ledger <small id="bookstat"></small></button>
-      <button id="crownsbtn" style="width:100%;margin:.2rem 0 .35rem">♕ The Crowns &amp; Their Clients</button>
-      <button id="agentsbtn" style="width:100%;margin:.15rem 0 .35rem">☉ Household &amp; Messengers</button>
-      <button id="marketbtn" style="width:100%;margin:.15rem 0 .4rem">⚖ The Banchi &amp; Odds</button>
+      <button id="crownsbtn" style="width:100%;margin:.2rem 0 .35rem">Crowns &amp; clients</button>
+      <button id="agentsbtn" style="width:100%;margin:.15rem 0 .35rem">Household &amp; messengers</button>
+      <button id="marketbtn" style="width:100%;margin:.15rem 0 .4rem">The Banchi &amp; odds</button>
     </div>
     <div class="rtab-panel" id="panel-tally" role="tabpanel" aria-labelledby="tab-tally" aria-hidden="true" data-panel="tally">
       <div class="colhead"><span>The Scrutiny Board</span></div>
@@ -2879,12 +2880,6 @@ function bell(){ if(MUTE) return; try{
 }catch(e){} }
 
 /* ---------- difficulty & blurbs ---------- */
-function diff(c){
-  const d={borgia:1,sforza:2,carafa:2,giuliano:3,zeno:3,michiel:3,costa:4,piccolomini:3,savelli:3,orsini:2,colonna:3,
-    medici:3,riario:3,pallavicini:3,dellaporta:4,fregoso:4,conti:4,cibo:4,basso:4,domenico:3,sclafenati:3,gherardo:5,sanseverino:4,
-    mila:2,mendoza:3,despinay:3,daubusson:4};
-  return d[c.id]||3;
-}
 const ROLEHINT={borgia:"The Favourite",sforza:"The Kingmaker",giuliano:"Il Terribile",carafa:"The Banks' Choice",
   costa:"The Ancient",medici:"The Boy",gherardo:"The Saint, Aged 86",dellaporta:"The Reluctant",zeno:"The Miser",
   riario:"The Camerlengo",orsini:"The Fixer",piccolomini:"The Conscience",michiel:"The Bon Vivant",savelli:"The Last Throw",
@@ -2903,10 +2898,10 @@ const ROUTEHINT={
 /* Difficulty tiers, calibrated against the simulation's own outcome data. "Forgiving"
    roles can prosper even cautiously; "active" roles punish passivity and reward aggression. */
 const TIER={
-  carafa:["forgiving","A good first game. Those most anxious to stop Borgia tend to come to you."],
+  carafa:["forgiving","Those most anxious to stop Borgia tend to come to you."],
   zeno:["forgiving","You can usually afford to wait for the favourites to fall out."],
-  borgia:["active","Hard. Sound out Sforza early, before you promise your best office to somebody else."],
-  giuliano:["active","Hard. If Borgia wins, you may have to leave Rome."],
+  borgia:["active","Sound out Sforza early, before you promise your best office to somebody else."],
+  giuliano:["active","If Borgia wins, you may have to leave Rome."],
   sforza:["active","You’re worth most to a candidate who’s just a few votes short."]
 };
 function tierOf(c){ return (TIER[c.id]||["standard",""]); }
@@ -2925,13 +2920,13 @@ function renderSelect(){
       h("div",{class:"galero-wrap",html:galero(c.her[0],c.her[1],36)}),
       h("div",{class:"nm"},c.name),
       h("div",{class:"ttl"},ORDERS[c.order]+" of "+c.title+(c.office?" · "+c.office.split("·")[0].trim():"")),
-      h("div",{class:"meta"},h("span",null,ROLEHINT[c.id]||""),h("span",{class:"stars"},"★".repeat(diff(c))+"✩".repeat(5-diff(c))),h("span",null,"æt. "+c.age)),
-      h("div",{class:"tier "+tierOf(c)[0]},tierOf(c)[0]==="forgiving"?"Forgiving — good to learn on":tierOf(c)[0]==="active"?"Demanding — rewards active play":"Standard"),
-      h("div",{class:"hook",html:c.hook+(tierOf(c)[1]?"<br><span class='caution'>"+tierOf(c)[1]+"</span>":"")+"<br><span class='mono goldtx'>Best route: "+(ROUTEHINT[c.id]||"Possible papacy")+"</span>"}));
+      h("div",{class:"meta"},h("span",null,ROLEHINT[c.id]||""),h("span",null,"æt. "+c.age)),
+      tierOf(c)[0]==="standard"?null:h("div",{class:"tier"},tierOf(c)[0]==="forgiving"?"Good for a first game":"Demanding"),
+      h("div",{class:"hook",html:c.hook+(tierOf(c)[1]?"<br><span>"+tierOf(c)[1]+"</span>":"")+"<br><span class='mono goldtx'>"+(ROUTEHINT[c.id]||"Possible papacy")+"</span>"}));
     grid.appendChild(card);
   });
   const absent=$("#absentlist");absent.innerHTML="";
-  absent.appendChild(h("div",{html:"<b class='smallcaps'>Optional absent electors:</b> add any of the four cardinals who were eligible but absent in 1492. Each checkbox changes the voting College and the two-thirds threshold."}));
+  absent.appendChild(h("div",{html:"<b>Absent cardinals</b> · Invite any of these four to take part. The number of votes needed may change."}));
   const opts=h("div",{class:"absent-options"});
   ABSENT_CARDINALS.forEach(function(c){
     const why=(ABSENT.find(function(a){return a.id===c.id;})||{}).why||"absent in 1492";
@@ -2975,7 +2970,7 @@ function startGame(){
   log(S,"The watch has doubled at the gates. Rome waits for a pope.","");
   if(OBJECTIVES[pickedId]){
     const ob=OBJECTIVES[pickedId];
-    qEvent("Your Private Ambition: "+ob.title,"<p>"+ob.desc+"</p><p class='dim mono'>(judged at the conclave's end — worth "+ob.score+" influence if achieved)</p>",[{label:"So it shall be."}]);
+    qEvent("Your Private Ambition: "+ob.title,"<p>"+ob.desc+"</p><p class='dim'> Worth "+ob.score+" influence at the end of the conclave.</p>",[{label:"So it shall be."}]);
   }
   dawnEvents(1);
   renderAll(); showEvents();
@@ -3186,10 +3181,10 @@ function renderPanels(){
 }
 function renderLog(){
   const el=$("#log");el.innerHTML="";
-  S.log.slice(-90).forEach(e=>{
-    el.appendChild(h("div",{class:"le "+e.cls},h("div",{class:"stamp"},DATE_LABELS[e.day]||""),h("div",{html:e.html})));
+  S.log.slice(-90).forEach((e,i,rows)=>{
+    el.appendChild(h("div",{class:"le "+e.cls},i&&rows[i-1].day===e.day?null:h("div",{class:"stamp"},DATE_LABELS[e.day]||""),h("div",{html:e.html})));
   });
-  el.scrollTop=el.scrollHeight;
+  if(window.EOFolio?.showRecent)window.EOFolio.showRecent(el);else el.scrollTop=el.scrollHeight;
 }
 function renderActions(){
   const ph=S.flags.phase, can=ph==="actions"&&!S.over;
@@ -3200,8 +3195,8 @@ function renderActions(){
   const d=$("#daybtn");
   if(S.over){d.textContent="It is finished.";d.disabled=true;return;}
   d.disabled=BUSY;
-  if(ph==="dawn") d.textContent = S.day>=3 ? "⚜ Proceed to the morning Scrutiny" : "Begin the day's colloquies";
-  else if(ph==="actions") d.textContent = (S.day>=6&&!S.flags.vespersDone) ? "⚜ Proceed to the Vesper Scrutiny" : "Retire for the night";
+  if(ph==="dawn") d.textContent = S.day>=3 ? "Morning scrutiny" : "Begin the day's colloquies";
+  else if(ph==="actions") d.textContent = (S.day>=6&&!S.flags.vespersDone) ? "Vesper scrutiny" : "Retire for the night";
   else d.textContent="…";
 }
 function renderCoach(){
@@ -3221,7 +3216,7 @@ function renderCoach(){
     tip="<b>Voting starts on day 3.</b> You can write up to three names on your paper. Your own is the one name you can’t put down.";
   }
   el.appendChild(h("div",{class:"coachbox"},
-    h("div",{class:"ct",html:"⚜ Getting your bearings — "+me.short+(tier==="active"?" · demanding role":"")}),
+    h("div",{class:"ct",html:"Playing as "+me.short}),
     h("div",{html:tip}),
     h("button",{class:"coachx",onclick:function(){S.flags.coachDismissed=true;renderCoach();}},"Hide hints")));
   el.classList.add("show");
@@ -4660,8 +4655,8 @@ function openManual(){
     "<h4>Reading the College</h4><p>Select a name to open his dossier. <i>→ Savelli?</i> means someone has suggested Savelli. The question mark disappears when two sources agree since the last vote. Check the ledger for conflicting reports. A gold dot means you owe him something, a green one that he’s pledged to you.</p>",
     "<h4>Your private ambition</h4><p>You’ll learn yours at the start and gain influence if you fulfil it. Della Porta, for instance, wants to be taken seriously as a candidate and to <i>escape unelected</i>.</p>",
     "<h4>Who notices your vote?</h4><p>A contender may seek you out if you keep voting for him. He’ll also notice if you stop. A vote for an elderly cardinal is often taken as a courtesy.</p>",
-    "<h4>The crowns</h4><p>The ♕ panel shows each power\u0027s clients and current favour — including Naples\u0027 mid-conclave change of heart. The Bear and the Column (Orsini and Colonna) will never vote each other\u0027s cause, whatever you pay.</p>",
-    "<h4>Household and messengers</h4><p>Use the ☉ panel to choose <b>Quiet service</b>, <b>Ears open</b>, <b>Letter-carriers ready</b>, or <b>Palms greased</b>, then use the ordinary action buttons. The panel previews the risk for spying, whispers, secret offers, rota interception, and forgeries.</p><h4>Optional absent cardinals &amp; saves</h4><p>The historical College has twenty-three electors. On the selection screen you may add any of the four eligible absentees: del Milà, Mendoza, d'Espinay, or d'Aubusson. Use <b>✒ Seal</b> to preserve a live conclave for later, and export the chronicle from the ending.</p><h4>Seeds</h4><p>Add <span class='mono'>?seed=…</span> to the address to repeat the draw. <b>Replay this seed</b> also remembers your cardinal and any absentees you invited. Change a decision and the votes may go quite differently.</p>",
+    "<h4>The crowns</h4><p>The Crowns &amp; clients panel shows each power\u0027s clients and current favour — including Naples\u0027 mid-conclave change of heart. The Bear and the Column (Orsini and Colonna) will never vote each other\u0027s cause, whatever you pay.</p>",
+    "<h4>Household and messengers</h4><p>Open <b>Household &amp; messengers</b> to choose <b>Quiet service</b>, <b>Ears open</b>, <b>Letter-carriers ready</b>, or <b>Palms greased</b>, then use the ordinary action buttons. The panel previews the risk for spying, whispers, secret offers, rota interception, and forgeries.</p><h4>Optional absent cardinals &amp; saves</h4><p>The historical College has twenty-three electors. On the selection screen you may add any of the four eligible absentees: del Milà, Mendoza, d'Espinay, or d'Aubusson. Use <b>Save</b> to keep your place in the conclave, and export the chronicle from the ending.</p><h4>Seeds</h4><p>Add <span class='mono'>?seed=…</span> to the address to repeat the draw. <b>Replay this seed</b> also remembers your cardinal and any absentees you invited. Change a decision and the votes may go quite differently.</p>",
     "</div>"].join("");
   openModal("How the Conclave Works",html,[{label:"Extra omnes."}]);
 }
@@ -4754,7 +4749,7 @@ function init(){
   $("#again").addEventListener("click",function(){restart(false);});
   $("#replay").addEventListener("click",function(){restart(true);});
   $("#exportlog").addEventListener("click",exportChronicle);
-  $("#mutebtn").addEventListener("click",function(){MUTE=!MUTE;$("#mutebtn").textContent=MUTE?"🔕":"🔔";});
+  $("#mutebtn").addEventListener("click",function(){MUTE=!MUTE;$("#mutebtn").textContent=MUTE?"Bells off":"Bells on";});
   $("#savebtn").addEventListener("click",saveGame);
   $("#helpbtn").addEventListener("click",openManual);
   $("#helpbtn2").addEventListener("click",openManual);

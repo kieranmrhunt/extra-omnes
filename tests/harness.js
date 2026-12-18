@@ -387,7 +387,7 @@ function runTargetedChecks(variant, api) {
 		checkUnresolvedCarafa(api, failedSettlement, finalSeed);
 		expectRejected("1559: missing settlement accepted", () => checkUnresolvedCarafa(api, {...failedSettlement, finalSettlement:null}, finalSeed));
 		const carafaSource = fs.readFileSync(path.join(ROOT, variant.file), "utf8");
-		assert(/id="a-security">☾ The night…<\/button>/.test(carafaSource) && /Disparage a rival/.test(carafaSource) && !/simulated adherents/i.test(carafaSource), "Carafa Winter: the explicit night action or corrected adherent copy is missing");
+		assert(/id="a-security">Night business<\/button>/.test(carafaSource) && /Disparage a rival/.test(carafaSource) && !/simulated adherents/i.test(carafaSource), "Carafa Winter: the explicit night action or corrected adherent copy is missing");
 		assert(/scrollbar-color:var\(--gold-dim\) var\(--ink\)/.test(carafaSource) && /\.modal::-webkit-scrollbar-thumb/.test(carafaSource), "Carafa Winter: modal scrollbars have reverted to browser-default styling");
 		const portraitIds = ["medici", "tournon", "carpi", "morone", "gonzaga", "pacheco", "afarnese", "deste", "madruzzo", "ghislieri", "sforza"];
 		const portraitAttribution = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "portraits", "attribution.json"), "utf8")).portraits;
@@ -1363,7 +1363,8 @@ function checkStaticFiles() {
 		assert(/safe-area-inset-bottom/.test(html) && /100dvh/.test(html), `${file}: dynamic viewport or safe-area padding is missing`);
 		assert(/html\s*\{[^}]*background:/s.test(html), `${file}: root background can expose white browser chrome`);
 	};
-	assertSafeAreaSource("index.html", index);
+	assert(index.includes("assets/directory.css"), "index: directory stylesheet missing");
+	assertSafeAreaSource("index.html", index+fs.readFileSync(path.join(ROOT,"assets","directory.css"),"utf8"));
 	const campaign = fs.readFileSync(path.join(ROOT,"borgia.html"),"utf8");
 	assertSafeAreaSource("borgia.html", campaign);
 	for (const basename of ["folio.js","analysis.js","career.js","borgia.js","analysis.css","folio.css"]) {
@@ -1379,25 +1380,23 @@ function checkStaticFiles() {
 		assert(/prefers-reduced-motion/.test(html), `${variant.label}: no reduced-motion support`);
 		assertSafeAreaSource(variant.file, html);
 	}
-	const romanDates = {1061:"MLXI",1268:"MCCLXVIII",1378:"MCCCLXXVIII",1417:"MCDXVII",1458:"MCDLVIII",1492:"MCDXCII",1559:"MDLIX",1800:"MDCCC",1903:"MCMIII",1978:"MCMLXXVIII",2025:"MMXXV"};
-	for (const [year, roman] of Object.entries(romanDates)) assert(index.includes(`<span class="year">${year}</span><span class="roman">${roman}</span>`), `index: missing Roman date ${roman} for ${year}`);
+	// The catalogue is chronological, including the two separate vacancies of 1503.
+	const entries = Array.from(index.matchAll(/<a class="card( beta)?" href="\.\/([^"]+)">\s*<span class="year">(\d{4})<\/span>([\s\S]*?)<\/a>/g));
+	const expected = [1061,1268,1378,1417,1458,1492,1503,1503,1559,1800,1903,1978,2025];
+	assert(entries.length===expected.length&&entries.every((e,i)=>+e[3]===expected[i]),"index: missing or misplaced election");
+	assert(entries[6][2]==="1503.html"&&entries[7][2]==="1503.html?month=october","index: September and October must be individually playable");
+	for(const [,beta,link,year,body] of entries){
+		const status=[1417,1458,1492,1559,1903].includes(+year)?"Complete":"Beta";
+		assert(Boolean(beta)===(status==="Beta")&&body.includes('<span class="status">'+status+'</span>'),link+": inconsistent release status");
+		assert(/class="reading-time">\d+–\d+ min/.test(body),link+": missing estimated duration");
+		assert(link.startsWith("1503")||link.endsWith(year+".html"),link+": year and destination differ");
+	}
 	assert(index.includes("The Keys of Heaven"), "index: 1492 still lacks its distinctive title");
 	for (const name of ["constance-1417", "accession-1458", "1903", "1492"]) {
 		const card=index.split('class="card" href="./'+name+'.html">')[1]?.split("</a>")[0];
 		assert(card?.includes('<span class="status">Complete</span>'), name+": expected Complete status");
 	}
 	for(const name of ["borgia","sandbox","1503"])assert(index.includes('href="./'+name+'.html"'),"index: no "+name+" entry");
-	assert(/aria-labelledby="complete-heading"[\s\S]*?class="card" href="\.\/carafa-winter-1559\.html"[\s\S]*?<span class="status">Complete<\/span>/.test(index), "index: Carafa Winter 1559 is not promoted to complete");
-	for (const [status, expected] of Object.entries({ complete: 5, beta: 6 })) {
-		const section = index.match(new RegExp(`<section class="status-group" aria-labelledby="${status}-heading">([\\s\\S]*?)<\\/section>`));
-		assert(section, `index: ${status} status section is missing`);
-		const cards = (section[1].match(/<a class="card(?: [^"]*)?"/g) || []).length;
-		const shown = section[1].match(/<span class="group-count">(\d+) games?<\/span>/);
-		assert((section[1].match(new RegExp('<span class="status">'+status+'</span>',"ig"))||[]).length===cards,"index: inconsistent "+status+" labels");
-		assert(cards === expected && shown && Number(shown[1]) === cards, `index: ${status} count says ${shown ? shown[1] : "nothing"}, but contains ${cards} cards`);
-		const years = Array.from(section[1].matchAll(/<span class="year">(\d{4})<\/span>/g), (match) => Number(match[1]));
-		assert(years.every((year, i) => i === 0 || years[i - 1] < year), `index: ${status} cards are not in chronological order`);
-	}
 	assert(index.includes("assets/art/conclave-1878.webp") && fs.existsSync(path.join(ROOT, "assets", "art", "conclave-1878.webp")), "index: historical header engraving is missing");
 	const anchors = {
 		"1492.html": ["The Keys of Heaven"],

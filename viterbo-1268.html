@@ -376,6 +376,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
+<link rel="stylesheet" href="./assets/college.css">
 </head>
 <body>
 <script>
@@ -393,38 +394,38 @@ window.onerror=function(m,s,l,c){var w=document.getElementById("jswarn");
 </div>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<section id="screen-select">
+<section id="screen-select" class="old-college">
   <div class="titleblock">
-    <a class="backlink" href="./index.html" aria-label="Back to the Extra Omnes election directory">← Election directory</a>
-    <div class="over">VITERBO · SEDE VACANTE · MCCLXVIII – MCCLXXI</div>
-    <h1>EXTRA <em>OMNES</em></h1>
-    <div class="sub">Viterbo, 1268–1271<br>Nineteen cardinals and 1,006 days without a pope</div>
+    <a class="directory-link" href="./index.html">← All elections</a>
+    <div class="over">1268–1271</div>
+    <h1>Viterbo</h1>
   </div>
-  <p class="sel-intro">Clement IV has died at Viterbo. Charles of Anjou’s supporters and the imperial party can each prevent the other from electing a pope. Neither can get the two-thirds needed to elect one. The magistrates of Viterbo, who have to feed you in the meantime, are running out of patience.<br><b>Choose one of the nineteen cardinals.</b> You can also include men who were absent or whose attendance is disputed.</p>
-  <div class="grid-cards" id="selgrid"></div>
-  <div class="absent-row" id="absentlist"></div>
+  <p class="sel-intro">Clement IV is dead. Neither side has the two thirds needed to elect a pope. The magistrates of Viterbo, who have to feed you in the meantime, are running out of patience.</p>
+  <h2 data-eo-summary class="choose-title">Choose a cardinal</h2>
+  <div class="grid-cards" id="selgrid" aria-label="Choose a cardinal" role="group"></div>
+  <div class="absent-row" id="absentlist" data-eo-options></div>
   <div class="startbar">
     <button id="startbtn" class="primary" disabled>Choose a cardinal</button>
-    <button id="briefbtn" style="margin-left:.5rem">How to play</button>
-    <button id="helpbtn2" style="margin-left:.5rem">Full rules</button>
-    <div class="seedrow"><label for="seedin">Seed</label> <input id="seedin" placeholder="providence" autocomplete="off" aria-describedby="seedhelp"> · <span id="seedhelp">optional electors can be added above</span></div>
-    <div class="seedrow"><button id="resumebtn" disabled>Resume saved election</button><button id="compactbtn" hidden>Resume the Six</button></div>
+    <button id="briefbtn" data-eo-summary>How to play</button>
+    <button id="helpbtn2" data-eo-options>Full rules</button>
+    <button id="resumebtn" data-eo-summary disabled>Resume saved game</button><button id="compactbtn" data-eo-summary hidden>Resume the Six</button>
+    <label class="seedrow" data-eo-options for="seedin">Seed <input id="seedin" placeholder="Optional" autocomplete="off" title="Reuse a seed to play the same draw"></label>
   </div>
 </section>
 
 <section id="screen-game" class="hidden">
   <header class="mast">
     <a class="backlink" href="./index.html" aria-label="Back to the Extra Omnes election directory">← Directory</a>
-    <span class="crossmark" aria-hidden="true">✠</span><h1>Extra Omnes</h1>
+    <span class="crossmark" aria-hidden="true">✠</span><h1>Viterbo</h1>
     <button id="helpbtn" title="How the election works" aria-label="Open the rules">?</button>
-    <button id="mutebtn" title="bells" aria-label="Mute bells" aria-pressed="false">🔔</button>
-    <button id="savebtn" title="Seal this election for later">✒ Seal</button>
+    <button id="mutebtn" title="bells" aria-label="Mute bells" aria-pressed="false">Bells on</button>
+    <button id="savebtn" title="Seal this election for later">Save</button>
     <span id="stagechip" class="open">PALACE OPEN</span>
     <div class="date" id="daylabel"></div>
   </header>
   <div style="display:contents">
   <div class="col" id="leftcol">
-    <div class="colhead"><span>The Sacred College</span><span class="mono dim">tap a name</span></div>
+    <div class="colhead"><span>The Sacred College</span></div>
     <div id="roster"></div>
   </div>
   <div class="col" id="centercol">
@@ -434,13 +435,13 @@ window.onerror=function(m,s,l,c){var w=document.getElementById("jswarn");
     <div id="actionbar">
       <div id="sick-call"></div>
       <div class="acts">
-        <button id="a-coll">⚜ Colloquy</button>
-        <button id="a-addr">⚜ Address the benches</button>
-        <button id="a-dev">✠ Devotions</button>
-        <button id="a-tend">✚ Tend the sick</button>
-        <button id="a-pow">♕ Treat with the powers</button>
-        <button id="a-city">⌂ Petition the city</button>
-        <button id="a-night">☾ The night…</button>
+        <button id="a-coll">Colloquy</button>
+        <button id="a-addr">Address the benches</button>
+        <button id="a-dev">Devotions</button>
+        <button id="a-tend">Tend the sick</button>
+        <button id="a-pow">Treat with the powers</button>
+        <button id="a-city">Petition the city</button>
+        <button id="a-night">Night business</button>
       </div>
       <button id="daybtn" class="primary"></button>
     </div>
@@ -456,9 +457,9 @@ window.onerror=function(m,s,l,c){var w=document.getElementById("jswarn");
       <div class="meter"><div class="lb"><span>Blame for the deadlock</span><span id="heatval"></span></div><div class="bar"><div class="fill heat" id="heatbar"></div></div></div>
       <div class="meter"><div class="lb"><span>Integrity</span><span id="intval"></span></div><div class="bar"><div class="fill int" id="intbar"></div></div></div>
       <div class="meter"><div class="lb"><span>Vigour</span><span id="vigval"></span></div><div class="bar"><div class="fill vig" id="vigbar"></div></div></div>
-      <button id="powersbtn" style="width:100%;margin:.2rem 0 .35rem">♕ The Powers &amp; Their Clients</button>
-      <button id="palacebtn" style="width:100%;margin:.15rem 0 .35rem">⌂ The Palace &amp; the City</button>
-      <button id="householdbtn" style="width:100%;margin:.15rem 0 .4rem">☉ Household &amp; Messengers</button>
+      <button id="powersbtn" style="width:100%;margin:.2rem 0 .35rem">Powers &amp; clients</button>
+      <button id="palacebtn" style="width:100%;margin:.15rem 0 .35rem">Palace &amp; city</button>
+      <button id="householdbtn" style="width:100%;margin:.15rem 0 .4rem">Household &amp; messengers</button>
     </div>
     <div class="rtab-panel" id="panel-tally" role="tabpanel" aria-labelledby="tab-tally" data-panel="tally">
       <div class="colhead"><span>The Scrutiny Board</span></div>
@@ -2231,29 +2232,29 @@ function relWord(r){ return r>=3?"devoted":r>=2?"warm":r>=1?"friendly":r<=-3?"ho
 
 /* ---------- selection screen ---------- */
 var extraSel={}, historicalModeSel=false;
-function starsOf(c){ var n=Math.round(c.papabile/2); var s=""; for(var i=0;i<5;i++) s+= i<n?"★":"☆"; return s; }
+
 function tierOf(c){ return TIER[c.id]||["standard",""]; }
 function renderSelect(){
   var grid=$("#selgrid"); grid.innerHTML="";
   CARDINALS.filter(function(c){return !c.optional;}).forEach(function(c){
     var t=tierOf(c);
-    var card=h("div",{class:"ccard",role:"button",tabindex:"0","aria-label":"Choose "+c.name});
+    var card=h("div",{class:"ccard",role:"button",tabindex:"0","aria-pressed":"false","aria-label":"Choose "+c.name});
     card.innerHTML = "<div class='galero-wrap'>"+galero(c.her[0],c.her[1])+"</div>"+
       "<div class='nm'>"+c.name+"</div>"+
       "<div class='ttl'>"+ORDERS[c.order]+" of "+c.title+"</div>"+
-      "<div class='meta'><span>"+c.nation+" · aged c. "+c.age+"</span><span class='stars' title='papabile'>"+starsOf(c)+"</span></div>"+
-      "<div class='tier "+(t[0]==="forgiving"?"forgiving":t[0]==="memento"?"memento":t[0]==="demanding"?"active":"")+"'>"+t[0].toUpperCase()+(ROLEHINT[c.id]?" · "+ROLEHINT[c.id]:"")+(t[1]?" — "+t[1]:"")+"</div>"+
+      "<div class='meta'><span>"+c.nation+" · aged c. "+c.age+"</span><span class='stars'>Prospects "+Math.round(c.papabile/2)+"/5"+"</span></div>"+
+      "<div class='tier "+(t[0]==="forgiving"?"forgiving":t[0]==="memento"?"memento":t[0]==="demanding"?"active":"")+"'>"+t[0][0].toUpperCase()+t[0].slice(1)+(ROLEHINT[c.id]?" · "+ROLEHINT[c.id]:"")+(t[1]?" — "+t[1]:"")+"</div>"+
       "<div class='hook'>“"+c.hook+"”"+(c.dies?"<div class='caution'>History records his death during the vacancy. This run is scored on legacy, not survival.</div>":"")+"</div>";
     function pick(){ pickedId=c.id;
-      document.querySelectorAll(".ccard").forEach(function(x){x.classList.remove("sel");});
-      card.classList.add("sel");
+      document.querySelectorAll(".ccard").forEach(function(x){x.classList.remove("sel");x.setAttribute("aria-pressed","false");});
+      card.classList.add("sel");card.setAttribute("aria-pressed","true");
       $("#startbtn").disabled=false; $("#startbtn").textContent="Enter the vacancy as "+c.short;
     }
     card.addEventListener("click",pick);
     card.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}});
     grid.appendChild(card);
   });
-  var ab=$("#absentlist"); ab.innerHTML="<b>An alternate College?</b> Two men history kept out can be admitted — each honestly labelled.";
+  var ab=$("#absentlist"); ab.innerHTML="<b>Absent cardinals</b> · Invite either or both to take part.";
   var opts=h("div",{class:"absent-options"});
   CARDINALS.filter(function(c){return c.optional;}).forEach(function(c){
     var lab=h("label"); var cb=h("input",{type:"checkbox"});
@@ -2412,13 +2413,13 @@ function renderLog(){
     el.innerHTML=stamp+e.html;
     L.appendChild(el);
   });
-  L.scrollTop=L.scrollHeight;
+  if(window.EOFolio?.showRecent)window.EOFolio.showRecent(L);else L.scrollTop=L.scrollHeight;
 }
 function renderDaybtn(){
   var b=$("#daybtn");
   if(S.over){ b.textContent="To the reckoning"; return; }
   if(S.compact.formed){ b.textContent="Return to the Six"; return; }
-  if(!S.scrutinyDone) b.textContent="⚖ Call scrutiny "+roman(S.scrutinies.length+1)+" — "+turnLabel(S.turn);
+  if(!S.scrutinyDone) b.textContent="Call scrutiny "+roman(S.scrutinies.length+1)+" — "+turnLabel(S.turn);
   else b.textContent="☾ Let the weeks pass — on to "+(TURNS[S.turn+1]?turnLabel(S.turn+1):"the reckoning");
 }
 function renderMotionButton(){
@@ -2434,7 +2435,7 @@ function renderAll(){
   renderSickCall();
   var meAway=S.playerId&&S.cards[S.playerId]&&(S.cards[S.playerId].away||S.cards[S.playerId].dead);
   var can=S.ap>0 && !S.over && !S.compact.formed && !S.scrutinyDone && !meAway;
-  $("#a-pow").textContent=S.kingsHere&&!S.flags.spokeToKings?"♕ Receive the kings":"♕ Treat with the powers";
+  $("#a-pow").textContent=S.kingsHere&&!S.flags.spokeToKings?"Receive the kings":"Treat with the powers";
   ["a-coll","a-addr","a-dev","a-tend","a-pow","a-city"].forEach(function(id){ var b=$("#"+id); if(b) b.disabled=!can; });
   $("#a-night").disabled = S.compact.formed || S.over || S.nightUsed || !S.scrutinyDone || meAway;
 }
@@ -2468,9 +2469,9 @@ function coach(key){
   var TIPS={
     welcome:["Your first turn","You have <b>three actions</b> before the vote. Try sounding out a neighbour, then <b>call the scrutiny</b> when you’re ready. After the count you have time for one night errand."],
     scrutiny1:["Reading the first count","In the early rounds a cardinal can spare a vote for an old friend. From the fourth round he can write only two names. See whose support survives the change."],
-    sealed:["Cum clave","The gates are locked and rations are short. A cardinal with less than <b>2 vigour</b> misses the vote. Use <b>✚ Tend</b> to get an ally back to the bench. Check whether that raises the majority you need."],
+    sealed:["Cum clave","The gates are locked and rations are short. A cardinal with less than <b>2 vigour</b> misses the vote. Use <b>Tend the sick</b> to get an ally back to the bench. Check whether that raises the majority you need."],
     roofless:["The open sky","The roof is off. Check the <b>Palace</b> panel for the weather. Heat and rain will cost the cardinals vigour."],
-    kings:["Royal patience","The kings have arrived. Use <b>♕ Treat with the powers</b> to ask for an audience. You can now propose that six cardinals settle the election."],
+    kings:["Royal patience","The kings have arrived. Use <b>Treat with the powers</b> to ask for an audience. You can now propose that six cardinals settle the election."],
     compromise:["The Via Compromissi","Five of the Six can elect a fellow member. All six must agree to elect someone outside the College. If you’re a cardinal and you want to be pope, you’ll need a seat on the committee."],
     memento:["Scored on legacy","Your cardinal dies before the end of the historical vacancy. You can still earn points by tending the sick, reconciling rivals and keeping the registers."]
   };
@@ -3816,7 +3817,7 @@ function init(){
   $("#helpbtn").addEventListener("click",openManual);
   $("#mutebtn").addEventListener("click",function(){
     MUTE=!MUTE;
-    $("#mutebtn").textContent=MUTE?"🔕":"🔔";
+    $("#mutebtn").textContent=MUTE?"Bells off":"Bells on";
     $("#mutebtn").setAttribute("aria-label",MUTE?"Unmute bells":"Mute bells");
     $("#mutebtn").setAttribute("aria-pressed",MUTE?"true":"false");
   });

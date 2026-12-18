@@ -501,23 +501,26 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
 <link rel="stylesheet" href="./assets/modern-memory.css">
+<link rel="stylesheet" href="./assets/modern-type.css">
 <script src="./assets/modern-memory.js"></script>
 </head>
-<body>
+<body class="modern-edition">
 <a class="skip-link" href="#main">Skip to the conclave</a>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <section id="screen-select">
-	<div class="titleblock">
-		<div class="over">Sistine Chapel · MCMIII</div>
-		<h1>EXTRA <em>OMNES</em></h1>
-		<div class="scenario">The Last Veto</div>
-		<p class="sub">Leo XIII is dead after twenty-five years. Of the 62 cardinals entering the Sistine Chapel, he appointed 61. It takes 42 of them to elect his successor. The cardinal from Kraków has an instruction in his pocket from a man who has no vote at all.</p>
-		<a class="directory-link" href="./index.html">← Conclave directory</a>
+	<div class="edition-head">
+		<div class="edition-line">
+			<a href="index.html">← All conclaves</a>
+			<button type="button" id="resumeBtn" class="hidden">Resume</button>
+			<button type="button" id="helpSelect">Rules &amp; sources</button>
+		</div>
+		<div class="edition-title"><h1>The Last Veto</h1><span>Rome · 1903</span></div>
+		<p>Leo XIII appointed all but one of the 62 electors. His successor needs 42 votes. The cardinal from Kraków carries instructions from a man who has no vote at all.</p>
 	</div>
 	<div class="selbar">
 		<label class="field-label" for="search">Search electors</label>
-		<input id="search" type="search" placeholder="Search names, countries, offices…">
+		<input id="search" type="search" placeholder="Find a cardinal…">
 		<label class="field-label" for="networkFilter">Filter by network</label>
 		<select id="networkFilter"></select>
 		<label class="field-label" for="orderFilter">Filter by order</label>
@@ -527,35 +530,35 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<option value="P">Cardinal-priests</option>
 			<option value="D">Cardinal-deacons</option>
 		</select>
+		<label class="seedrow" for="seedin">Seed <input id="seedin" aria-label="Game seed" placeholder="sistine"></label>
+	</div>
+	<div class="edition-mode" data-eo-options>
 		<label class="field-label" for="modeSelect">Simulation mode</label>
 		<select id="modeSelect">
 			<option value="historical">Historical pressure</option>
 			<option value="open">Open conclave</option>
 		</select>
-		<button id="helpSelect" type="button">Rules &amp; sources</button>
+		<div class="mode-explanation" id="modeExplanation" role="note"></div>
 	</div>
-	<div class="mode-explanation" id="modeExplanation" role="note"></div>
 	<div class="grid-cards" id="selgrid"></div>
 	<div class="absent-note"><b>Absent:</b> Michelangelo (Pietro Geremia) Celesia OSB, Archbishop of Palermo; Patrick Francis Moran, Archbishop of Sydney. Agostino Riboldi, sometimes copied into online rosters, had died in 1902 and is correctly excluded.</div>
 	<div class="startbar">
 		<button id="startbtn" class="primary" type="button" disabled>Choose a cardinal</button>
-		<button id="resumeBtn" class="gold hidden" type="button">Resume sealed conclave</button>
-		<div class="seedrow"><label for="seedin">Seed</label> <input id="seedin" placeholder="sistine" aria-describedby="seedHelp"> · all sixty-two participating electors are playable <span id="seedHelp" hidden>Enter a seed to replay the same conclave.</span></div>
 	</div>
 </section>
 
 <main id="main">
 <section id="screen-game" class="hidden" tabindex="-1" aria-labelledby="gameTitle">
 	<header>
-		<a class="home" href="./index.html">All years</a>
-		<h1 id="gameTitle">Extra Omnes — 1903</h1>
+		<a class="home" href="./index.html">← All conclaves</a>
+		<h1 id="gameTitle">Rome · 1903</h1>
 		<button id="manualBtn" class="ghost" type="button">Rules</button>
 		<button id="saveBtn" class="ghost" type="button">Seal</button>
 		<div class="date" id="dateLabel"></div>
 	</header>
 	<div class="col" id="leftcol">
 		<div class="colhead"><span>The College</span><span id="rosterCount"></span></div>
-		<div class="tabs" id="networkTabs"></div>
+		<details class="roster-filters"><summary id="activeFilter">All networks</summary><div class="tabs" id="networkTabs"></div></details>
 		<label class="field-label" for="rosterSearch">Filter the in-game roster</label>
 		<input id="rosterSearch" type="search" placeholder="Filter roster…" style="width:100%;margin-bottom:.5rem">
 		<div class="roster" id="roster"></div>
@@ -2125,7 +2128,7 @@ function renderModeExplanation(){
 	const select=$("#modeSelect");
 	const mode=select && MODE_COPY[select.value] ? select.value : "historical";
 	const copy=MODE_COPY[mode];
-	$("#modeExplanation").innerHTML="<b>"+esc(copy.label)+":</b> "+esc(copy.selection)+" This is a simulation-model choice, not a difficulty setting.";
+	$("#modeExplanation").textContent=copy.selection;
 }
 function renderSelect(){
 	const grid=$("#selgrid");
@@ -2141,7 +2144,8 @@ function renderSelect(){
 		const card=el("button",{type:"button",class:"ccard"+(pickedId===electorRecord.id ? " selected" : ""),"aria-pressed":pickedId===electorRecord.id ? "true" : "false",onclick:function(){
 			pickedId=electorRecord.id;
 			$("#startbtn").disabled=false;
-			$("#startbtn").textContent="Choose "+electorRecord.short;
+			$("#startbtn").textContent="Play as "+electorRecord.short;
+			card.scrollIntoView?.({block:"nearest",behavior:"instant"});
 			for(const item of grid.children){
 				item.classList.toggle("selected",item===card);
 				item.setAttribute("aria-pressed",String(item===card));
@@ -2159,6 +2163,7 @@ function renderSelect(){
 }
 function renderNetworkTabs(){
 	const host=$("#networkTabs");
+	$("#activeFilter").textContent=activeNetwork==="All"?"All networks":activeNetwork;
 	host.innerHTML="";
 	NETWORKS.forEach(function(network){
 		host.appendChild(el("button",{type:"button",class:activeNetwork===network ? "active" : "",onclick:function(){
@@ -2229,8 +2234,9 @@ function showDossier(id){
 }
 function renderLog(){
 	const host=$("#log");
-	host.innerHTML=S.log.map(function(entry){
-		return "<div class='log-entry "+esc(entry.cls)+"'><span class='stamp'>"+esc(entry.stamp)+"</span>"+entry.message+"</div>";
+	host.innerHTML=S.log.map(function(entry,i){
+		const stamp=entry.stamp===S.log[i-1]?.stamp?"":"<span class='stamp'>"+esc(entry.stamp)+"</span>";
+		return "<div class='log-entry "+esc(entry.cls)+"'>"+stamp+entry.message+"</div>";
 	}).join("");
 	host.scrollTop=host.scrollHeight;
 }
@@ -2552,7 +2558,7 @@ function renderActions(){
 function render(){
 	if(!S)return;
 	const pending=S.ballotNo+1;
-	$("#dateLabel").innerHTML=esc(ballotDate(pending))+"<br>"+esc(MODE_COPY[S.mode].header)+" · scrutiny "+roman(pending)+" pending · threshold "+THRESHOLD;
+	$("#dateLabel").innerHTML=esc(ballotDate(pending))+" · "+esc(MODE_COPY[S.mode].header)+" · scrutiny "+roman(pending)+" pending · threshold "+THRESHOLD;
 	$("#apwrap").innerHTML="<span class='ap'>AP "+Array.from({length:3},function(_,index){
 		return "<span class='pip "+(index>=S.ap ? "spent" : "")+"'></span>";
 	}).join("")+"</span>";

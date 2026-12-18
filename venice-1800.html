@@ -292,41 +292,43 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
 <link rel="stylesheet" href="./assets/modern-memory.css">
+<link rel="stylesheet" href="./assets/modern-type.css">
 <script src="./assets/modern-memory.js"></script>
 </head>
-<body>
+<body class="modern-edition">
 <div id="toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 <section id="screen-select">
-	<div class="titleblock">
-		<p><a class="backlink" href="index.html">&larr; All conclaves</a></p>
-		<div class="over">EXTRA OMNES · VENICE · MDCCC</div>
-		<h1>THE ISLAND <em>CONCLAVE</em></h1>
-		<div class="sub">Pius VI has died in French custody at Valence. For the last conclave held outside Rome, the cardinals meet on the Venetian island of San Giorgio Maggiore. Austria has given them somewhere to stay. How much say will Vienna have in the election?</div>
+	<div class="edition-head">
+		<div class="edition-line">
+			<a href="index.html">← All conclaves</a>
+			<button type="button" id="resumeBtn" class="hidden">Resume</button>
+			<button type="button" id="helpSelect">Rules</button>
+		</div>
+		<div class="edition-title"><h1>The Island Conclave</h1><span>Venice · 1799–1800</span></div>
+		<p>Pius VI has died in exile. Austria has given the College shelter on San Giorgio Maggiore. How much say will Vienna have in the election?</p>
 	</div>
 	<div class="selbar">
-		<label class="sr-only" for="search">Search cardinals</label><input id="search" aria-label="Search cardinals" placeholder="Search cardinals, factions, offices…">
+		<label class="sr-only" for="search">Search cardinals</label><input id="search" aria-label="Search cardinals" placeholder="Find a cardinal…">
 		<label class="sr-only" for="factionFilter">Filter by faction</label><select id="factionFilter" aria-label="Filter by faction"></select>
 		<label class="sr-only" for="orderFilter">Filter by cardinal order</label><select id="orderFilter" aria-label="Filter by cardinal order"><option value="">All orders</option><option value="B">Cardinal-bishops</option><option value="P">Cardinal-priests</option><option value="D">Cardinal-deacons</option></select>
-		<button id="helpSelect">Rules</button>
+		<label class="seedrow" for="seedin">Seed <input id="seedin" aria-label="Game seed" placeholder="lagoon"></label>
 	</div>
 	<div class="grid-cards" id="selgrid"></div>
 	<div class="startbar">
 		<button id="startbtn" class="primary" disabled>Choose a cardinal</button>
-		<button id="resumeBtn" class="gold hidden">Resume sealed conclave</button>
-		<div class="seedrow"><label for="seedin">seed</label> <input id="seedin" aria-label="Game seed" placeholder="lagoon"> · all thirty-five Venice electors are playable</div>
 	</div>
 </section>
 <section id="screen-game" class="hidden">
 	<header>
-		<a class="backlink" href="index.html" aria-label="Return to all conclaves">&larr; Index</a>
-		<h1>Extra Omnes — Venice 1800</h1>
+		<a class="backlink" href="index.html" aria-label="Return to all conclaves">← All conclaves</a>
+		<h1>Venice · 1799–1800</h1>
 		<button id="manualBtn" class="ghost">Rules</button>
 		<button id="saveBtn" class="ghost">Seal</button>
 		<div class="date" id="dateLabel"></div>
 	</header>
 	<div class="col" id="leftcol">
 		<div class="colhead"><span>The exiled College</span><span id="rosterCount"></span></div>
-		<div class="tabs" id="factionTabs"></div>
+		<details class="roster-filters"><summary id="activeFilter">All factions</summary><div class="tabs" id="factionTabs"></div></details>
 		<label class="sr-only" for="rosterSearch">Filter the elector roster</label><input id="rosterSearch" aria-label="Filter the elector roster" placeholder="Filter roster…" style="width:100%;margin-bottom:.55rem">
 		<div class="roster" id="roster"></div>
 	</div>
@@ -336,7 +338,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div id="supportBrief" class="support-brief"></div>
 		<div id="intelBrief" class="intelligence-ledger hidden"></div>
 		<div id="log"></div>
-		<div class="action-contrast"><b>Three hours before scrutiny.</b> Learn a mind, carry a name, spend your office, or keep your hands clean.</div>
+		<div class="action-contrast">Each conversation takes an hour. You can go straight to the vote.</div>
 		<div class="actions">
 			<button id="actSound">Soundings</button>
 			<button id="actColloquy">Seek a colloquy<small>One elector · better intelligence or direct pressure</small></button>
@@ -660,7 +662,11 @@ function portraitFor(id){
 function portraitMarkup(id,variant=""){
 	const e=ID[id],portrait=portraitFor(id);
 	if(!portrait)return `<span class="portrait-unit ${esc(variant)}"><span class="cardinal-thumb"><span class="portrait-fallback" aria-hidden="true">${esc(portraitInitials(e))}</span></span></span>`;
-	return `<span class="portrait-unit ${esc(variant)}"><span class="cardinal-thumb"><a class="portrait-link" href="${esc(portrait.wikipedia)}" target="_blank" rel="noopener" title="Portrait and biography of ${esc(e.name)}"><img src="${esc(portrait.src)}" alt="Portrait of ${esc(e.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="portrait-fallback" style="display:none" aria-hidden="true">${esc(portraitInitials(e))}</span></a></span></span>`;
+	const image=`<img src="${esc(portrait.src)}" alt="Portrait of ${esc(e.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="portrait-fallback" style="display:none" aria-hidden="true">${esc(portraitInitials(e))}</span>`;
+	// In the chooser the whole row, including the portrait, selects the
+	// cardinal. Biography links remain available in his dossier.
+	const content=variant==="selection"?image:`<a class="portrait-link" href="${esc(portrait.wikipedia)}" target="_blank" rel="noopener" title="Portrait and biography of ${esc(e.name)}">${image}</a>`;
+	return `<span class="portrait-unit ${esc(variant)}"><span class="cardinal-thumb">${content}</span></span>`;
 }
 function phaseForState(state=S){
 	if(!state)return {id:"opening",label:"Opening majority",text:"Bellisomi has the broadest early coalition, but Vienna is organising a ceiling."};
@@ -1605,7 +1611,16 @@ function renderSelect(){
 		return (!q||hay.includes(q)) && (!f||e.tags.includes(f)) && (!o||e.order===o);
 	});
 	visible.forEach(e=>{
-		const choose=()=>{pickedId=e.id;$("#startbtn").disabled=false;$("#startbtn").textContent=`Choose ${e.short}`;renderSelect()};
+		const choose=()=>{
+			pickedId=e.id;
+			for(const item of grid.children){
+				item.classList.toggle("sel",item===card);
+				item.setAttribute("aria-pressed",String(item===card));
+			}
+			$("#startbtn").disabled=false;
+			$("#startbtn").textContent="Play as "+e.short;
+			card.scrollIntoView?.({block:"nearest",behavior:"instant"});
+		};
 		const card=el("div",{class:"ccard"+(pickedId===e.id?" sel":""),role:"button",tabindex:"0","aria-pressed":String(pickedId===e.id),"aria-label":`Play as ${e.name}`,onclick:choose,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose()}}},
 			el("div",{class:"meta"},el("span",null,`${ORDER_NAME[e.order]} · age ${e.age}`),el("span",{title:"Player difficulty"},stars(e.difficulty))),
 			el("div",{class:"selection-identity",html:`${portraitMarkup(e.id,"selection")}<div><div class="nm">${esc(e.name)}</div><div class="office">${esc(e.office)}</div></div>`}),
@@ -1618,7 +1633,7 @@ function renderSelect(){
 function render(){
 	if(!S)return;
 	const phase=phaseForState();
-	$("#dateLabel").innerHTML = `${esc(ballotDate())}<br>Scrutiny ${toRoman(S.ballotNo+1)} · threshold ${threshold()}`;
+	$("#dateLabel").innerHTML = `${esc(ballotDate())} · Scrutiny ${toRoman(S.ballotNo+1)} · threshold ${threshold()}`;
 	$("#apwrap").innerHTML = hasArrived(S.playerId)?`<span class="ap">AP ${Array.from({length:3},(_,i)=>`<span class="pip ${i>=S.ap?"spent":""}"></span>`).join("")}</span>`:`<span class="ap">travelling · no vote</span>`;
 	$("#phaseLabel").innerHTML=`<b>${esc(phase.label)}</b> · ${esc(phase.text)}`;
 	renderSupportBrief();
@@ -1644,7 +1659,7 @@ function render(){
 }
 function renderLog(){
 	const box=$("#log");
-	box.innerHTML = S.log.map(x=>`<div class="le ${x.cls||""}"><span class="stamp">${esc(x.stamp)}</span>${x.msg}</div>`).join("");
+	box.innerHTML = S.log.map((x,i)=>`<div class="le ${x.cls||""}">${x.stamp===S.log[i-1]?.stamp?"":`<span class="stamp">${esc(x.stamp)}</span>`}${x.msg}</div>`).join("");
 	box.scrollTop=box.scrollHeight;
 }
 function renderRoster(){
@@ -2111,6 +2126,7 @@ function exportChronicle(){
 }
 function renderFactionTabs(){
 	const tabs=$("#factionTabs");
+	$("#activeFilter").textContent=activeFaction==="All"?"All factions":displayLabel(activeFaction);
 	tabs.innerHTML="";
 	FACTIONS.forEach(f=>tabs.appendChild(el("button",{class:f===activeFaction?"active":"","aria-pressed":String(f===activeFaction),onclick:()=>{activeFaction=f;renderFactionTabs();renderRoster()}},displayLabel(f))));
 }

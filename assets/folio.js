@@ -11,17 +11,17 @@ const get=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(_){re
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(_){return false}};
 const remove=k=>{try{localStorage.removeItem(k)}catch(_){}};
 const files={
-  1061:["in-nomine-domini-1061","In Nomine Domini","30–50","Demanding","anselm","Anselm of Baggio was elected Alexander II. His claim was contested until Mantua.","inomine1061.save.v2"],
-  1268:["viterbo-1268","Viterbo","45–75","Demanding","visconti","In 1271 a committee of six chose Tebaldo Visconti, who was away at Acre.","extraOmnesViterbo1268"],
-  1378:["april-1378","The Broken Conclave","15–25","Moderate","prignano","Prignano became Urban VI after the one documented scrutiny. The later election at Fondi began the schism.","eo-1378-save-v1"],
-  1417:["constance-1417","Constance","25–45","Demanding","colonna","Oddone Colonna became Martin V. All six bodies had to give him two thirds separately.","extra-omnes-1417-v1"],
-  1458:["accession-1458","The Accession","15–25","Moderate","piccolomini","Piccolomini became Pius II after accessions on the second scrutiny.","extra-omnes-1458-v1"],
-  1492:["1492","The Keys of Heaven","20–40","First game","borgia","Borgia became Alexander VI on 11 August. The cardinals entered on 6 August.","extra-omnes-1492-save"],
-  1559:["carafa-winter-1559","The Carafa Winter","40–70","Demanding","medici","Giovanni Angelo Medici was elected on Christmas Day as Pius IV after more than three months.","extra-omnes-1559-v1"],
-  1800:["venice-1800","The Island Conclave","25–45","Moderate","chiaramonti","Barnaba Chiaramonti became Pius VII at San Giorgio Maggiore on 14 March 1800.","extra-omnes-venice-1800-v4"],
-  1903:["1903","The Last Veto","20–35","Moderate","sarto","Giuseppe Sarto was elected Pius X on the seventh scrutiny after the veto against Rampolla.","extra-omnes-1903-v1"],
-  1978:["october-1978","October 1978","15–30","First game","wojtyla","Karol Wojtyła became John Paul II on the eighth ballot. Individual papers are simulated.","extra-omnes-1978-v2"],
-  2025:["may-2025","The College of Strangers","25–50","Moderate","prevost","Robert Francis Prevost became Leo XIV on the fourth ballot. Individual votes remain secret.",null]
+  1061:["in-nomine-domini-1061","In Nomine Domini","anselm","Anselm of Baggio was elected Alexander II. His claim was contested until Mantua.","inomine1061.save.v2"],
+  1268:["viterbo-1268","Viterbo","visconti","In 1271 a committee of six chose Tebaldo Visconti, who was away at Acre.","extraOmnesViterbo1268"],
+  1378:["april-1378","The Broken Conclave","prignano","Prignano became Urban VI after the one documented scrutiny. The later election at Fondi began the schism.","eo-1378-save-v1"],
+  1417:["constance-1417","Constance","colonna","Oddone Colonna became Martin V. All six bodies had to give him two thirds separately.","extra-omnes-1417-v1"],
+  1458:["accession-1458","The Accession","piccolomini","Piccolomini became Pius II after accessions on the second scrutiny.","extra-omnes-1458-v1"],
+  1492:["1492","The Keys of Heaven","borgia","Borgia became Alexander VI on 11 August. The cardinals entered on 6 August.","extra-omnes-1492-save"],
+  1559:["carafa-winter-1559","The Carafa Winter","medici","Giovanni Angelo Medici was elected on Christmas Day as Pius IV after more than three months.","extra-omnes-1559-v1"],
+  1800:["venice-1800","The Island Conclave","chiaramonti","Barnaba Chiaramonti became Pius VII at San Giorgio Maggiore on 14 March 1800.","extra-omnes-venice-1800-v4"],
+  1903:["1903","The Last Veto","sarto","Giuseppe Sarto was elected Pius X on the seventh scrutiny after the veto against Rampolla.","extra-omnes-1903-v1"],
+  1978:["october-1978","October 1978","wojtyla","Karol Wojtyła became John Paul II on the eighth ballot. Individual papers are simulated.","extra-omnes-1978-v2"],
+  2025:["may-2025","The College of Strangers","prevost","Robert Francis Prevost became Leo XIV on the fourth ballot. Individual votes remain secret.",null]
 };
 const catalogue=Object.entries(files);
 const recordKey="eo.history.v1";
@@ -56,18 +56,33 @@ function recordAutumn(s){
     matched:s.winner===e.historicalWinner(s.month),seed:s.seed,mandate:e.ambition(s)};
   return remember(r);
 }
-window.EOFolio={recordCareer,passLegacy,recordAutumn};
+// Keep the latest entries whole, even as line lengths change on a phone.
+function showRecent(log){
+  log.classList.add("eo-log");
+  const entries=Array.from(log.children);
+  if(entries.length<=3)return;
+  const older=entries.slice(0,-3);
+  const history=document.createElement("details");
+  const summary=document.createElement("summary");
+  summary.textContent=older.length===1?"One earlier entry":older.length+" earlier entries";
+  const pages=document.createElement("div");
+  pages.append(...older);
+  history.append(summary,pages);
+  log.prepend(history);
+  history.ontoggle=()=>{if(history.open)pages.scrollTop=pages.scrollHeight};
+}
+window.EOFolio={recordCareer,passLegacy,recordAutumn,showRecent};
 function directory(){
   const paths=$(".paths");
   if(!paths)return;
-  const zone=html("div","eo-home","");
-  paths.before(zone);
+  const zone=$("#records"),pending=$("#unfinished");
+  const close=()=>{const el=zone.querySelector("details");if(el)el.open=false};
+  document.addEventListener("click",e=>{if(!zone.contains(e.target))close()});
+  zone.addEventListener("keydown",e=>{if(e.key==="Escape"){close();zone.querySelector("summary")?.focus()}});
   function refresh(){
     const items=get(recordKey),history=Array.isArray(items)?items.filter(x=>x&&typeof x==="object"):[];
     const unfinished=[];
-    for(const [year,[file,title,min,difficulty,,,native]] of catalogue){
-      const a=$('a.card[href="./'+file+'.html"]');
-      if(a&&!a.querySelector(".eo-estimate"))a.querySelector(".open")?.before(html("span","eo-estimate",safe(min+" min · "+difficulty)));
+    for(const [year,[file,title,,,native]] of catalogue){
       const row=get("eo.continue."+year);
       const old=native&&get(native);
       if(row?.active)unfinished.push({at:row.at,label:title+" · "+row.player+" · "+row.label,url:file+".html?resume=folio"});
@@ -81,19 +96,18 @@ function directory(){
     unfinished.sort((a,b)=>b.at-a.at);
     const resumes=unfinished.map(x=>`<a href="./${x.url}">${safe(x.label)} →</a>`).join("");
     const won=history.filter(x=>x.won).length, made=history.filter(x=>x.maker).length, matched=history.filter(x=>x.matched).length;
-    zone.innerHTML=`
-      ${resumes?'<details open><summary>Continue playing</summary><div class="eo-links">'+resumes+'</div></details>':""}
-      <details><summary>My elections · ${history.length} recorded</summary>
+    pending.innerHTML=resumes?'<details open><summary>Continue playing</summary><div class="eo-links">'+resumes+'</div></details>':"";
+    zone.innerHTML=`<details><summary>My elections${history.length?" ("+history.length+")":""}</summary><div class="results">
       <p>${won} elected pope · ${made} as pope-maker · ${matched} historical winners</p>
-      <p>Results stay in this browser. Replaying a saved decision updates that run. The record keeps the latest 300 results. Playing times are estimates.</p>
+      <p>Your last 300 results stay in this browser. Replaying a decision updates the same entry.</p>
       ${history.map(r=>`<div class="eo-line"><b>${safe(r.year)} · ${safe(r.player)}</b><span>${safe(r.winner)}${r.goal?" · "+(r.success?"challenge met":"challenge missed"):""}${r.won?" · elected":r.maker?" · pope-maker":r.mandate?" · personal aim met":""}${r.matched?" · historical":""}</span></div>`).join("")}
-      </details>`;
+      </div></details>`;
   }
   refresh();window.addEventListener("pageshow",refresh);window.addEventListener("storage",refresh);
 }
 const b=window.EOBinding;
 if(!b){directory();return}
-const y=b.year, [file,title,,,historicalId,historical]=files[y];
+const y=b.year, [file,title,historicalId,historical]=files[y];
 const ownKey="eo.continue."+y;
 const objectives={
   history:"Elect the historical candidate",
@@ -467,9 +481,13 @@ function openMenu(){
   dialog.onclose=()=>dialog.remove();
   renderMenu(dialog.querySelector(".eo-menu"),false);dialog.showModal();
 }
+function menuLabel(topic){
+  if(!window.EOPolitics||y===1061)return "Save & replay";
+  return (topic||"Favours")+($("#savebtn,#saveBtn")?" & replay":" · save & replay");
+}
 function addControl(){
   if($("#eo-inplay"))return;
-  const button=html("button","eo-small",window.EOPolitics&&y!==1061?"Favours · save &amp; replay":"Save &amp; replay");
+  const button=html("button","eo-small","");button.textContent=menuLabel();
   button.id="eo-inplay";button.type="button";button.onclick=openMenu;
   const anchor=$("#savebtn,#saveBtn,#rulesbtn2,#quitLink,#btnCode,#rulesBtn2");
   if(anchor)anchor.after(button);
@@ -492,23 +510,47 @@ function launch(opts){
   b.launch(opts.player,opts.extra||[],mode);
   schedule();
 }
+const displaced=[];
+function removeSetup(){
+  // Native radio buttons, labels and handlers stay with the same DOM nodes.
+  while(displaced.length){
+    const [marker,node]=displaced.pop();
+    if(marker.isConnected)marker.replaceWith(node);
+  }
+  $("#eo-setup")?.remove();
+}
 function renderSetup(){
   if($("#eo-setup"))return;
   const anchor=y===1061?$(".title-go"):$("#selgrid");
   if(!anchor)return;
-  const picker=html("div","eo-setup",`<div class="eo-row">
-    ${y===1061?"":'<button type="button" class="eo-random">Random cardinal</button>'}
+  const picker=html("div","eo-setup",`<div class="eo-row eo-summary">
+    <span class="eo-resume"></span>
+    <button type="button" class="eo-disclose" aria-controls="eo-settings" aria-expanded="false">Game options</button>
+    </div><div class="eo-settings" id="eo-settings" hidden>
+    <div class="eo-tools eo-row">
+    ${y===1061?"":'<button type="button" class="eo-random">Play a random cardinal</button>'}
     <button type="button" aria-expanded="false" class="eo-challenge">Set a challenge</button>
-    <span class="eo-resume"></span></div><div class="eo-compose" hidden></div>`);
+    </div><div class="eo-compose" hidden></div></div>`);
   picker.id="eo-setup";anchor.before(picker);
   const settings=window.EOOptions;
-  const controls=picker.querySelector(".eo-row");
-  const lab=html("a","eo-lab","What if…");lab.href="./sandbox.html?year="+y;controls.append(lab);
+  const summary=picker.querySelector(".eo-summary");
+  const controls=picker.querySelector(".eo-tools");
+  const reveal=picker.querySelector(".eo-disclose"),panel=picker.querySelector(".eo-settings");
+  const setOpen=open=>{panel.hidden=!open;reveal.setAttribute("aria-expanded",String(open))};
+  reveal.onclick=()=>setOpen(panel.hidden);
+  for(const node of document.querySelectorAll("[data-eo-options],[data-eo-summary]")){
+    const marker=document.createComment("election setup");
+    node.before(marker);displaced.push([marker,node]);
+    if(node.hasAttribute("data-eo-summary"))summary.insertBefore(node,reveal);
+    else panel.insertBefore(node,controls);
+  }
+  const lab=html("a","eo-lab","Alternative history");lab.href="./sandbox.html?year="+y;controls.append(lab);
   if(y!==1061){
     const level=html("select","eo-level",fieldOptions([["historian","Historian"],["cardinal","Cardinal"],["machiavellian","Machiavellian"]],settings?.difficulty||"cardinal"));
     level.setAttribute("aria-label","Difficulty");level.title="Historian gives you a friendlier hearing. Machiavellian makes canvassing harder and information scarcer.";
     level.onchange=()=>{window.EOOptions={...window.EOOptions,difficulty:level.value}};
-    controls.append(level);
+    const label=html("label","eo-difficulty","Difficulty ");
+    label.append(level);controls.prepend(label);
   }
   const regular=people.filter(c=>!c.optional&&c.playable!==false);
   const random=picker.querySelector(".eo-random");
@@ -541,7 +583,7 @@ function renderSetup(){
     lab.href="./sandbox.html?year="+y+"&"+params.toString();
   }
   if(Object.hasOwn(objectives,params.get("challenge")||"")&&opts.seed){
-    toggle.click();
+    setOpen(true);toggle.click();
     // The received link is a particular draw. To set up another, return to the ordinary chooser.
     for(const control of compose.querySelectorAll("[data-field]"))control.disabled=true;
     compose.append(html("a","eo-new","Set a different challenge"));
@@ -560,7 +602,7 @@ function watch(){
   if(loading)return;
   const start=y===1061?$("#startBtn"):y===2025?$("#cover"):$("#screen-select");
   if(visible(start)){
-    if(game&&finished){game=null;activeChallenge="";$("#eo-setup")?.remove()}
+    if(game&&finished){game=null;activeChallenge="";removeSetup()}
     renderSetup();return
   }
   const s=b.read();if(!s)return;
@@ -579,7 +621,7 @@ function watch(){
   if(window.EOPolitics&&$("#eo-inplay")&&letters?.length){
     const pledge=letters.at(-1);
     const label=pledge.round===rawRounds(s).length?(pledge.call?"Asked ":"Promised ")+labelFor(pledge.to):"Favours";
-    const button=$("#eo-inplay"),text=label+" · save & replay";
+    const button=$("#eo-inplay"),text=menuLabel(label);
     if(button.textContent!==text)button.textContent=text;
   }
   if(!safePoint(s))return;
