@@ -1,8 +1,8 @@
 # Extra Omnes
 
-Single-file browser simulations of historical papal conclaves. Each variant is playable as a standalone HTML page and can also expose a small headless API for regression testing.
+Eleven historical papal elections you can play in your browser. Start with [1492 as Oliviero Carafa](https://kieranmrhunt.github.io/extra-omnes/1492.html?player=carafa) and see if you can beat Borgia without buying a vote.
 
-[Play the series](https://kieranmrhunt.github.io/extra-omnes/) · [Eleven decisions to replay, with sources and save notes](UPDATES.md)
+[Play the series](https://kieranmrhunt.github.io/extra-omnes/) · [Replay guide, historical sources and save notes](UPDATES.md)
 
 ## Variant Status
 
@@ -22,7 +22,11 @@ Single-file browser simulations of historical papal conclaves. Each variant is p
 
 Open `index.html` in a browser, or serve this directory with any static file server.
 
-The games need no build step or runtime package. Their typography requests Google Fonts when online and falls back to local serif/monospace faces when offline. Engine changes should remain testable through explicit exports such as `runHeadless`, `initState`, and ballot-resolution functions.
+The five trails under **Through history** link related elections. You can follow Borgia from his first conclave in 1458 to his election in 1492, for instance. Each game has its own save.
+
+In 1492, **Replay this seed** brings you back to the selection screen with the same seed, cardinal and optional electors. A link such as `1492.html?player=borgia&seed=test&extra=mila` preselects that setup. Repeat `extra` to invite more than one absentee.
+
+Each game fits in a single HTML file. There’s nothing to install. Offline, the browser uses local fonts in place of Google Fonts. The tests call the same game code through functions such as `runHeadless` and `initState`.
 
 ## Regression Harness
 
@@ -33,6 +37,8 @@ Run the quick checks with Node 22. These include the two-seed engine pass, the s
 ```bash
 npm test
 ```
+
+Run `npm run test:balance` to compare three approaches to October 1978 over the same 20 seeds. Villot always votes for Benelli. He either passes, tries to promote Benelli three times or canvasses different groups across the first two scrutinies. `npm test` includes a shorter version.
 
 Run representative-player soak tests before publishing engine or balance changes:
 
@@ -62,7 +68,7 @@ The harness fails on:
 
 The report also prints winner distributions and ballot-count summaries. Threshold policy is variant-specific: October 1978 uses the two-thirds-plus-one rule in Paul VI's *Romano Pontifici Eligendo*. The minimal-DOM bootstrap and presentation-RNG probes catch common integration errors, but they do not replace a final play-through in a current browser.
 
-The Chromium smoke suite covers every selection screen at a 390-pixel mobile viewport, checks horizontal geometry and runtime errors, exercises dialog focus trapping and restoration, verifies the 1458 faction strip, and guards the Carafa game's mobile start position:
+The Chromium suite checks every selection screen at a width of 390 pixels. It also tests the historical trails, the oral vote in 1378, the 1492 bargains and tally, the 1978 appeal, keyboard focus and several desktop and mobile layouts.
 
 ```bash
 npm ci
@@ -76,29 +82,23 @@ Carafa Winter can end without a pope. The harness reports those seeds separately
 
 For targeted tests of one edition, run a command such as `node tests/regressions.js 1417`. The test callbacks use the real game scripts and a simulated DOM. Run the Chromium suite separately to check layout and keyboard behaviour.
 
-## Seed and Replay Semantics
+## Replaying a game
 
-A seed should determine hidden initial variance and ballot randomness. Rendering, opening dossiers, filtering rosters, and resizing must not consume simulation randomness or change future ballots.
+The seed controls the starting conditions and the random draws during play. Opening a dossier, filtering the list of electors or resizing the window must leave the next vote unchanged.
 
 For any variant with a headless API, repeated calls with the same seed and action path should produce byte-identical ballot histories.
 
 ## Cross-Variant Scoring
 
-Endings expose a common **Series score** from 0 to 100. It is the number intended for comparison between years. Variants that were designed on a 100-point rubric use that total directly; older role-based games map their role-normalised verdict band onto the same scale. A narrow papal victory therefore remains a strong series result, while a masterful kingmaker or exemplary conscience can also score highly without being elected.
+Use the **Series score** out of 100 to compare elections. Some games already award points out of 100. Others convert your result according to the role you played. You can score highly as a kingmaker even if you never come close to being elected.
 
-Edition-specific **role points** remain visible beneath the common score. They explain the local arithmetic but should not be compared directly between conclaves: a vote, promise, objective or act of restraint has deliberately different weight in 1268, 1492 and 1903. This calibration changes presentation, not ballot utility or election balance.
+The **role points** underneath explain how you did in this particular election. A promise carries different weight in 1268 and 1492, so those figures don’t compare directly. The conversion has no effect on the votes.
 
-## Historical Scripting
+## Historical sources
 
-These games mix historical reconstruction with counterfactual play. Each variant should make clear which mechanics are:
+The notes in each game distinguish the surviving records from our estimates of alliances and private votes. They also explain which events follow the historical timetable and where you can change the outcome.
 
-- roster facts;
-- inferred relationships or blocs;
-- procedural constraints;
-- deliberately scripted historical pressure;
-- sandboxable abstractions.
-
-### Provenance spine
+### Sources by election
 
 - **Directory artwork:** Semeghini Defendi, *Il Conclave del 1878: La sala dello scrutinio nella Cappella Sistina*, first published in *L'Illustrazione Italiana* in March 1878; public domain via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Il_Conclave_del_1878._La_sala_dello_scrutinio_nella_Cappella_Sistina_(xilografia).jpg). The deployed WebP is resized and compressed from the archival scan.
 - **1061–64:** Nicholas II's *In nomine Domini*; Peter Damian's letters and *Disceptatio synodalis*; Benzo of Alba, Bonizo of Sutri, Berthold of Reichenau and the Roman annals, read as partisan accounts; Hans-Walter Klewitz and Rudolf Hüls for the reconstructed cardinal-bishop roster; modern studies by Tilmann Schmidt and later scholarship on the Roman reform group. The decree gives the cardinal-bishops the initiative, then calls in the cardinal clerics and retains the assent of the remaining clergy and Roman people. No individual attendance or voting roll survives. The game therefore labels the six names, all private positions, the four-person readiness rule and each support estimate as reconstruction or model, while fixing the securely dated historical course in its historical mode.

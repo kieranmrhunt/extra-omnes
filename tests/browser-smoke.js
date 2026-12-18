@@ -554,14 +554,177 @@ async function checkMay2025Start(browser, baseUrl) {
 	}
 }
 
+async function check1978Appeal(browser, baseUrl) {
+	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
+	page.setDefaultTimeout(5500);
+	try {
+		await page.goto(baseUrl + "/october-1978.html", {waitUntil:"domcontentloaded"});
+		await page.locator("#selgrid .ccard").filter({hasText:"Jean-Marie Villot"}).click();
+		await page.locator("#seedin").fill("study-0");
+		await page.locator("#startbtn").click();
+		const pick = name => page.getByRole("dialog").getByRole("button", {name});
+		await page.locator("#actNetwork").click();
+		await pick(/^Benelli /).click();
+		await pick(/^Roman Curia /).click();
+		await pick(/^The Curia will be governed/).click();
+		await page.locator("#actFloat").click();
+		await pick(/^Benelli /).click();
+		assert(await page.evaluate(() => window.__om.getState().ap === 1), "1978: incorrect cost for a network and public appeal");
+		await page.locator("#actFloat").click();
+		assert(await pick(/^Benelli /).isDisabled(), "1978: repeated promotion offered");
+		await pick(/^Close dialog$/).click();
+		await page.locator("#saveBtn").click();
+		await page.reload({waitUntil:"domcontentloaded"});
+		await page.locator("#resumeBtn").click();
+		await page.locator("#actNetwork").click();
+		await pick(/^Benelli /).click();
+		assert(await pick(/^Roman Curia /).isDisabled(), "1978: lost the earlier hearing on reload");
+		assert(!pageErrors.length, "1978: " + pageErrors.join(", "));
+	} finally {
+		await context.close();
+	}
+}
+
+async function check1492Bargains(browser, baseUrl) {
+	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
+	page.setDefaultTimeout(5500);
+	try {
+		await page.goto(baseUrl + "/1492.html?player=borgia&seed=test&debug=1", {waitUntil:"domcontentloaded"});
+		const button = name => page.getByRole("button", {name});
+		const dialog = page.getByRole("dialog");
+		const firstAnswer = dialog.locator(".choices button").first();
+		const inspect = () => page.evaluate(() => [window.S.rng.state, window.S.ap, window.S.scrutinies.length].join("-"));
+		await button(/Enter the conclave as Borgia/).click();
+		await button(/So it shall be/).click();
+		await button(/Sign the limit on new cardinals/).click();
+		await button(/Leave it furnished/).click();
+		await page.locator("#daybtn").click();
+		await page.locator("#a-coll").click();
+		await button(/^Riario /).click();
+		await button(/Sound him out/).click();
+		const first = await inspect();
+		await page.locator("#bookbtn").click();
+		await button(/^Reports$/).click();
+		await dialog.locator(".folio-row", {hasText:"Riario"}).click();
+		await button(/Seek a colloquy with Riario/).click();
+		await button(/Make him an offer/).click();
+		assert(await inspect() === first, "1492: reading a dossier or opening an offer spent time or randomness");
+		await dialog.locator("label", {hasText:"Vice-Chancellorship"}).locator("input").check();
+		await dialog.locator("input[value=written]").check();
+		await button(/^Make the offer$/).click();
+		await page.locator("#bookbtn").click();
+		assert(await dialog.getByText(/You offered.*Vice-Chancellorship/).count() === 1, "1492: the ledger lost Riario's offer");
+		assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "1492: ledger overflow");
+		await page.keyboard.press("Escape");
+		await page.locator("#savebtn").click();
+		await page.reload({waitUntil:"domcontentloaded"});
+		await page.locator("#resumebtn").click();
+		let visited = false, history = false;
+		for (let i = 0; i < 145; i++) {
+			if (await page.locator("#screen-end").isVisible()) break;
+			if (await dialog.isVisible()) {
+				const title = await dialog.locator("h3").first().innerText();
+				if (title.includes("Two claims")) {
+					await button(/Buy back the promise/).click();
+					visited = true;
+				} else if (title.includes("Your Ballot")) {
+					await button(/Cast a blank ballot/).click();
+				} else if (title.includes("Will You Accede")) {
+					await button(/I keep my seat/).click();
+				} else if (await firstAnswer.isVisible()) await firstAnswer.click();
+				else await dialog.locator(".tgrid button").first().click();
+			} else if (await page.locator("#ceremony").isVisible()) {
+				await page.locator("#cer-controls button, .overlay .choices button").first().waitFor();
+				if (!await dialog.isVisible()) await page.locator("#cer-controls button").click();
+			} else if (visited && !history && await page.evaluate(() => window.S.scrutinies.length >= 2)) {
+				await page.locator("#tab-tally").click();
+				const before = await inspect();
+				await page.locator("#historybtn").click();
+				await dialog.locator(".chart-selector").selectOption("riario");
+				await dialog.getByRole("button", {name:"Scrutiny 1",exact:true}).click();
+				assert(await dialog.locator("svg circle").count() >= 2 && !await dialog.locator(".chart-names").count(), "1492: incomplete curve or unsealed papers");
+				assert(await dialog.locator(".chart-notes").count() && !await dialog.getByText(/Simulated papers/).count(), "1492: missing public notes or premature roll disclosure");
+				assert(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "1492: chart overflow");
+				await page.keyboard.press("Escape");
+				assert(await inspect() === before, "1492: history changed the game");
+				history = true;
+			} else await page.locator("#daybtn").click();
+		}
+		assert(visited && history && await page.locator("#screen-end").isVisible(), "1492: missing settlement, history or ending");
+		const score = await page.locator("#endscore").innerText();
+		await page.locator("#epilogue button").first().click();
+		assert(score === await page.locator("#endscore").innerText(), "1492: epilogue rewrote score");
+		await page.locator("#reviewbtn").click();
+		assert(await dialog.locator(".chart-names").count() === 1, "1492: could not inspect the final rolls");
+		await page.keyboard.press("Escape");
+		await page.locator("#replay").click();
+		await button(/Enter the conclave as Borgia/).waitFor();
+		assert(await page.locator("#seedin").inputValue() === "test", "1492: replay lost seed");
+		assert(!pageErrors.length, "1492: " + pageErrors.join(", "));
+	} catch (error) {
+		throw Error([error.message, ...pageErrors, await page.locator(".overlay h3").allTextContents()].join(" / "));
+	} finally {
+		await context.close();
+	}
+}
+
+async function check1378OralScrutiny(browser, baseUrl) {
+	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
+	try {
+		await page.goto(baseUrl + "/april-1378.html", { waitUntil: "domcontentloaded" });
+		await page.locator("#seedInput").fill("test");
+		await page.locator(".selcard").filter({ hasText: "Pedro Martínez de Luna" }).click();
+		await page.locator("#startBtn").click();
+		await page.locator("#decOpts button").filter({ hasText: "Admit them" }).click();
+		await page.locator("#decOpts button").filter({ hasText: "Temporise" }).click();
+		await page.locator("#ballotBtn").click();
+		await page.locator("#votePick").waitFor();
+		const before = await page.evaluate(() => {
+			const state = window.__om.getState();
+			return { heard: state.oral.votes.length, history: state.history.length, tally: state.oral.counts.prignano, active: document.activeElement.id };
+		});
+		assert(before.heard === 15 && before.history === 0 && before.tally === 13 && before.active === "votePick", "1378: De Luna did not take the floor after the first fifteen electors");
+		assert(await page.locator("#votePick option[value='deluna']").count() === 0, "1378: a self-vote was offered");
+		assert(await page.locator("#modal").evaluate(el => el.scrollWidth <= el.clientWidth + 1), "1378: oral scrutiny overflows the mobile dialog");
+		await page.keyboard.press("Escape");
+		assert(await page.locator("#voiceChoice").isVisible(), "1378: Escape abandoned a live vote");
+		const count = await page.locator("#voiceCount").innerText();
+		await page.reload({ waitUntil: "domcontentloaded" });
+		await page.locator("#continueBtn").click();
+		assert(await page.locator("#voiceCount").innerText() === count, "1378: reload changed the earlier voices");
+		await page.locator("#votePick").selectOption("prignano");
+		assert((await page.locator("#voicePreview").innerText()).includes("14"), "1378: preview omits the player's voice");
+		await page.locator("#speakBtn").click();
+		await page.locator("#voiceSkip").click();
+		assert(await page.locator("#lastscrut tr.me").innerText().then(text => text.includes("Prignano")), "1378: the spoken name was lost");
+		assert(await page.locator("#decision").isVisible(), "1378: no announcement decision after election");
+		assert(!pageErrors.length, "1378 browser errors: " + pageErrors.join(", "));
+	} finally {
+		await context.close();
+	}
+}
+
 async function checkIndexGeometry(browser, baseUrl, viewport) {
 	const { context, page, pageErrors } = await preparePage(browser, viewport);
 	try {
 		await page.goto(`${baseUrl}/index.html`, { waitUntil: "domcontentloaded" });
 		assert(await page.locator("a.card").count() === VARIANTS.length, "index.html: directory card count is wrong");
+		for (const route of ["borgia","schism","crowns","world","rules"]) {
+			await page.locator("#trail").selectOption(route);
+			assert(await page.locator("#itineraries ol:visible").count() === 1 && await page.locator("#"+route).isVisible(), "index.html: wrong trail");
+			assert((await pageGeometry(page)).scrollWidth <= viewport.width + 2, "index.html: trail overflow");
+		}
 		if (viewport.width <= 600) await assertMobileSafeArea(page, "index.html");
 		const geometry = await pageGeometry(page);
 		assert(geometry.scrollWidth <= geometry.innerWidth + 2, `index.html: ${viewport.width}px layout overflows horizontally`);
+		if (viewport.width <= 600) {
+			await page.locator("#trail").selectOption("borgia");
+			await page.locator("#borgia a").first().click();
+			await page.locator('.selcard[aria-pressed="true"]', {hasText:"Rodrigo de Borja"}).waitFor({timeout:4500});
+		} else {
+			await page.locator(".first-game").click();
+			await page.getByRole("button", {name:/Enter the conclave as Carafa/}).waitFor({timeout:4500});
+		}
 		assert(pageErrors.length === 0, `index.html: browser error: ${pageErrors.join("; ")}`);
 	} finally {
 		await context.close();
@@ -579,8 +742,11 @@ async function main() {
 		const selections = [];
 		await checkIndexGeometry(browser, baseUrl, { width: 390, height: 844 });
 		await checkIndexGeometry(browser, baseUrl, { width: 1365, height: 768 });
+		await check1978Appeal(browser, baseUrl);
+		await check1492Bargains(browser, baseUrl);
 		for (const file of VARIANTS) selections.push(await smokeSelection(browser, baseUrl, file));
 		await checkDialogFocus(browser, baseUrl, "april-1378.html", "#rulesBtn");
+		await check1378OralScrutiny(browser, baseUrl);
 		await checkDialogFocus(browser, baseUrl, "constance-1417.html", "#helpSelect");
 		await check1061FixedRole(browser, baseUrl);
 		await checkCarafaStart(browser, baseUrl);
@@ -592,7 +758,7 @@ async function main() {
 		await checkStickyChooser(browser, baseUrl, "1903.html");
 		await checkStickyChooser(browser, baseUrl, "october-1978.html");
 		await checkMay2025Start(browser, baseUrl);
-		console.log(JSON.stringify({ variants: selections, checks: ["mobile-and-desktop-geometry", "all-card-selection-ages", "dialog-focus", "1061-fixed-role-start", "chooser-return", "sticky-portrait-stacking", "carafa-start-and-play-loop", "carafa-desktop-persistent-soundings", "carafa-morone-opening", "carafa-tournon-feast-ending", "1458-filter-strip", "2025-mobile-start-and-dossier"] }, null, 2));
+		console.log(JSON.stringify({ variants: selections, checks: ["mobile-and-desktop-geometry", "historical-trails", "all-card-selection-ages", "dialog-focus", "1061-fixed-role-start", "1378-oral-turn", "1492-bargains-and-history", "1978-appeal", "chooser-return", "sticky-portrait-stacking", "carafa-start-and-play-loop", "carafa-desktop-persistent-soundings", "carafa-morone-opening", "carafa-tournon-feast-ending", "1458-filter-strip", "2025-mobile-start-and-dossier"] }, null, 2));
 	} finally {
 		if (browser) await browser.close();
 		await new Promise((resolve) => server.close(resolve));

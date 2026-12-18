@@ -508,7 +508,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div class="over">Sistine Chapel · MCMIII</div>
 		<h1>EXTRA <em>OMNES</em></h1>
 		<div class="scenario">The Last Veto</div>
-		<p class="sub">Leo XIII is dead after twenty-five years. Sixty-two cardinals enter the Sistine Chapel; sixty-one received their red hats from him. In a Kraków cardinal’s pocket lies an emperor’s veto the Holy See has never recognised. Forty-two votes make a pope.</p>
+		<p class="sub">Leo XIII is dead after twenty-five years. Of the 62 cardinals entering the Sistine Chapel, he appointed 61. It takes 42 of them to elect his successor. The cardinal from Kraków has an instruction in his pocket from a man who has no vote at all.</p>
 		<a class="directory-link" href="./index.html">← Conclave directory</a>
 	</div>
 	<div class="selbar">
@@ -672,16 +672,16 @@ function elector(rank,id,short,name,country,age,order,office,tags,papabile,diffi
 
 const ELECTORS = [
 	elector(1,"oreglia","Oreglia","Luigi Oreglia di Santo Stefano","Italy",75,"B","Dean of the College and Camerlengo",["Curia","Diplomats","Independent","Papabile"],6,3,"Rampolla’s chief opponent, yet a defender of the College against any secular veto."),
-	elector(2,"serafino","S. Vannutelli","Serafino Vannutelli","Italy",68,"B","Sub-Dean and Major Penitentiary",["Curia","Diplomats","Leonian","Papabile"],7,3,"A senior diplomatic papabile whose four opening votes reveal a small, real constituency."),
+	elector(2,"serafino","S. Vannutelli","Serafino Vannutelli","Italy",68,"B","Sub-Dean and Major Penitentiary",["Curia","Diplomats","Leonian","Papabile"],7,3,"Four votes on the first ballot in 1903. Where would you look for the other 38?"),
 	elector(3,"mocenni","Mocenni","Mario Mocenni","Italy",80,"B","Cardinal-bishop of Sabina; former Substitute of State",["Curia","Diplomats","Leonian"],3,5,"An elderly curialist with long diplomatic experience."),
 	elector(4,"agliardi","Agliardi","Antonio Agliardi","Italy",70,"B","Vice-Chancellor; former nuncio at Vienna",["Curia","Diplomats","Independent","Papabile"],6,3,"The broker who proposes that German-speaking opponents of Rampolla transfer from Gotti to Sarto."),
 	elector(5,"vincenzo","V. Vannutelli","Vincenzo Vannutelli","Italy",66,"B","Cardinal-bishop of Palestrina",["Curia","Diplomats","Leonian","Papabile"],5,4,"A widely travelled diplomat with links from Portugal to Russia."),
-	elector(6,"satolli","Satolli","Francesco Satolli","Italy",64,"B","Prefect of Studies; former delegate to the United States",["Curia","Diplomats","Diocesan"],5,3,"A bridge to the foreign pastors who later assures the College that Sarto will accept."),
+	elector(6,"satolli","Satolli","Francesco Satolli","Italy",64,"B","Prefect of Studies; former delegate to the United States",["Curia","Diplomats","Diocesan"],5,3,"He knows the American bishops. When Sarto hesitates, Satolli can reassure his supporters that he will accept."),
 	elector(7,"neto","Neto","José Sebastião de Almeida Neto OFM","Portugal",62,"P","Patriarch of Lisbon",["Religious","Diocesan"],3,5,"Franciscan patriarch and protopriest of the College."),
 	elector(8,"capecelatro","Capecelatro","Alfonso Capecelatro di Castelpagano Orat.","Italy",79,"P","Archbishop of Capua and Vatican Librarian",["Religious","Curia","Leonian","Papabile"],5,4,"An Oratorian scholar who receives two votes in the opening scrutiny."),
-	elector(9,"langenieux","Langénieux","Benoît-Marie Langénieux","France",78,"P","Archbishop of Reims",["Diocesan","Leonian"],3,5,"A senior French metropolitan aligned with continuity in diplomacy."),
-	elector(10,"gibbons","Gibbons","James Gibbons","USA",80,"P","Archbishop of Baltimore",["Diocesan","Independent"],4,4,"The first United States cardinal to take part in a conclave; a potential transatlantic bridge."),
-	elector(11,"rampolla","Rampolla","Mariano Rampolla del Tindaro","Italy",59,"P","Former Secretary of State; Archpriest of St Peter’s",["Curia","Diplomats","Leonian","Independent","Papabile"],10,1,"Leo XIII’s principal collaborator: experienced, Francophile, formidable and polarising."),
+	elector(9,"langenieux","Langénieux","Benoît-Marie Langénieux","France",78,"P","Archbishop of Reims",["Diocesan","Leonian"],3,5,"He would like the next pope to continue Leo XIII’s dealings with France."),
+	elector(10,"gibbons","Gibbons","James Gibbons","USA",80,"P","Archbishop of Baltimore",["Diocesan","Independent"],4,4,"The first American cardinal to vote in a conclave. Whom will Baltimore back?"),
+	elector(11,"rampolla","Rampolla","Mariano Rampolla del Tindaro","Italy",59,"P","Former Secretary of State; Archpriest of St Peter’s",["Curia","Diplomats","Leonian","Independent","Papabile"],10,1,"He spent years conducting Leo XIII’s diplomacy. His dealings with France have won him few friends in Vienna."),
 	elector(12,"richard","Richard","François-Marie-Benjamin Richard de la Vergne","France",84,"P","Archbishop of Paris",["Diocesan","Leonian"],3,5,"The oldest French metropolitan in a disciplined national contingent."),
 	elector(13,"goossens","Goossens","Pierre-Lambert Goossens","Belgium",76,"P","Archbishop of Mechelen",["Diocesan","Leonian"],3,5,"A Belgian metropolitan with curial committee experience."),
 	elector(14,"gruscha","Gruscha","Anton Josef Gruscha","Austria-Hungary",82,"P","Archbishop of Vienna",["Diocesan","Independent"],3,5,"Franz Joseph’s first intended veto-bearer, who refuses the task on principle and friendship."),
@@ -859,15 +859,15 @@ function electorateAppeal(S,candidateId,useBase){
 }
 
 function objectiveFor(electorRecord){
-	if(electorRecord.id==="rampolla")return {kind:"rampolla",title:"Continuity without submission",text:"Win the tiara, or preserve the Leonian course while making the imperial veto visibly futile."};
-	if(electorRecord.id==="sarto")return {kind:"sarto",title:"Accept only as a cross",text:"Win without appearing to manufacture your own candidacy, or secure a free pastoral settlement."};
-	if(electorRecord.id==="gotti")return {kind:"gotti",title:"The disciplined alternative",text:"Win, or prevent Rampolla while keeping the election from becoming an imperial appointment."};
-	if(electorRecord.id==="puzyna")return {kind:"puzyna",title:"The secretum",text:"Block Rampolla without leaving the College visibly governed from Vienna."};
-	if(electorRecord.id==="oreglia")return {kind:"oreglia",title:"Opponent, not courtier",text:"Block Rampolla and preserve the freedom of the College."};
-	if(electorRecord.country==="France" || hasTag(electorRecord,"Leonian"))return {kind:"continuity",title:"The Leonian inheritance",text:"Elect Rampolla or another candidate credible as a continuation of Leo XIII’s diplomatic course."};
-	if(hasTag(electorRecord,"Diocesan"))return {kind:"pastoral",title:"Government from the diocese",text:"Elect a diocesan pastor rather than a purely Roman administrator."};
+	if(electorRecord.id==="rampolla")return {kind:"rampolla",title:"Continuity without submission",text:"Win, or elect a supporter of Leo XIII’s policies with the College’s freedom at 55 or more."};
+	if(electorRecord.id==="sarto")return {kind:"sarto",title:"Accept only as a cross",text:"Win, or elect a diocesan bishop with the College’s freedom at 55 or more. Openly campaigning for yourself will hurt your chances."};
+	if(electorRecord.id==="gotti")return {kind:"gotti",title:"The disciplined alternative",text:"Win, or defeat Rampolla and either elect a member of a religious order or keep the College’s freedom at 60 or more."};
+	if(electorRecord.id==="puzyna")return {kind:"puzyna",title:"The secretum",text:"Keep Rampolla out and the College’s freedom at 48 or more."};
+	if(electorRecord.id==="oreglia")return {kind:"oreglia",title:"Oreglia’s independence",text:"Keep Rampolla out and the College’s freedom at 58 or more."};
+	if(electorRecord.country==="France" || hasTag(electorRecord,"Leonian"))return {kind:"continuity",title:"The Leonian inheritance",text:"Elect Rampolla or another supporter of Leo XIII’s foreign policy."};
+	if(hasTag(electorRecord,"Diocesan"))return {kind:"pastoral",title:"Government from the diocese",text:"Elect a diocesan bishop from outside the Curia."};
 	if(hasTag(electorRecord,"Religious"))return {kind:"religious",title:"A rule of life",text:"Elect a religious or a candidate with a clearly spiritual, non-court programme."};
-	if(hasTag(electorRecord,"Diplomats"))return {kind:"independence",title:"Diplomacy without capture",text:"Preserve the College’s freedom while avoiding a diplomatic rupture."};
+	if(hasTag(electorRecord,"Diplomats"))return {kind:"independence",title:"Diplomacy without capture",text:"Keep the College’s freedom at 58 or more and court pressure below 65."};
 	return {kind:"influence",title:"A name that can govern",text:"Win the tiara or help elect a candidate whose final programme resembles your own."};
 }
 
@@ -885,13 +885,13 @@ const BASE_METRICS={
 const MODE_COPY={
 	historical:{
 		label:"Historical pressure",
-		selection:"Each of the seven documented aggregate counts is the starting point for its scrutiny. Your actions and the pressure dials can bend that path, but the surviving record keeps a strong gravitational pull.",
-		header:"historical anchor"
+		selection:"Each of the first seven ballots starts from the recorded totals for that round. You can change the result, though a good showing on Saturday may count for rather less on Sunday.",
+		header:"historical count"
 	},
 	open:{
 		label:"Open conclave",
-		selection:"Only the documented opening count seeds the room. Later support grows from the preceding simulated scrutiny, so interventions and pressure dials have their full effect.",
-		header:"open evolution"
+		selection:"Only the first ballot starts from the recorded totals. Thereafter each count depends on the last one and on what you do between votes.",
+		header:"open conclave"
 	}
 };
 function initState(playerId,seed,mode){
@@ -931,8 +931,8 @@ function initState(playerId,seed,mode){
 			satolliAssurance:false
 		}
 	};
-	addLog(S,"Sixty-two cardinals enter beneath sixty-four violet canopies. Oreglia alone is not a creature of Leo XIII; his canopy is not lowered in mourning for the dead pope.","event","31 July · enclosure");
-	addLog(S,"Rampolla begins as favourite, Gotti as the organised alternative, and Sarto as a quiet diocesan possibility. The College has elected the young Rafael Merry del Val as secretary — an early reverse for Rampolla’s network.","","31 July · enclosure");
+	addLog(S,"Sixty-four violet canopies for sixty-two cardinals. Oreglia alone owes his red hat to a previous pope.","event","31 July · enclosure");
+	addLog(S,"Rampolla is favourite. His opponents favour Gotti, though you also hear the name of Sarto of Venice. The choice of the young Rafael Merry del Val as secretary is an early setback for Rampolla.","","31 July · enclosure");
 	return S;
 }
 function addLog(S,message,cls,stamp){
@@ -1607,7 +1607,7 @@ function scoreGame(S){
 	const achieved=objectiveAchieved(S);
 	add(votesReceived*3,"Votes cast for you across all scrutinies");
 	add(ballotsForWinner*8,"Your ballots for the eventual winner");
-	if(S.player.endorsedId===winnerId && winnerId!==S.playerId)add(45,"You finished behind the winning cause");
+	if(S.player.endorsedId===winnerId && winnerId!==S.playerId)add(45,"You endorsed the eventual winner");
 	if(winnerId===S.playerId)add(220,"Elected Supreme Pontiff");
 	if(achieved)add(60,"Private objective achieved");
 	const standing=Math.max(0,Math.round(((S.metrics.stature+S.metrics.trust)/2-42)*1.2));
@@ -1620,13 +1620,13 @@ function scoreGame(S){
 	else if(achieved)kind="principled";
 	else if(ballotsForWinner)kind="survivor";
 	const bands={
-		pope:[[420,"MAGISTERIAL","A pontificate begun from commanding personal authority."],[330,"COMMANDING","The tiara is yours and the College has given you room to govern."],[250,"SECURE","Elected with a credible hand on the keys."]],
-		kingmaker:[[190,"MASTERFUL","The new pope has your support and the College knows your hand mattered."],[145,"STRONG","You built and sustained a winning cause."],[105,"CAPABLE","You read the settlement and helped it hold."]],
-		principled:[[150,"EXEMPLARY","Your private aim survived the pressure of the veto and the ballots."],[110,"PRINCIPLED","You did not win the room, but you preserved what mattered to your role."],[75,"CREDITABLE","A limited but coherent success."]],
-		survivor:[[95,"DEFT","You joined the settlement before the doors opened."],[55,"ADEQUATE","You found the winning side, if late."]],
-		outmanoeuvred:[[90,"DEFIANT","Your cause lost, but it made the eventual settlement work for victory."],[45,"STUBBORN","You remained present without shaping the final coalition."]]
+		pope:[[420,"MAGISTERIAL","You can afford to disappoint a few of the men who elected you."],[330,"COMMANDING","The College has given you a good deal of latitude. Use it while it lasts."],[250,"SECURE","You have the votes. Now you have to appoint a Secretary of State."]],
+		kingmaker:[[190,"MASTERFUL","The new pope has a fair idea how much he owes you."],[145,"STRONG","You backed the man who will now appoint his ministers."],[105,"CAPABLE","You gave the winner your support. He may remember it."]],
+		principled:[[150,"EXEMPLARY","You got what you came to Rome for. Somebody else gets the tiara."],[110,"PRINCIPLED","The election went your way on the point that mattered most to you."],[75,"CREDITABLE","You achieved your private aim. The rest was for others to settle."]],
+		survivor:[[95,"DEFT","You judged the change of mood in time to put the winner on your paper."],[55,"ADEQUATE","At least one of your papers bore the right name."]],
+		outmanoeuvred:[[90,"DEFIANT","Your opponents had to find their 42 votes without you."],[45,"STUBBORN","You held out. The majority managed without you."]]
 	};
-	const fallbacks={pope:["NARROW","The tiara is yours, though your authority will need building."],kingmaker:["MODEST","A hand in the winning coalition, lighter than it might have been."],principled:["QUIET","Your aim survived only faintly."],survivor:["BARE","You turned with the room at the last moment."],outmanoeuvred:["ROUTED","The final settlement passed you by."]};
+	const fallbacks={pope:["NARROW","You have a pope’s authority, on paper at least."],kingmaker:["MODEST","Yours was one of many voices in his favour."],principled:["QUIET","You secured the one thing you set out to achieve."],survivor:["BARE","You voted for the winner once."],outmanoeuvred:["ROUTED","You will have to take your chances with a pope you opposed."]};
 	let verdict=null;
 	(bands[kind]||[]).some(function(band){
 		if(total>=band[0]){verdict={grade:band[1],line:band[2]};return true}
@@ -1997,13 +1997,13 @@ function alignmentPanelHtml(candidateId){
 	const alignment=alignmentWithPlayer(S,candidateId);
 	const networkText=alignment.shared.length
 		? "Shared modelled networks: <b>"+alignment.shared.map(esc).join(" · ")+"</b>."
-		: "You share no modelled network; the score comes from compatibility across the six profile axes.";
+		: "You belong to different groups. The score compares your views on six questions.";
 	const shift=alignment.delta
 		? "<div class='alignment-shift'><b>Current programme fit: "+alignment.currentScore+"%</b> ("+(alignment.delta>0 ? "+" : "")+alignment.delta+"). This can move when a programme is attached to the candidacy; baseline affinity does not.</div>"
 		: "";
 	return "<div class='alignment-summary'><b>"+esc(alignment.label)+"</b><span>"+alignment.score+"% baseline affinity</span></div>"+
 		"<div class='alignment-track'><span style='width:"+alignment.score+"%'></span></div>"+
-		shift+"<p class='dim'>"+networkText+" Baseline affinity is fixed political and governing compatibility, not friendship and not a promise of a vote.</p>";
+		shift+"<p class='dim'>"+networkText+" Affinity compares your views at the start of the conclave. Even a close ally may vote for someone else.</p>";
 }
 function chooseElector(title,callback,options){
 	const opts=options||{};
@@ -2158,21 +2158,21 @@ function renderLog(){
 	host.scrollTop=host.scrollHeight;
 }
 function decisionCopy(){
-	if(S.ballotNo===0)return {title:"Establish a credible lane",body:"Rampolla owns continuity; Gotti owns organised opposition. You can strengthen a candidacy, build a bridge, or learn where the room actually stands."};
-	if(S.ballotNo===1)return {title:"The opposition is not yet a settlement",body:"Gotti has weight but a ceiling. Agliardi and Kopp are testing whether Sarto can unite German-speaking and north-Italian electors."};
-	if(S.ballotNo===2 && !S.flags.vetoResolved)return {title:"An emperor’s paper",body:"Puzyna’s instruction can no longer remain hidden. The legal freedom of the College and the diplomatic cost of defiance are about to collide."};
+	if(S.ballotNo===0)return {title:"Who can get to 42?",body:"Start by taking soundings. How many of Gotti’s supporters want him elected, and how many simply want to keep Rampolla out?"};
+	if(S.ballotNo===1)return {title:"Where might Gotti’s votes go?",body:"Agliardi and Kopp are asking the German speakers and the northern Italians whether they would consider Sarto."};
+	if(S.ballotNo===2 && !S.flags.vetoResolved)return {title:"An emperor’s paper",body:"Franz Joseph wants Rampolla ruled out. Before the third ballot Puzyna must decide what to do with the Emperor’s instruction."};
 	if(S.ballotNo===4 && S.flags.vetoDelivered){
 		const votes=S.lastCounts.rampolla||0;
 		if(S.flags.protest==="rally")return {title:"Your public test",body:"Rampolla needs "+Math.max(1,votes)+" on scrutiny V to vindicate your challenge. Promotion and court diplomacy are still open."};
 		if(!S.flags.protest)return {title:"Sunday evening · Perraud’s protest",body:"Rampolla has "+votes+" of 42 needed. The French reject the veto. You have until scrutiny V to decide whether to join them."};
 	}
-	if(S.flags.vetoDelivered && S.ballotNo<=4)return {title:"Reject a right; reckon with a fact",body:"The veto does not disqualify Rampolla. Public outrage helps him first; fear of beginning a pontificate against Vienna may help a third name later."};
-	if(S.flags.sartoCrisis && !S.flags.sartoConsent)return {title:"Will Sarto accept?",body:"A campaign would destroy the reason electors trust him. A respected intermediary may turn refusal into submission without turning humility into theatre."};
+	if(S.flags.vetoDelivered && S.ballotNo<=4)return {title:"Can Rampolla still win?",body:"You can still vote for Rampolla. Indignation may even help him this morning. By this evening some of his supporters may be wondering whether they want a quarrel with Vienna."};
+	if(S.flags.sartoCrisis && !S.flags.sartoConsent)return {title:"Will Sarto accept?",body:"Some electors are reluctant to waste a vote on a man who might refuse. Can you find someone they trust to ask him privately?"};
 	if(S.ballotNo<=6){
 		const leader=sortedCounts(S.lastCounts)[0];
 		if(leader)return {title:leader.elector.short+" needs "+(THRESHOLD-leader.count)+" more",body:"Work the transfer to move Gotti’s supporters, or take soundings before you commit another name."};
 	}
-	return {title:"Beyond the documented seven",body:"The historical script has ended. Tired electors will hear new names, but every fresh candidacy still needs a coalition rather than a miracle."};
+	return {title:"After the seventh ballot",body:"In 1903 the seventh ballot settled the matter. You still need 42 votes. Take fresh soundings before you try another name."};
 }
 function renderDecision(){
 	const copy=decisionCopy();
@@ -2333,24 +2333,24 @@ function showPressureExplanation(key){
 function actionRouteCopy(state){
 	if(state.flags.sartoCrisis && !state.flags.sartoConsent)return {
 		label:"Seek Sarto’s consent",
-		subtitle:"Unlock transfer · preserve reluctance",
+		subtitle:"Ask privately before moving votes",
 		name:"Sarto’s consent",
-		description:"makes the transfer credible without turning reluctance into a personal campaign.",
-		title:"Secure Sarto’s consent so the organised transfer can proceed without obvious self-promotion."
+		description:"reassures his supporters that he would accept election.",
+		title:"Ask whether Sarto will accept if elected."
 	};
 	if(state.ballotNo>=2)return {
 		label:"Work the transfer",
-		subtitle:"Shift a coalition · choose its destination",
-		name:"Transfer work",
-		description:"moves an organised coalition between alternatives rather than merely advertising one name.",
-		title:"Shape the organised transfer between the principal alternatives."
+		subtitle:"Ask supporters to change sides",
+		name:"A transfer",
+		description:"asks a group of supporters to change their votes together.",
+		title:"Choose whom to recommend to a group willing to switch."
 	};
 	return {
 		label:"Broker a compromise",
 		subtitle:"Third candidate · more trust",
-		name:"Compromise brokering",
-		description:"tests a survivable third candidate, trading some raw momentum for trust and discretion.",
-		title:"Build trust around a non-leading compromise rather than simply advertising a name."
+		name:"A compromise",
+		description:"tests a third name more discreetly and earns a little trust.",
+		title:"Find out whether the College would consider a third candidate."
 	};
 }
 function renderActions(){
@@ -2370,10 +2370,10 @@ function renderActions(){
 	const route=actionRouteCopy(S);
 	$("#actFloat").innerHTML="Promote one name<small>Direct momentum · more exposure</small>";
 	$("#actBridge").innerHTML=esc(route.label)+"<small>"+esc(route.subtitle)+"</small>";
-	$("#actionContrast").innerHTML="<b>Direct promotion</b> gives one name immediate momentum and makes your hand visible. <b>"+esc(route.name)+"</b> "+esc(route.description);
-	$("#actSound").title="Spend one action for a partial, uncertain estimate of the pending scrutiny.";
+	$("#actionContrast").innerHTML="<b>Direct promotion</b> helps one man immediately. It also tells the College whom you favour. <b>"+esc(route.name)+"</b> "+esc(route.description);
+	$("#actSound").title="Use one conversation to estimate the next count.";
 	$("#actColloquy").title="Meet one elector for a tighter reading or a strong, one-vote appeal.";
-	$("#actNetwork").title="Canvass a modelling network. Access is stronger when you belong to it.";
+	$("#actNetwork").title="Approach a group of electors. It’s easier to get a hearing if you belong to it.";
 	$("#actFloat").title="Give one candidacy direct momentum, at a visible cost in exposure.";
 	$("#actBridge").title=route.title;
 	$("#actRelease").title="Ask the cardinals who supported you in the latest scrutiny to follow another cause. Each decides separately.";
@@ -2405,9 +2405,9 @@ function actionSoundings(){
 	adjustMetric(S,"exposure",1);
 	S.lastSounding=makeSounding(S);
 	const top=S.lastSounding.rows.slice(0,5);
-	addLog(S,"You compare partial private lists. The room appears to place "+top.map(function(row){return "<b>"+ID[row.id].short+"</b> around "+row.low+"–"+row.high}).join(" · ")+". The gaps are real uncertainty, not hidden precision.","event",ballotDate(S.ballotNo+1)+" · soundings");
+	addLog(S,"You compare a few private lists. The estimates put "+top.map(function(row){return "<b>"+ID[row.id].short+"</b> around "+row.low+"–"+row.high}).join(" · ")+". Several lists are incomplete.","event",ballotDate(S.ballotNo+1)+" · soundings");
 	render();
-	showModal("Confidential soundings","<p>This is a dated estimate assembled from incomplete private lists. The ranges include deliberate observation error; another intervention may make the notes stale.</p><div class='callout'>Confidence: <b>"+Math.round(S.lastSounding.confidence*100)+"%</b>. No exact individual roll is exposed before the election.</div><div id='soundingRace'></div>",[]);
+	showModal("Confidential soundings","<p>The lists are incomplete and may already be out of date. Take fresh soundings if someone changes sides.</p><div class='callout'>Confidence: <b>"+Math.round(S.lastSounding.confidence*100)+"%</b>. You can inspect individual votes once the election is over.</div><div id='soundingRace'></div>",[]);
 	renderSounding($("#soundingRace"),S.lastSounding);
 }
 function actionColloquy(){
@@ -2614,7 +2614,7 @@ function actionBridge(){
 			S.player.endorsedId=candidateId;
 			addLog(S,"You present <b>"+esc(ID[candidateId].short)+"</b> not as a favourite but as the name both main camps might survive.","deal",ballotDate(S.ballotNo+1)+" · bridge");
 			render();
-		},{filter:function(electorRecord){return !["rampolla","gotti"].includes(electorRecord.id)},intro:"Compromise brokering excludes the two opening leaders. It creates less raw momentum than direct promotion, but more trust and less exposure."});
+		},{filter:function(electorRecord){return !["rampolla","gotti"].includes(electorRecord.id)},intro:"A compromise excludes the two opening leaders. It creates less raw momentum than direct promotion, but more trust and less exposure."});
 		return;
 	}
 	showModal("Work the transfer","<p>Opposition votes can remain with Gotti, move to Sarto, or be released towards another settlement.</p>",[
@@ -2798,17 +2798,17 @@ function showExactRoll(record){
 }
 
 function showRules(){
-	showModal("How The Last Veto works","<div class='manual'>"+
-		"<p>You have three conversation windows before each scrutiny. Spend them to take uncertain soundings, work fluid networks, attach a programme to a candidacy, promote a name, manage court pressure, broker transfers or retreat into silence. Then cast your own ballot. You may never vote for yourself.</p>"+
-		"<h3>Information and persuasion</h3><p><b>Soundings</b> reveal a dated range assembled from incomplete private lists, not a free exact forecast. A private <b>colloquy</b> reaches only one elector: ask for a tighter but still fallible reading, or make a strong one-vote appeal that he may reject. <b>Work a network</b> is broader and weaker per elector; its displayed access chance improves with membership, trust and stature, while exposure hurts.</p>"+
+	showModal("The Last Veto","<div class='manual'>"+
+		"<p>You have time for three conversations before each ballot. You might ask a colleague how he means to vote, make the case for a candidate or try to persuade a group to change sides. Then write one name on your paper. You cannot vote for yourself.</p>"+
+		"<h3>Information and persuasion</h3><p><b>Soundings</b> give a range of estimates from incomplete lists. In a private <b>colloquy</b> you can ask one man about his intentions or try to change his mind. <b>Work a network</b> reaches more men, with less effect on each. People who know and trust you are more likely to listen. Too much publicity makes it harder.</p>"+
 		"<h3>Affinity, programmes and released support</h3><p><b>Baseline affinity</b> is a fixed comparison of two cardinals' starting profiles. <b>Current programme fit</b> can move when you attach assurances to a candidacy; the two are shown separately. After receiving votes, you may ask those supporters to follow another cause. They answer individually according to loyalty, trust and affinity with the destination; your instruction never rewrites their ballots by fiat.</p>"+
-		"<h3>Promotion versus compromise</h3><p><b>Promote one name</b> gives a candidacy direct momentum but visibly identifies your hand. Before the transfer takes shape, <b>Broker a compromise</b> excludes the two opening leaders and builds trust around a survivable third candidate, with less raw momentum and less exposure.</p>"+
-		"<h3>Historical pressure and open conclave</h3><p><b>Historical pressure</b> starts each of scrutinies I–VII from its documented aggregate totals. Candidate actions can bend those totals, and the five College-wide pressure dials affect candidate weights at 35% of their open-mode strength. <b>Open conclave</b> uses only scrutiny I as the documented launch point; later support grows from the preceding simulated count, with the pressure dials at full strength. This is not a difficulty setting. Other editions use related switches only where their surviving evidence supports one: 1378, 1417 and 1458 have their own historical/open rules, while Viterbo offers a narrower strict-chronicle ending.</p>"+
-		"<h3>The veto is not a delete button</h3><p>Before scrutiny III, Puzyna carries Franz Joseph’s exclusion of Rampolla. The Holy See never recognised such a right. A public veto creates immediate outrage and sympathy for Rampolla, followed by the practical fear of electing a pope against Vienna.</p>"+
-		"<h3>Sarto’s inverted campaign</h3><p>Sarto’s reluctance is part of his viability. Visible self-promotion damages him. A trusted intermediary can make consent believable without turning him into an ordinary candidate.</p>"+
-		"<h3>What is exact?</h3><ul><li>62 present electors, two absentees and a threshold of 42.</li><li>The seven aggregate scrutiny trajectories and the principal public events.</li><li>The prohibition on self-voting and the College’s decision not to use <i>accessus</i>.</li></ul>"+
-		"<p>Individual ballots, most relationships and all numerical axes are modelling choices. Profile labels describe position on a two-ended axis, not how heavily a cardinal weights that subject and not his rank among the College. The game uses fluid concerns rather than pretending the College contained modern party factions.</p>"+
-		"<h3>Scoring across years</h3><p><b>Series score</b> is the comparable 0–100 result. It maps your role-normalised verdict onto the common Extra Omnes scale. <b>Role points</b> retain this edition's detailed arithmetic and explain the verdict, but are not comparable with another century's economy.</p>"+
+		"<h3>Promotion versus compromise</h3><p><b>Promote one name</b> helps a candidate immediately, at some cost to your discretion. <b>Broker a compromise</b> lets you suggest anyone except the two opening favourites. The immediate gain is smaller, but your colleagues trust you a little more.</p>"+
+		"<h3>Historical pressure and open conclave</h3><p><b>Historical pressure</b> starts each of the first seven ballots from the reported totals for that round. The five pressures on the College have 35% of their usual effect. In <b>Open conclave</b> only the first ballot starts from the historical count. Each subsequent ballot builds on the one you just saw, with the pressures at full strength.</p>"+
+		"<h3>Can the Emperor veto a candidate?</h3><p>Before scrutiny III, Puzyna carries Franz Joseph’s exclusion of Rampolla. The Holy See never recognised such a right. A public veto creates immediate outrage and sympathy for Rampolla, followed by the practical fear of electing a pope against Vienna.</p>"+
+		"<h3>Why Sarto hesitates</h3><p>Part of Sarto’s appeal is that he seems to have no desire to be pope. If you play him, let someone else tell the College you would accept.</p>"+
+		"<h3>What is exact?</h3><ul><li>62 present electors, two absentees and a threshold of 42.</li><li>The reported totals for the seven historical ballots and the main public events.</li><li>The prohibition on self-voting and the College’s decision not to use <i>accessus</i>.</li></ul>"+
+		"<p>We have estimated the cardinals’ views and most of their relationships. All individual votes are simulated. The profiles tell you roughly where a man stands on a question. They cannot tell you how much it matters to him.</p>"+
+		"<h3>Scoring across years</h3><p><b>Series score</b> runs from 0 to 100 and lets you compare conclaves. <b>Role points</b> show how you earned your verdict in this one.</p>"+
 		"<h3>Sources</h3><ul>"+
 		"<li><a href='https://fr.wikisource.org/wiki/Les_Derniers_jours_de_L%C3%A9on_XIII_et_le_Conclave_de_1903' target='_blank' rel='noopener'>François-Désiré Mathieu, contemporary account</a></li>"+
 		"<li><a href='https://archive.org/details/sedevacantebeing00gris' target='_blank' rel='noopener'>Hartwell de la Garde Grissell, <i>Sede Vacante</i></a></li>"+
@@ -2958,8 +2958,8 @@ function endBody1903(winner,player,papalName){
 	let body="<p>The sealed identity flaps are not needed: no decisive self-vote exists. <b>"+esc(winner.name)+"</b> accepts and takes the name <b>"+esc(papalName)+"</b>.</p>";
 	if(winner.id==="sarto")body+="<p>"+(papalName==="Pius X"?"The College chooses the historical pope and name.":"The College chooses Sarto, who takes a different name in your conclave.")+" In 1904, as Pius X, Sarto forbade cardinals to convey a secular veto in <i>Commissum nobis</i>.</p>";
 	else if(winner.id==="rampolla")body+="<p>"+(S.flags.vetoDelivered?"The College has answered Franz Joseph by electing the very man he tried to exclude.":"The Secretary of State has secured the tiara without facing a public veto.")+" The Leonian course survives.</p>";
-	else body+="<p>This is an alternate 1903. The historical Sarto transfer has been displaced by a College willing to entrust the post-Leonian Church to "+esc(winner.short)+".</p>";
-	if(winner.id===player.id)body+="<p>You have won the tiara yourself. Your public programme and the debts of interpretation around it now become government.</p>";
+	else body+="<p>In 1903 enough electors switched to Sarto to elect him on the seventh ballot. This time they have chosen "+esc(winner.short)+".</p>";
+	if(winner.id===player.id)body+="<p>The men who asked you for assurances during the conclave will be among the first to ask for an audience.</p>";
 	else body+="<p>You played as <b>"+esc(player.name)+"</b>. Your private objective was <i>"+esc(S.player.objective.title)+"</i>.</p>";
 	return body;
 }

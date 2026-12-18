@@ -215,13 +215,13 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div class="titleblock">
 			<div class="overline">Extra Omnes · Anno Domini MCDLVIII</div>
 			<h1>The <em>Accession</em></h1>
-			<div class="scenario">Rome · 16–19 August 1458 · eighteen cardinals · twelve elect</div>
-			<p class="sub">Calixtus III is dead and his Catalans are hunted through the Banchi. Capranica, the man this conclave was meant to crown, died four days before it opened, of the fever that has not left the city. Eighteen men are walled into two chapels in the Roman August; the French party has a fortune, a candidate and, by Friday night, a written pact sworn in the latrines. Rouen counts eleven likely voices, one short of a pope. What stands against it is a poor, gouty poet from Siena, a counter-meeting at dawn in the Dean's cell, and the newest, strangest instrument in the Church's electoral law: the <i>accessio</i>, by which a man may rise after the count and carry his voice, out loud, with everyone watching, to another's total.</p>
+			<div class="scenario">Rome · 16–19 August 1458 · eighteen cardinals · twelve votes needed</div>
+			<p class="sub">Four days before the conclave opens, the favourite, Domenico Capranica, dies of fever. By Friday night Rouen reckons he has eleven votes. He needs twelve. Several of his supporters have even sworn to vote for him, in the one room where a gathering would attract little attention – the latrines. There’s a difficulty, though. Once the papers have been counted, a cardinal can stand up and declare for somebody else. This is the <i>accessio</i>.</p>
 			<div class="chantband">«Et ego Senensi Cardinali accedo, eumque Papam facio.»<small>And I accede to the Cardinal of Siena — and make him Pope. · Prospero Colonna, 19 August 1458, shaking two cardinals off his arms</small></div>
 			<div class="title-actions"><a class="btn primary hero-choose" href="#conclave-setup">Choose a cardinal</a><a class="directory-link" href="./index.html">← Conclave directory</a></div>
 		</div>
 		<div id="continuebar" hidden>
-			<span>A chronicle in progress was found.</span>
+			<span>You have a saved game.</span>
 			<button class="btn primary" id="continuebtn">Continue the conclave</button>
 			<button class="btn ghost" id="discardbtn">Burn it</button>
 		</div>
@@ -235,7 +235,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<button class="btn" id="sourcesbtn" type="button">Sources &amp; liberties</button>
 		</div>
 		<div class="filterrow">
-			<input id="searchbox" placeholder="Search the College — name, see, hook…" aria-label="Search cardinals">
+			<input id="searchbox" placeholder="Search by name or see…" aria-label="Search cardinals">
 			<div class="segment" role="group" aria-label="Faction filter">
 				<button data-filter="all" class="on" type="button">All</button>
 				<button data-filter="italian" type="button">Italians</button>
@@ -248,7 +248,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div id="selblurb"></div>
 		<div class="selection-launch"><span class="selection-choice" id="selection-choice"></span><button class="btn primary" id="startbtn" type="button">Enter the conclave</button></div>
 		<div class="selgrid" id="selgrid"></div>
-		<p class="footnote">Everything marked <i>Documented</i> is from the record — above all Pius II's own Commentarii and J.&nbsp;P. Adams' Sede Vacante 1458 dossier; the rest is inference wearing period dress, and the Sources &amp; liberties note says exactly which is which. Historical mode replays the recorded papers wherever you do; the open mode, and every divergence, belongs to the model.</p>
+		<p class="footnote">The main account of this election comes from the man who won it. See <i>Sources &amp; liberties</i> for what we know from Pius II’s <i>Commentarii</i> and J.&nbsp;P. Adams’ <i>Sede Vacante 1458</i> dossier, and where we’ve had to fill in the gaps.</p>
 	</div>
 </section>
 
@@ -719,8 +719,8 @@ function advanceQueue(S){
 
 function openingLogs(S){
 	const me=ID[S.playerId];
-	addLog(S,"<b>Wednesday 16 August, towards sunset.</b> The obsequies of Calixtus are done; the Mass of the Holy Spirit is sung; the Bishop of Torcello has preached the College its duty. Eighteen of you file into the Apostolic Palace — two chapels and a suite of rooms — while the masons brick the doors. The cells are drawn by lot in the greater chapel; the voting will be done under Fra Angelico's saints in the little chapel of Nicholas. Twelve voices make a pope.","event","Wednesday 16 August · the enclosure");
-	addLog(S,"Outside, the city is still settling its accounts with the last pontificate: a fortnight ago the crowd hunted Catalans through the Banchi while the Prefect, the dead pope's nephew, ran for Ostia with an escort and left his fortresses to the Colonna. Eight cardinals are absent — the Camerlengo among them, at sea off Rhodes against the Turk — and Domenico Capranica, whom half of Italy expected this conclave to crown, has been four days in his grave at the Minerva. The August fever that took him has not left the city.","mob","Wednesday 16 August · the enclosure");
+	addLog(S,"<b>Wednesday 16 August, towards sunset.</b> After Mass and a sermon from the Bishop of Torcello, the eighteen of you file into the Apostolic Palace. You draw lots for cells in the larger chapel while the masons brick up the doors. You’ll vote in the little chapel of Nicholas, under Fra Angelico’s saints. Twelve votes will do.","event","Wednesday 16 August · the enclosure");
+	addLog(S,"A fortnight ago the crowd hunted Catalans through the Banchi. The Prefect, a nephew of the late Calixtus III, fled to Ostia and left his fortresses to the Colonna. Eight cardinals are away, including the Camerlengo, at sea off Rhodes. Capranica is buried at the Minerva. The fever is still in Rome.","mob","Wednesday 16 August · the enclosure");
 	addLog(S,"You are <b>"+me.name+"</b>, "+me.see+". "+objectiveFor(me),"note","Wednesday 16 August · the enclosure");
 }
 
@@ -1527,14 +1527,14 @@ function runHeadless(seed,playerId,mode,maxBallots){
 
 /* ===== 04-actions.js ===== */
 const ACTIONS=[
-	{id:"colloquy",label:"A quiet colloquy",cost:1,line:"Walk the cell corridor with one elector and talk him gently towards your line."},
-	{id:"rally",label:"Rally your nation",cost:1,line:"Gather your countrymen and party over the wine ration and hold them to a single name."},
-	{id:"promise",label:"Promise an office",cost:1,line:"Pledge a curial office or expectancy to a named man. Promised twice, offices have a way of comparing notes."},
-	{id:"denounce",label:"Denounce the bargains",cost:1,line:"Stand in the chapel and name the traffic in offices for what it is. Cheap if you have proof; expensive if you are guessing."},
-	{id:"sound",label:"Sound the College",cost:1,line:"Send your conclavist along the cells and bring back ranges — how the next scrutiny is likely to fall."},
-	{id:"whisperout",label:"A word through the wall",cost:1,line:"The bricked windows are not so brick as all that. Pass a line to Milan's and Naples' men outside — and accept that walls talk both ways."},
-	{id:"vigil",label:"Keep the night watch",cost:1,line:"Sit up past Compline where the lamps go. Conspiracies need corridors, and corridors can be watched."},
-	{id:"physic",label:"Physic and prayers",cost:1,line:"Barley water, bleeding, a Mass for the sick. Cool your own fever and the palace's."}
+	{id:"colloquy",label:"A quiet colloquy",cost:1,line:"Take one elector aside and ask him to back your candidate."},
+	{id:"rally",label:"Rally your nation",cost:1,line:"Ask your faction to agree on a single name over supper."},
+	{id:"promise",label:"Promise an office",cost:1,line:"Offer an elector a post in the Curia. If you promise it twice, the two men may compare notes."},
+	{id:"denounce",label:"Denounce the bargains",cost:1,line:"Accuse Rouen’s party of trading offices for votes. Without evidence you’ll need considerable standing."},
+	{id:"sound",label:"Sound the College",cost:1,line:"Send your conclavist round the cells to estimate the vote."},
+	{id:"whisperout",label:"A word through the wall",cost:1,line:"Ask Milan and Naples to put in a word for your candidate. The news may reach the streets."},
+	{id:"vigil",label:"Keep the night watch",cost:1,line:"Watch the corridor after Compline to see who meets whom."},
+	{id:"physic",label:"Physic and prayers",cost:1,line:"Tend to your own fever and send the physicians round the cells."}
 ];
 
 function performAction(S,id,extra){
@@ -1565,10 +1565,10 @@ function performAction(S,id,extra){
 			if(sway>0.8){
 				S.lean[target][line]=(S.lean[target][line]||0)+1.4;
 				S.trust[target]=clamp(S.trust[target]+7,0,100);
-				addLog(S,"You take <b>"+esc(displayName(target))+"</b> down the corridor of cells, past the snoring and the copying clerks, and talk of "+esc(shortName(line))+" as the door out of this heat. He does not say yes. He stops saying no.","action");
+				addLog(S,"You walk the length of the corridor with <b>"+esc(displayName(target))+"</b>. By the time you get back he’s prepared to consider "+esc(shortName(line))+".","action");
 			}else{
 				S.trust[target]=clamp(S.trust[target]+2,0,100);
-				addLog(S,"An hour's walking with <b>"+esc(displayName(target))+"</b> buys civility and nothing else; he answers you in generalities and blesses the weather.","action");
+				addLog(S,"After an hour’s walk with <b>"+esc(displayName(target))+"</b> you know his views on the weather in some detail.","action");
 			}
 			break;
 		}
@@ -1581,14 +1581,14 @@ function performAction(S,id,extra){
 				S.trust[k]=clamp(S.trust[k]+4,0,100);
 			});
 			S.momentum[line]=(S.momentum[line]||0)+0.6;
-			addLog(S,"You gather "+(kin.length?"your own — "+kin.map(shortName).map(esc).join(", ")+" — ":"what passes for your party ")+"over the evening ration and hold the name of <b>"+esc(shortName(line))+"</b> up like a lamp. Nations vote as nations when someone insists.","action");
+			addLog(S,"Over supper you make the case for <b>"+esc(shortName(line))+"</b>"+(kin.length?" to "+kin.map(shortName).map(esc).join(", "):"")+".","action");
 			break;
 		}
 		case "promise":{
 			const office=extra.office,target=extra.target;
 			const res=promiseOffice(S,S.playerId,office,target);
 			adjustMetric(S,"secrecy",-2);
-			addLog(S,"In the half-dark by the latrine lamps you pledge <b>"+esc(OFFICE[office].label)+"</b> to <b>"+esc(displayName(target))+"</b>"+(res.double?" — an office your own ledger says is already spoken for. Two promises, one seal: pray they never dine together":"")+". He presses your hand. The Curia's future is being written tonight in whispers, and you have just added a line.","action");
+			addLog(S,"You promise <b>"+esc(OFFICE[office].label)+"</b> to <b>"+esc(displayName(target))+"</b>."+(res.double?" You’ve already promised the same office to somebody else.":""),"action");
 			if(office==="vicechancery"&&target!=="borgia")S.conscience.promisedChancery=true;
 			break;
 		}
@@ -1599,17 +1599,17 @@ function performAction(S,id,extra){
 				adjustMetric(S,"standing",proof?6:2);
 				S.momentum.estouteville=(S.momentum.estouteville||0)-1.6;
 				IDS.forEach(function(x){if(S.oath[x]==="rouen"&&nextRand(S)<0.35)S.oath[x]="broken"});
-				addLog(S,"After Mass you stand in your stall and say the quiet part in Latin: that the papacy is being sold by written instalments, and that men who signed such papers know their canon law well enough to fear it. "+(proof?"You name what you saw, and no one can call you a liar.":"You name no names, and the guilty supply their own.")+" The pact loses its nerve where you can see it.","action");
+				addLog(S,"After Mass you accuse Rouen’s party of buying votes. "+(proof?"You can tell the College exactly what you saw.":"You give no names, but the College takes you seriously.")+" Rouen loses ground.","action");
 			}else{
 				adjustMetric(S,"standing",-6);
-				addLog(S,"You denounce the traffic in offices to a chapel that has been trafficking all night, on no evidence but your temper. The silence you get back is the expensive kind.","action");
+				addLog(S,"You accuse Rouen’s party of buying votes. When asked for evidence you have none, and your standing suffers.","action");
 			}
 			break;
 		}
 		case "sound":{
 			S.playerStats.soundings++;
 			S.lastSounding=makeSounding(S);
-			addLog(S,"Your conclavist makes his round of the cells with a wine-jug and an innocent face, and comes back with ranges — see the soundings panel. Numbers gathered by jug are ranges, not promises.","action");
+			addLog(S,"Your conclavist takes a jug of wine round the cells. His estimates for the next ballot are in the soundings panel.","action");
 			break;
 		}
 		case "whisperout":{
@@ -1670,27 +1670,27 @@ function decisionSpec(S){
 			if((me.axes.purse||0)>=2)opts.push({id:"fund",label:"Sign, and offer to stand surety for Article 5 yourself"});
 			else if((me.axes.purse||0)<0)opts.push({id:"thanks",label:"Sign, and thank the College for Article 5 — it is about men like you"});
 			return {key:"capitulation",title:"The seventeen articles",
-				body:"<b>Thursday 17 August.</b> The whole day goes to the electoral capitulation: seventeen articles binding whoever leaves this room in white. The crusade prosecuted; the Curia reformed; the Curia not moved from Rome without the College's consent; no new hats without a majority, after the rule of Constance; a hundred florins a month to any cardinal under four thousand a year; hands off dead men's goods; and once a year the College may sit in judgement on the pope's observance. Every man will sign; the elect must sign again, under his new name, before the election is even published. The only question is what you say as you take the pen.",
+				body:"<b>Thursday 17 August.</b> You spend the day agreeing seventeen articles. The next pope must pursue the crusade and reform the Curia. He’ll need the College’s consent to move it out of Rome, and a majority to appoint new cardinals. Any cardinal earning less than 4,000 florins a year gets another 100 a month. The pope must leave a dead cardinal’s goods alone. Once a year the College can call him to account. Everyone signs, and the winner signs again under his new name before anyone announces the result. Which article will you speak up for?",
 				options:opts};
 		}
 		case "canvass":{
 			/* the after-dinner canvass of Friday 18 August, branched by who you are */
 			if(S.playerId==="estouteville")return {key:"canvass",title:"The night is yours to spend",
-				body:"The dinner-trick bought you a night, and a night is money. The vilification is already running — Siena is poor, Siena is gouty, Siena is a poet, Siena would move the Curia to the Germans — and your own case runs beside it: seniority, royal blood, and a fortune that can carry the Church's debts. Now comes the closing. Where, and how?",
+				body:"You’ve managed to put the vote off until morning. Your friends are making much of Siena’s poverty, his gout and his years in Germany. They’ve even brought up his poetry. Your own fortune could pay the Church’s debts. How will you secure the votes you need tonight?",
 				options:[
 					{id:"latrines",label:"Convene the party in the latrines — written pledges, sworn oaths"},
 					{id:"open",label:"Canvass in the open, cell to cell, and put nothing in writing"},
 					{id:"restraint",label:"Spend nothing tonight; let the scrutiny speak first"}
 				]};
 			if(PACT_CORE.includes(S.playerId))return {key:"canvass",title:"An invitation after Compline",
-				body:"A conclavist touches your sleeve: the Cardinal of Rouen begs a word — in the latrines, of all places, because it is the one room in this palace with an excuse for traffic and no dignity to lose. There are papers there, and pens, and men you know signing. The terms are generous. The oath is real.",
+				body:"A conclavist takes you aside. Rouen would like a word in the latrines, where quite a few of your colleagues have found it necessary to go after supper. Some are already signing. Rouen wants your promise in writing and on oath.",
 				options:[
 					{id:"swear",label:"Swear, and sign the paper"},
 					{id:"feign",label:"Swear with your mouth and keep your mind"},
 					{id:"refuse",label:"Refuse, and walk back to your cell"}
 				]};
 			if(PACT_COUNTED.includes(S.playerId))return {key:"canvass",title:"You are being counted",
-				body:"You have signed nothing and sworn nothing, and yet by midnight two separate men have congratulated you on Rouen's behalf. Somewhere a list exists with your name on it, entered as probable. A list like that can be corrected, confirmed, or left profitably vague.",
+				body:"By midnight two men have congratulated you on Rouen’s behalf. You’ve promised him nothing, but he’s already counting your vote. Do you put him right?",
 				options:[
 					{id:"confirm",label:"Let the count stand — send Rouen a civil word"},
 					{id:"deny",label:"Correct the list — you are promised to no man"},
@@ -2075,12 +2075,12 @@ function computeFinale(S){
 	const w=ID[S.electedId];
 	const me=S.playerId===S.electedId;
 	let key,line;
-	if(me){key="elected-you";line="You are "+(S.electedName||"pope")+". The window has your name; the city has your furniture; the capitulation has your signature twice. Now govern.";}
-	else if(S.electedId==="piccolomini"&&!S.flags.divergedFromRecord&&S.mode==="historical"){key="pius";line="Pius II, as the record has it: the poor, gouty humanist carried to the throne by an accession that nearly died of silence, one office-broker's ledger torn up on the chapel floor. Mantua, the crusade sermon of the age, and six years of trying to shame Europe onto ships — all of it starts this noon.";}
-	else if(w.faction==="french"){key="avignon";line=S.electedName+" — a French pope, sworn to Article 3 and trailed out of the conclave by the one question every Italian is already asking: how long before the Curia sees the Rhône? The palazzi begin, quietly, to price their leases.";}
+	if(me){key="elected-you";line="You are "+(S.electedName||"pope")+". You sign the seventeen articles for the second time, this time as pope.";}
+	else if(S.electedId==="piccolomini"&&!S.flags.divergedFromRecord&&S.mode==="historical"){key="pius";line="Piccolomini becomes Pius II, as he did on 19 August 1458. He’ll spend much of the next six years trying to persuade the princes of Europe to join his crusade.";}
+	else if(w.faction==="french"){key="avignon";line=S.electedName+" is French. The Italians have good reason to keep their copies of Article 3. The pope needs the College’s consent to move the Curia to Avignon.";}
 	else if(w.faction==="catalan"){key="catalan";line=S.electedName+" — a Catalan pope proclaimed to a city that spent last month burning Catalan doors. The Te Deum is sung over the sound of the Borgo boarding its windows.";}
-	else if(w.faction==="greek"){key="greek";line=S.electedName+" — the refusal of 1455 answered at last: a Greek on the Latin throne, and a pontificate that will be one long argument with everyone who said it could never happen, conducted while fitting out a fleet.";}
-	else{key="model";line=S.electedName+" — an Italian settlement the record never saw, made by the same heat, the same fear of Avignon and the same arithmetic that made the real one.";}
+	else if(w.faction==="greek"){key="greek";line=S.electedName+" has persuaded the College to do what it refused to do in 1455 – elect a Greek pope. Persuading Europe to fit out a fleet may take rather longer.";}
+	else{key="model";line=S.electedName+" becomes pope. In 1458 the College elected Piccolomini, who took the name Pius II.";}
 	S.finale={key:key,electedId:S.electedId,electedName:me?(S.electedName||null):S.electedName,how:S.flags.electHow,integrity:S.flags.electIntegrity,line:line};
 	const sc=scoreGame(S);
 	S.finale.score=sc;
@@ -2134,10 +2134,10 @@ function scoreGame(S){
 	crusade=clamp(crusade,0,15);
 	const total=clamp(church+conscience+nation+city+crusade,0,100);
 	let grade,verdict;
-	if(total>=85){grade="A";verdict="A conclave to sign twice: the Church served, your hands clean enough, your nation content, and Rome still standing."}
-	else if(total>=70){grade="B";verdict="Well played by the standards of a hot August: the See filled, the ledger defensible, the grudges survivable."}
-	else if(total>=55){grade="C";verdict="A pope was made and you were in the room; history will not blame you, or thank you."}
-	else if(total>=40){grade="D";verdict="The See is filled, but your part in it reads badly by candlelight — and worse in the ambassadors' ciphers."}
+	if(total>=85){grade="A";verdict="You’ve done unusually well for both the College and your own party."}
+	else if(total>=70){grade="B";verdict="You could give the ambassadors a fairly candid account of your part in the election."}
+	else if(total>=55){grade="C";verdict="You had a hand in the election. You may have some explaining to do at home."}
+	else if(total>=40){grade="D";verdict="It would be as well to write home before the ambassadors do."}
 	else{grade="E";verdict="Pius wrote of nights like yours. Pray he spells your name wrong."}
 	return {total:total,seriesScore:total,parts:{church:church,conscience:conscience,nation:nation,city:city,crusade:crusade},grade:grade,verdict:verdict};
 }
@@ -2216,8 +2216,16 @@ function $(id){return document.getElementById(id)}
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
 
 function saveGame(){
-	if(!hasDOM()||!UI.state)return;
-	try{localStorage.setItem(SAVE_KEY,JSON.stringify(UI.state))}catch(e){}
+	if(!hasDOM()||!UI.state)return false;
+	try{localStorage.setItem(SAVE_KEY,JSON.stringify(UI.state))}catch(e){
+		if(!UI.saveFailed)toast("Could not save this conclave. Keep this tab open to continue playing.");
+		UI.saveFailed=true;
+		return false;
+	}
+	if(UI.saveFailed)toast("Saving has resumed. Your latest turn is recorded.");
+	UI.saveFailed=false;
+	UI.savedHere=true;
+	return true;
 }
 function validateSavedState(S){
 	const objects=["lean","trust","momentum","oath","ill","flags","conscience","playerStats","metrics","rng"];
@@ -2240,7 +2248,14 @@ function loadGame(){
 	if(!hasDOM())return null;
 	try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;return validateSavedState(JSON.parse(raw))}catch(e){return null}
 }
-function clearSave(){if(hasDOM()){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}}
+function clearSave(){
+	try{localStorage.removeItem(SAVE_KEY)}catch(e){
+		toast("Could not remove the saved chronicle from this browser.");
+		return false;
+	}
+	$("continuebar").hidden=true;
+	return true;
+}
 
 function toast(msg){
 	if(!hasDOM())return;
@@ -2251,26 +2266,29 @@ function toast(msg){
 
 function boot(){
 	if(!hasDOM())return;
+	const player=new URLSearchParams(location.search).get("player");
+	if(IDS.includes(player))UI.selected=player;
 	buildSelect();
 	wireChrome();
-	const saved=loadGame();
-	if(saved){
-		const bar=$("continuebar");
-		if(bar){
-			bar.hidden=false;
-			$("continuebtn").onclick=function(){resetTransientUI();UI.state=saved;showGame();renderAll()};
-			$("discardbtn").onclick=function(){clearSave();bar.hidden=true;toast("The old chronicle is burned.")};
-		}
-	}
+	$("continuebar").hidden=!loadGame();
 }
 
 function wireChrome(){
+	$("continuebtn").onclick=function(){
+		const saved=loadGame();
+		if(!saved){
+			$("continuebar").hidden=true;
+			toast("No readable chronicle remains in this browser.");
+			return;
+		}
+		resetTransientUI();UI.state=saved;UI.savedHere=true;showGame();renderAll();
+	};
+	$("discardbtn").onclick=function(){if(clearSave())toast("The old chronicle is burned.")};
 	$("startbtn").onclick=function(){
 		const seed=($("seedinput").value||"").trim()||("MCDLVIII-"+Math.floor(Math.random()*9000+1000));
-		clearSave();
 		resetTransientUI();
 		UI.state=initState(UI.selected,seed,UI.mode);
-		saveGame();
+		UI.savedHere=false;UI.saveFailed=false;
 		showGame();renderAll();
 	};
 	document.querySelectorAll("[data-mode]").forEach(function(b){
@@ -2300,7 +2318,7 @@ function wireChrome(){
 		else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
 	});
 	$("abandonbtn").onclick=function(){
-		if(confirm("Leave the conclave and burn this chronicle?")){clearSave();UI.state=null;showSelect()}
+		if(confirm("Leave the conclave and burn this chronicle?"))leaveGame();
 	};
 }
 function openModal(kind){
@@ -2354,7 +2372,13 @@ function openScrutinyCount1458(record){
 }
 function resetTransientUI(){UI.dossierOpen=null;UI.promiseOpen=false;UI.colloquyOpen=false;UI.actionResult=null}
 function showGame(){$("screen-select").hidden=true;$("screen-game").hidden=false;window.scrollTo(0,0)}
-function showSelect(){resetTransientUI();$("screen-game").hidden=true;$("screen-select").hidden=false;window.scrollTo(0,0)}
+function showSelect(){resetTransientUI();$("continuebar").hidden=!loadGame();$("screen-game").hidden=true;$("screen-select").hidden=false;window.scrollTo(0,0)}
+function leaveGame(){
+	// A failed first write may have left a different game in storage.
+	if(UI.savedHere)clearSave();
+	UI.state=null;
+	showSelect();
+}
 
 function buildSelect(){buildCards()}
 function buildCards(){
@@ -2513,7 +2537,13 @@ function renderCentre(S){
 			"<div class='verdict'>"+esc(sc.verdict)+"</div></div>":"")+
 			(S.epilogue&&S.epilogue.achievements.length?"<div class='achv'>"+S.epilogue.achievements.map(function(a){return "<div><b>"+esc(a.name)+"</b> — "+esc(a.line)+"</div>"}).join("")+"</div>":"");
 		const again=el("button","btn primary","Another conclave");
-		again.onclick=function(){clearSave();UI.state=null;showSelect()};
+		again.onclick=leaveGame;
+		if(S.playerId==="borgia"){
+			const next=el("a","btn","Play Borgia at 61 in 1492 →");
+			next.href="./1492.html?player=borgia";
+			next.style.cssText="display:inline-block;margin:0 .5rem .5rem 0";
+			f.appendChild(next);
+		}
 		f.appendChild(again);c.appendChild(f);
 		return;
 	}
@@ -2707,18 +2737,18 @@ function renderSide(S){
 
 function rulesHtml(){
 	return "<p><b>The situation.</b> Calixtus III is dead; his Catalans are hunted in the streets; Capranica, the man everyone expected this conclave to crown, died four days before it opened. Eighteen cardinals are walled into the Apostolic Palace in the Roman August that killed him. <b>Twelve voices of eighteen make a pope.</b></p>"+
-	"<p><b>The scrutiny.</b> Each interval you may spend <b>two acts</b> — colloquies, rallies, promises, denunciations, soundings, words through the wall, night watches, physic — then write one name and carry it to the chalice. Blank papers are lawful and noticed. In <b>historical</b> mode the first two scrutinies follow the documented record wherever you do; write otherwise and the chronicle leaves the notaries for the model. In <b>open</b> mode the model runs from the first paper.</p>"+
-	"<p><b>The accessio.</b> The heart of 1458, and of this game. When a scrutiny fails, the College keeps its seats and the floor opens: any man whose written voice went elsewhere may rise, in the open, and carry it to a candidate who already has votes — never to his own written choice, never to a man with none. Silence is pressure; the bandwagon is real; the pact's enforcers may lay hands on a rising man, and a walk-out at the right moment can kill the whole thing, as it did on the Friday. Twelve on the floor elects, and everyone will remember exactly when you stood.</p>"+
-	"<p><b>The ledger.</b> Offices may be promised — once each, safely. Promised twice, they have a way of comparing notes, and the leakier the walls, the sooner. The Vice-Chancellery is not vacant: Borgia is holding it, and watching.</p>"+
-	"<p><b>The world.</b> Four dials: the <b>August fever</b> ramps until the College would elect a hat-stand to get out; <b>tumult</b> is the city, which sacks the palazzo of any man it merely believes elected; <b>secrecy</b> is what the ambassadors don't yet know; <b>standing</b> is your credit. The conclave always ends: the only question is whose name is on it, and what your part reads like in the Commentarii.</p>"+
+	"<p><b>The scrutiny.</b> You have <b>two actions</b> between ballots. You can then put one name on your paper or leave it blank. In <b>historical</b> mode the first two counts follow the evidence for as long as your choices allow. Once you depart from the record, the game calculates what happens next. In <b>open</b> mode it does so from the outset.</p>"+
+	"<p><b>The accessio.</b> If nobody reaches twelve, you may rise and publicly back someone who has already received at least one vote. You can’t choose the man on your own paper. Others may follow, try to stop you standing or even walk out, as happened on the Friday. The first to twelve wins.</p>"+
+	"<p><b>Promises.</b> Check the ledger before you offer an office. If you promise it twice, the less discreet the College, the sooner the two men are likely to find out. Borgia already holds the Vice-Chancellery.</p>"+
+	"<p><b>Conditions in Rome.</b> As <b>fever</b> spreads, the cardinals become anxious to leave. <b>Tumult</b> tells you how restless the crowd is. A rumour of election may be enough to get a man’s house sacked. <b>Secrecy</b> measures how much stays inside the palace and <b>standing</b> how seriously your colleagues take you.</p>"+
 	"<p><b>Scoring.</b> One hundred points across the Church (a pope, honestly made), your conscience, your nation and ambition, the city, and the crusade.</p>";
 }
 function sourcesHtml(){
-	return "<p><b>Primary.</b> The inside of this conclave is documented as no earlier one is, because the winner wrote it up: <i>Pius II, Commentarii rerum memorabilium</i>, Book I — the source of the latrine pact and its eleven, Calandrini's midnight visit (<i>nescis quia iam papam habemus?</i>), the vilification of Siena, the dawn encounters with Borgia and Castiglione, the whisper at the chalice and the worm, the nine-and-six of the second scrutiny, Borgia rising first, the walk-out attempt, Tebaldi's voice, the seizing of Colonna's arms and his <i>Et ego Senensi Cardinali accedo, eumque Papam facio</i>, Bessarion's concession, and the sack of the new pope's house <i>even to the marbles</i>. A first-person source written by the beneficiary: gripping, partisan, and used here with that health warning attached.</p>"+
+	return "<p><b>Primary.</b> The inside of this conclave is documented as no earlier one is, because the winner wrote it up: <i>Pius II, Commentarii rerum memorabilium</i>, Book I — the source of the latrine pact and its eleven, Calandrini's midnight visit (<i>nescis quia iam papam habemus?</i>), the vilification of Siena, the dawn encounters with Borgia and Castiglione, the whisper at the chalice and the worm, the nine-and-six of the second scrutiny, Borgia rising first, the walk-out attempt, Tebaldi's voice, the seizing of Colonna's arms and his <i>Et ego Senensi Cardinali accedo, eumque Papam facio</i>, Bessarion's concession, and the sack of the new pope's house <i>even to the marbles</i>. Bear in mind whose account you’re reading. Pius had every reason to dwell on Rouen’s intrigues.</p>"+
 	"<p><b>Assembled and checked against</b> J.&nbsp;P. Adams' <a href='https://www.csun.edu/~hcfll004/SV1458.html' target='_blank' rel='noopener'>Sede Vacante 1458</a> dossier and its companion page on the <a href='https://www.csun.edu/~hcfll004/1458_Electoral_Capitulations.html' target='_blank' rel='noopener'>electoral capitulations</a>, which print the sources at length — the seventeen articles, the ambassadors' letters, Ottone de Carretto's pivot to Piccolomini on the day Capranica died, and the biographical record of all twenty-six cardinals, present and absent.</p>"+
 	"<p><b>A named dispute.</b> The Commentarii's arithmetic for the second scrutiny (nine for Siena, six for Rouen, as followed here) is not the only reading: Burkle-Young reconstructs Rouen's six differently — Coëtivy, Colonna, Bessarion, Fieschi, Torquemada, Castiglione — with Isidore and even Rouen himself among Siena's nine. Where the accounts part, this game follows the Commentarii as read by Adams, and says so.</p>"+
-	"<p><b>Liberties, honestly listed.</b> The per-voter papers inside the documented totals of the first scrutiny (5 Siena, 5 Bologna, none of the rest above three) are modelled, as are the three scattered voices of the second, the exact beat-order of silences, Rouen's precise promises beyond the documented three to Avignon, all conversations you have that Pius did not record, every counterfactual after a divergence, and the regnal names of the seventeen men who never chose one. The dials, the acts, the ledger's exposure arithmetic and the accession urges are game mechanics wearing period dress. The capitulation articles are abridged from the Latin text; translations from the Commentarii are fresh ones made for this game.</p>"+
-	"<p><b>Also consulted:</b> the standard modern accounts of the conclave and of Pius II's election, the Vespasiano da Bisticci life of Jaime of Portugal, and the documentary record of the 31 July consistory of three cardinals. Anything that reads like a novel is the fifteenth century's fault: most of the best lines are theirs.</p>";
+	"<p><b>Reconstruction.</b> The per-voter papers inside the documented totals of the first scrutiny (5 Siena, 5 Bologna, none of the rest above three) are modelled, as are the three scattered voices of the second, the pauses between speakers, Rouen's precise promises beyond the documented three to Avignon, all conversations you have that Pius did not record, every counterfactual after a divergence, and the regnal names of the seventeen men who never chose one. The game assigns numerical values to illness, factional pressure and the risk of discovery. The capitulation articles are abridged from the Latin text; translations from the Commentarii are fresh ones made for this game.</p>"+
+	"<p><b>Also consulted:</b> the standard modern accounts of the conclave and of Pius II's election, the Vespasiano da Bisticci life of Jaime of Portugal, and the documentary record of the 31 July consistory of three cardinals.</p>";
 }
 
 if(hasDOM()){

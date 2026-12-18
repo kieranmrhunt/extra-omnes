@@ -297,7 +297,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<p><a class="backlink" href="index.html">&larr; All conclaves</a></p>
 		<div class="over">EXTRA OMNES · VENICE · MDCCC</div>
 		<h1>THE ISLAND <em>CONCLAVE</em></h1>
-		<div class="sub">The last conclave outside Rome. Pius VI has died a prisoner at Valence; thirty-five cardinals gather under Austrian roofs, with France, Spain and Naples listening for smoke across the lagoon.</div>
+		<div class="sub">Pius VI has died in French custody at Valence. For the last conclave held outside Rome, the cardinals meet on the Venetian island of San Giorgio Maggiore. Austria has given them somewhere to stay. How much say will Vienna have in the election?</div>
 	</div>
 	<div class="selbar">
 		<label class="sr-only" for="search">Search cardinals</label><input id="search" aria-label="Search cardinals" placeholder="Search cardinals, factions, offices…">
@@ -836,10 +836,10 @@ function initState(playerId,seed,opts={}){
 	if(playerId==="herzan")S.ap=0;
 	if(playerId==="chiaramonti")S.support[playerId]-=.6;
 	if(playerId==="bellisomi")S.support[playerId]+=.5;
-	log(`<b>San Giorgio Maggiore, Venice.</b> Rome is lost, Pius VI has died in French custody at Valence, and the Sacred College has accepted Austrian walls because no Roman walls remain. You are <b>${esc(ID[playerId].name)}</b>.`,"holy");
-	if(playerId==="herzan")log(`You have not yet reached the island. The opening represented scrutiny will be resolved while you travel; you enter the cloister on <b>12 December</b> and vote thereafter.`,"event");
+	log(`<b>San Giorgio Maggiore, Venice.</b> With Rome lost, the College has accepted Austria’s offer of shelter. Thirty-four cardinals have reached the island. You are <b>${esc(ID[playerId].name)}</b>.`,"holy");
+	if(playerId==="herzan")log(`You’re still on the road and will miss the first ballot. You can vote once the College admits you on <b>12 December</b>.`,"event");
 	log(`Your private objective: <b>${esc(S.player.objective.title)}</b> — ${esc(S.player.objective.text)}`,"event");
-	log(`Bellisomi has breadth, Mattei has Vienna, and the rest of the College hopes the Holy Spirit can still be heard over the ambassadors.`,"");
+	log(`Bellisomi has support across several factions. Vienna wants Mattei. Neither is assured of the 23 votes needed today.`,"");
 	return S;
 }
 function scoreCandidate(voter,candidate,forecast=false){
@@ -1077,7 +1077,7 @@ function showVeniceScrutiny(record,onDone){
 function openPlayerBallot(){
 	if(!S||S.over)return;
 	if(!hasArrived(S.playerId)){
-		showModal("Still travelling to Venice",`<p>You are not among the 34 electors present for the opening represented scrutiny. Resolve that round without a ballot; if it fails, you will be admitted on 12 December and take your place thereafter.</p>`,[{label:"Resolve the opening round",small:"No ballot will be recorded for Herzan.",fn:()=>conductBallot(null)}]);
+		showModal("Still travelling to Venice",`<p>The 34 electors on the island will vote without you. If they fail to elect a pope, you’ll join them on 12 December.</p>`,[{label:"Resolve the opening round",small:"No ballot will be recorded for Herzan.",fn:()=>conductBallot(null)}]);
 		return;
 	}
 	const candidates=ELECTORS.filter(c=>legalCandidateFor(S.playerId,c.id)).sort((a,b)=>b.papabile-a.papabile||a.rank-b.rank);
@@ -1091,9 +1091,9 @@ function reviewPlayerBallot(candidateId){
 	if(!S||S.over||!legalCandidateFor(S.playerId,candidateId))return;
 	const candidate=ID[candidateId],alignment=alignmentWithPlayer(candidateId),objective=S.player.objective;
 	const shared=alignment.sharedTags.length?alignment.sharedTags.map(displayLabel).join(", "):"No principal network is shared.";
-	const warning=alignment.score<48?`<div class="callout warning"><b>This is a distant choice.</b> The model places ${esc(candidate.short)} well outside your usual affinities. That may still be a deliberate tactical or conscientious ballot.</div>`:"";
+	const warning=alignment.score<48?`<div class="callout warning"><b>Few common interests.</b> You and ${esc(candidate.short)} have little in common. You can still vote for him.</div>`:"";
 	showModal(`Review your ballot: ${candidate.short}`,`
-		<p>No ballot has yet been cast. This pause checks intent; it does not forbid a cross-faction choice.</p>
+		<p>You can still change your mind. Confirm your choice to cast your vote.</p>
 		<div class="statusbox"><div class="alignment-summary"><span>Your affinity with ${esc(candidate.short)}</span><b>${alignment.score}% · ${esc(alignment.label)}</b></div><div class="alignment-track" aria-hidden="true"><span style="width:${alignment.score}%"></span></div><span class="dim">${esc(shared)}</span></div>
 		<div class="statusbox objective"><b>Your private objective: ${esc(objective.title)}</b><br><span class="dim">${esc(objective.text)}</span></div>
 		${warning}`,[
@@ -1118,7 +1118,7 @@ function applyPoliticalTriggers(leader,second){
 		S.flags.committeeTalk=true;
 		modMetric("compromise",9);
 		["gerdil","valenti","calcagnini","honorati","borgia","archetti"].forEach(id=>modSupport(id,.3));
-		log(`A paper without signatures begins circulating: Gerdil, Valenti, Calcagnini, Honorati, Borgia, Archetti. The list is not a coalition. It is an admission that the two great causes may both have failed.`,"event");
+		log(`A paper without signatures begins circulating: Gerdil, Valenti, Calcagnini, Honorati, Borgia, Archetti. Even some of Bellisomi’s and Mattei’s supporters are looking for another name.`,"event");
 	}
 	if(!S.flags.spanishWarning&&((counts.mattei||0)>=17||(S.flags.committeeTalk&&S.metrics.frenchAlarm>=42)||S.ballotNo>=6)){
 		S.flags.spanishWarning=true;
@@ -1206,7 +1206,7 @@ function presentIncomingApproach(){
 	if(!approach){render();return}
 	const visitor=ID[approach.visitorId];
 	if(approach.type==="bellisomi"){
-		showModal(`${visitor.short} asks for an answer`,`<p>${esc(visitor.short)} comes after compline without Bellisomi. The arithmetic is plain: Vienna is building a ceiling, and silence will soon count as a choice.</p>`,[
+		showModal(`${visitor.short} asks for an answer`,`<p>${esc(visitor.short)} comes after compline without Bellisomi. Vienna is trying to stop Bellisomi reaching two thirds. Can he still count on you?</p>`,[
 			{label:"Stand by Bellisomi",small:"Carry his name and strengthen the accommodation cause.",fn:()=>{resolveIncomingApproach("commit");log(`You tell ${esc(visitor.short)} that Bellisomi may count on your name. The promise travels before breakfast.`,"deal");render()}},
 			{label:"Prepare an honourable succession",small:"If Bellisomi is blocked, turn his cause toward Chiaramonti.",fn:()=>{resolveIncomingApproach("succession");log(`You ask ${esc(visitor.short)} to think beyond Bellisomi without betraying him. Chiaramonti becomes a possible heir to the cause.`,"deal");render()}},
 			{label:"Give no undertaking",small:"Preserve freedom and secrecy; disappoint Bellisomi's room.",fn:()=>{resolveIncomingApproach("decline");log(`You give ${esc(visitor.short)} courtesy and no name. He leaves knowing exactly what that omission means.`,"event");render()}}
@@ -1325,7 +1325,7 @@ function conductPrivateSounding(electorId){
 	const result=resolveColloquy(S,electorId,"sound"),elector=ID[electorId];
 	log(`<b>${esc(elector.short)}</b> speaks more plainly in his cell than on the benches. For now he inclines toward <b>${esc(ID[result.intention.preferredId].short)}</b>${result.intention.alternateId?`, with <b>${esc(ID[result.intention.alternateId].short)}</b> still in reserve`:""}.`,"deal");
 	render();
-	showModal(`${elector.short}'s present intention`,`<p>This is a private political reading, not access to his sealed paper.</p><div class="callout"><b>${esc(ID[result.intention.preferredId].name)}</b><br><span class="dim">${esc(displayLabel(result.intention.confidence))} · fresh for represented scrutiny ${toRoman(result.intention.ballot)}</span></div>${result.intention.alternateId?`<p>Alternative course: <b>${esc(ID[result.intention.alternateId].name)}</b>.</p>`:""}`,[]);
+	showModal(`${elector.short}'s present intention`,`<p>He tells you which way he’s leaning. He can still change his mind.</p><div class="callout"><b>${esc(ID[result.intention.preferredId].name)}</b><br><span class="dim">${esc(displayLabel(result.intention.confidence))} · for scrutiny ${toRoman(result.intention.ballot)}</span></div>${result.intention.alternateId?`<p>Alternative course: <b>${esc(ID[result.intention.alternateId].name)}</b>.</p>`:""}`,[]);
 }
 function openPrivateAppealTargets(electorId,mode){
 	const elector=ID[electorId],candidates=ELECTORS.filter(c=>c.id!==electorId);
@@ -1348,13 +1348,13 @@ function actionLeverage(){
 	if(S.leverageUsed){toast("You have already spent this personal advantage.");return}
 	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
 	if(leverage.kind==="imperial"){
-		showModal(leverage.label,`<p>Only Herzan can decide how the emperor's instructions are translated into conduct inside the cloister.</p>`,[
+		showModal(leverage.label,`<p>How strictly will you interpret the emperor’s instructions?</p>`,[
 			{label:"Counsel forbearance",small:"Loosen Vienna's grip and gain trust as a guardian of canonical freedom.",fn:()=>finishLeverage("forbearance")},
 			{label:"Harden the Mattei line",small:"Use the imperial mandate openly enough to create votes and enemies.",fn:()=>finishLeverage("pressure")}
 		]);return;
 	}
 	if(leverage.kind==="court"){
-		showModal(leverage.label,`<p>Your court connections cannot command an elector, but one carefully phrased dispatch can make a dangerous outcome look less dangerous.</p>`,[
+		showModal(leverage.label,`<p>You have time for one dispatch. Would you rather reassure Vienna or the Bourbon courts?</p>`,[
 			{label:"Quiet Vienna",small:"Reduce Austrian pressure, at the risk of raising French suspicion.",fn:()=>finishLeverage("vienna")},
 			{label:"Quiet the Bourbon courts",small:"Reduce French and Spanish alarm, while conceding something to the host.",fn:()=>finishLeverage("bourbon")}
 		]);return;
@@ -1395,13 +1395,13 @@ function actionSoundings(){
 	const top=S.lastSounding.rows.slice(0,4);
 	log(`You take soundings cell by cell. The replies are guarded: ${top.map(row=>`<b>${esc(ID[row.id].short)}</b> ${row.low}–${row.high}`).join(", ")}. These are ranges, not opened ballots.`,"event");
 	render();
-	showModal("Confidential soundings",`<p>These dated ranges are assembled from guarded conversations, not an opened ballot. A later intervention will make the report stale.</p><div class="callout"><b>${esc(displayLabel(S.lastSounding.confidence))} confidence</b> · represented scrutiny ${toRoman(S.lastSounding.ballot)} · threshold ${threshold()}</div><div id="veniceSoundingRace"></div>`,[]);
+	showModal("Confidential soundings",`<p>These are estimates from your conversations so far. Check again if you intervene before the vote.</p><div class="callout"><b>${esc(displayLabel(S.lastSounding.confidence))} confidence</b> · scrutiny ${toRoman(S.lastSounding.ballot)} · threshold ${threshold()}</div><div id="veniceSoundingRace"></div>`,[]);
 	appendSoundingRace(document.querySelector("#veniceSoundingRace"),S.lastSounding);
 }
 function actionNetwork(){
 	const networks=playerNetworks();
 	if(!networks.length){toast("You have no organised network to work in this phase.");return}
-	showModal("Promote through your networks",`<p>Make a direct case for one name inside a circle that knows you. This builds immediate support: high access and a good candidate fit improve the result, while a failed approach leaves more trace.</p><div class="pickgrid" id="networkGrid"></div>`,[],"wide");
+	showModal("Promote through your networks",`<p>Choose a group you belong to and ask them to back one candidate. You’ll have most success if they trust you and share his views. A rebuff is more likely to become public.</p><div class="pickgrid" id="networkGrid"></div>`,[],"wide");
 	const grid=document.querySelector("#networkGrid");
 	networks.forEach(network=>{
 		const access=networkAccess(S,network);
@@ -1448,7 +1448,7 @@ function resolveHerzanTreatment(state,choice){
 function actionHerzan(){
 	if(!hasArrived("herzan")){toast("Herzan has not yet been admitted to the conclave.");return}
 	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
-	showModal("Treat with Herzan",`<p>The conclave is inside Austrian-held Venice. Herzan can make Vienna's preferences feel like prudence, or like an insult.</p>`,[
+	showModal("Treat with Herzan",`<p>Austria controls Venice. How much influence should its representative have inside the conclave?</p>`,[
 		{label:"Ask for imperial forbearance",small:"Lower the Austrian ceiling on Bellisomi and compromise names, but spend trust and risk being seen as political.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"forbearance");log(`You press Herzan to distinguish counsel from coercion. He gives nothing away, but the word <i>veto</i> recedes by a handspan.`,"event");render()}},
 		{label:"Accept the host's conditions",small:"Strengthen Mattei and the restoration line; reduce material anxiety, increase dependence.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"conditions");log(`You concede that the host cannot be treated as an innkeeper. Mattei's friends call it realism; others call it captivity.`,"event");render()}},
 		{label:"Expose imperial meddling",small:"Break the Austrian grip sharply, but raise scandal, French attention and deadlock.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"expose");log(`You make the conclave's independence the issue. The Austrian grip loosens, but every court in Europe now hears the floorboards creak.`,"event");render()}}
@@ -1456,7 +1456,7 @@ function actionHerzan(){
 }
 function actionConsalvi(){
 	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
-	showModal("Consult Consalvi",`<p>Consalvi is secretary, not elector. He cannot give you a vote; he can tell you which refusals are real, test whether one name can govern, or draft language in which two enemies may both yield.</p>`,[
+	showModal("Consult Consalvi",`<p>As secretary, Consalvi has no vote. He does have a rather good idea of who might change theirs.</p>`,[
 		{label:"Map the fixed refusals",small:"Sharpen private intelligence on several pivotal electors.",fn:()=>resolveConsalviAdvice("refusals")},
 		{label:"Test a governable name",small:"Choose a candidate and ask whether a settlement can be built around him.",fn:openConsalviCandidates},
 		{label:"Draft a formula both parties can sign",small:"Raise compromise pressure without promoting a particular cardinal.",fn:()=>resolveConsalviAdvice("formula")}
@@ -1464,7 +1464,7 @@ function actionConsalvi(){
 }
 function openConsalviCandidates(){
 	const candidates=ELECTORS.filter(e=>e.papabile>=4||hasTag(e,"Compromise")||e.id===S.playerId);
-	openFilteredCardinalPicker("A name for Consalvi's memorandum","Whom should the secretary test for governing capacity? A broadly acceptable candidate benefits most, but no historical result is automatic.",candidates,candidate=>resolveConsalviAdvice("candidate",candidate.id),candidate=>`${alignmentWithPlayer(candidate.id).score}% aligned with you · ${displayLabel(candidate.tags[0])}`,{focusSearch:true});
+	openFilteredCardinalPicker("A name for Consalvi's memorandum","Ask Consalvi whether this man could govern. His recommendation helps most if several factions already find the candidate acceptable.",candidates,candidate=>resolveConsalviAdvice("candidate",candidate.id),candidate=>`${alignmentWithPlayer(candidate.id).score}% aligned with you · ${displayLabel(candidate.tags[0])}`,{focusSearch:true});
 }
 function resolveConsalviAdvice(mode,candidateId=null){
 	if(!["refusals","formula","candidate"].includes(mode)||(mode==="candidate"&&!ID[candidateId]))throw new Error("Invalid Consalvi consultation");
@@ -1477,7 +1477,7 @@ function resolveConsalviAdvice(mode,candidateId=null){
 		}).slice(0,4);
 		pivotal.forEach(e=>S.intel[e.id]={...privateIntention(e.id),heardAt:S.ballotNo});
 		modMetric("secrecy",5);modMetric("trust",3);modMetric("stature",2);
-		log(`Consalvi marks four names in the register, not as supporters but as hinges. Your private ledger now distinguishes habit from refusal.`,"deal");
+		log(`Consalvi marks four names in the register. Check your private ledger to see which of them might change their minds.`,"deal");
 	}else if(mode==="formula"){
 		modMetric("compromise",late?12:7);modMetric("secrecy",6);modMetric("trust",4);modMetric("deadlock",-4);
 		log(`Consalvi drafts a formula in which restoration is not revenge and accommodation is not surrender. No candidate owns it yet; that is why both rooms read it.`,"deal");
@@ -1563,7 +1563,7 @@ function renderSelect(){
 function render(){
 	if(!S)return;
 	const phase=phaseForState();
-	$("#dateLabel").innerHTML = `${esc(ballotDate())}<br>represented scrutiny ${toRoman(S.ballotNo+1)} · threshold ${threshold()}`;
+	$("#dateLabel").innerHTML = `${esc(ballotDate())}<br>Scrutiny ${toRoman(S.ballotNo+1)} · threshold ${threshold()}`;
 	$("#apwrap").innerHTML = hasArrived(S.playerId)?`<span class="ap">AP ${Array.from({length:3},(_,i)=>`<span class="pip ${i>=S.ap?"spent":""}"></span>`).join("")}</span>`:`<span class="ap">travelling · no vote</span>`;
 	$("#phaseLabel").innerHTML=`<b>${esc(phase.label)}</b> · ${esc(phase.text)}`;
 	renderSupportBrief();
@@ -1584,7 +1584,7 @@ function render(){
 	$("#leverageHint").textContent=S.leverageUsed?"This advantage has already shaped the conclave":leverage.small;
 	$("#actHerzan").disabled=!canAct||!hasArrived("herzan")||S.playerId==="herzan";
 	$("#ballotBtn").disabled=S.over;
-	$("#ballotBtn").textContent=hasArrived(S.playerId)?"Proceed to represented scrutiny":"Resolve opening scrutiny while travelling";
+	$("#ballotBtn").textContent=hasArrived(S.playerId)?"Proceed to the scrutiny":"Watch the opening scrutiny";
 }
 function renderLog(){
 	const box=$("#log");
@@ -1603,7 +1603,7 @@ function renderRoster(){
 		const travelling=!hasArrived(e.id),open=()=>showDossier(e.id),range=soundingRow(e.id);
 		const privateReading=S.intel[e.id];
 		const value=privateReading?`→ ${ID[privateReading.preferredId].short}`:range?`${range.low}–${range.high}`:(S.lastCounts&&Object.keys(S.lastCounts).length?String(S.lastCounts[e.id]||0):"—");
-		const valueTitle=privateReading?`Private reading for scrutiny ${toRoman(privateReading.ballot)}`:range?"Latest uncertain soundings":S.lastRoll?"Last modelled represented scrutiny":"No soundings yet";
+		const valueTitle=privateReading?`Private reading for scrutiny ${toRoman(privateReading.ballot)}`:range?"Latest uncertain soundings":S.lastRoll?"Last scrutiny":"No soundings yet";
 		box.appendChild(el("div",{class:"crow"+(e.id===S.playerId?" player":"")+(travelling?" travelling":""),role:"button",tabindex:"0","aria-label":`Open dossier for ${e.name}${travelling?", travelling":""}`,onclick:open,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open()}}},
 		el("div",{class:"vt"},String(e.rank)),
 		el("div",{class:"nm"},e.short,el("small",null,travelling?"Travelling · admitted 12 December":displayLabel(e.tags[0]))),
@@ -1689,7 +1689,7 @@ function renderBoard(){
 	const counts=S.lastCounts&&Object.keys(S.lastCounts).length?S.lastCounts:null;
 	if(!sounding&&!counts){box.innerHTML=`<div class="threshold">Two-thirds required: <b>${threshold()}</b> of ${activeElectors().length} active electors</div><div class="board-note">No reliable projection yet. Use <b>Soundings</b> to obtain guarded ranges for the next represented scrutiny.</div>`;return}
 	const th=threshold(), active=activeElectors().length;
-	const note=sounding?`${sounding.confidence} confidence soundings for represented scrutiny ${toRoman(sounding.ballot)}${S.soundingStale?" · now stale after later manoeuvres":""}`:`Last modelled represented scrutiny (${esc(S.history[S.history.length-1]?.date||"")})`;
+	const note=sounding?`${sounding.confidence} confidence for scrutiny ${toRoman(sounding.ballot)}${S.soundingStale?" · now stale after later manoeuvres":""}`:`Last scrutiny (${esc(S.history[S.history.length-1]?.date||"")})`;
 	box.innerHTML=`<div class="threshold">Two-thirds required: <b>${th}</b> of ${active} active electors</div><div class="board-note">${note}</div>`;
 	const race=el("div",{class:"race"});
 	if(sounding){
@@ -1741,23 +1741,23 @@ function showDossier(id){
 function showExactRoll(){
 	if(!S||!S.over){toast("The identity-level simulation remains sealed until the election ends.");return}
 	const books=S.history.map(function(record){const rows=record.roll.map(v=>`<tr><td>${esc(ID[v.voter].short)}</td><td>${esc(displayLabel(ID[v.voter].tags[0]))}</td><td>${esc(ID[v.candidate].short)}</td></tr>`).join("");return `<h4>Represented scrutiny ${toRoman(record.ballot)} · ${esc(record.date)}</h4><p class="dim">${record.electors} electors · threshold ${record.threshold}</p><div class="exact-roll"><table><thead><tr><th>Elector</th><th>Bench</th><th>Vote</th></tr></thead><tbody>${rows}</tbody></table></div>`}).join("");
-	showModal("The sealed scrutiny books",`<p class="dim">These identity-level rolls are generated game state, revealed only after the election. They are not a claim to recover the secret historical ballots.</p>${books}`,[],"wide");
+	showModal("The sealed scrutiny books",`<p class="dim">Now that the election is over you can see how each cardinal voted in your game. The individual votes are simulated.</p>${books}`,[],"wide");
 }
 function showRules(){
 	showModal("How Venice works",`<div class="manual">
-			<p>You have three actions before each represented scrutiny. The historical conclave held many more ballots than this playable chronology displays: each dated round condenses a phase of the long deadlock rather than claiming to recreate every secret vote.</p>
-			<p><b>Soundings are uncertain.</b> They give guarded ranges, not an omniscient tally, and later manoeuvres make them stale. The scrutiny book shows the modelled roll from this play-through only; it is not presented as a recovered historical ballot.</p>
-			<p><b>A colloquy is personal.</b> Ask one elector where his vote is moving, press him for a named cause, or promise him a voice in the settlement. Private readings enter your ledger. Promises are stronger, but create debts that remain visible at the ending.</p>
-			<p><b>Your networks are personal.</b> A cardinal can work only circles to which he belongs. Access reflects trust and exposure; fit reflects how plausible a candidate is to that circle. Failure still creates a little notice, but leaves a larger trace.</p>
-			<p><b>Promotion and compromise do different work.</b> Network promotion makes an immediate case for a candidate and can fail if access or fit is poor. Brokering a compromise always places a name into circulation, but it is modest before the factions deadlock and strongest for broadly acceptable candidates.</p>
-			<p><b>Your office gives you one special advantage.</b> A dean, camerlengo, crown cardinal, monk, diplomat and diocesan pastor do not enter Venice with the same instrument. You can spend that leverage once. Other cardinals may also come to your cell after a scrutiny; these encounters cost no action, because refusing to receive a prince of the Church would itself be an answer.</p>
-			<p>The conclave opened on 30 November; the first represented scrutiny is dated 2 December and needs <b>23</b> votes from 34 active electors. Herzan reached Venice on 10 December and was admitted on 12 December; later rounds need <b>24</b> from 35. If you play Herzan, you observe the opening round while travelling and begin acting after arrival.</p>
+			<p>You have three actions before each scrutiny. The actual conclave took rather more ballots. Each dated round here stands for a period of the deadlock.</p>
+			<p><b>Soundings.</b> Your contacts can give you a rough count. If you approach more electors afterwards, those figures may already be out of date. After the election you can see every vote in your game. The historical papers were secret.</p>
+			<p><b>Colloquy.</b> Ask an elector how he intends to vote or try to persuade him to back your candidate. Offering him a say in the settlement helps, but you’ll still owe him after the election. You can check your notes in the ledger.</p>
+			<p><b>Networks.</b> You can approach only those circles you belong to. Trust and exposure determine your access. Fit measures how much the candidate has in common with the group. Even a failed approach gets him some attention, though it also draws attention to you.</p>
+			<p><b>Promote or compromise?</b> Asking your contacts to back a candidate can win votes immediately. Brokering a compromise always gets his name into circulation, but it has most effect once the leading candidates have stalled.</p>
+			<p><b>Office.</b> Your office gives you one special action per game. Other cardinals may also visit you after a ballot. Answering them costs no action.</p>
+			<p>The conclave opened on 30 November. The first ballot in the game, on 2 December, needs <b>23</b> votes out of 34. Herzan reached Venice on 10 December and joined the College on 12 December, raising the majority to <b>24</b> out of 35. If you play him, you’ll miss the opening round.</p>
 		<h4>Venice's pressures</h4>
 		<p><b>Winter supplies.</b> A petition eases fatigue while increasing dependence on Vienna. Lorenzana’s contribution gives you one chance to pay publicly and weaken Austrian control, or quietly fund the College through three more failed ballots.</p>
 		<p><b>Austrian grip</b> can create a virtual veto against Bellisomi or Gerdil. It can strengthen Mattei, but makes the College look dependent on its host.</p>
-		<p><b>French alarm</b> makes a restoration-only pope dangerous and can trigger Spanish/Bourbon counter-pressure against Mattei. <b>Deadlock</b> and <b>compromise pressure</b> first test alternative names, then make Chiaramonti's governing compromise plausible.</p>
-		<p><b>Consalvi</b> is not a playable elector here; he is the secretary whose arithmetic can turn failed factions into a settlement. Portraits link to the subject's biography where a usable historical image survives.</p>
-		<p><b>Series score</b> is the comparable 0–100 ending. The role points beneath it retain Venice's detailed accounting and are not meant to be compared directly with another edition.</p>
+		<p><b>French alarm.</b> If France fears the restoration of papal rule, Spain and its Bourbon allies may turn against Mattei. As the deadlock drags on, the College becomes more willing to consider a compromise candidate such as Chiaramonti.</p>
+		<p>Consalvi serves as secretary and has no vote. Select a portrait to read the cardinal’s biography.</p>
+		<p>Use the <b>Series score</b> (out of 100) to compare elections. The role points below it show how you did under the rules for Venice.</p>
 		<div class="callout warning">The historical result is not forced. A strong player or a fortunate seed can elect another pope, but Venice should usually punish naked crown control and reward a late compromise.</div>
 	</div>`,[]);
 }
@@ -1875,7 +1875,7 @@ function endGame(){
 	scrollToTop();
 	const papalName = S.papalName||(S.papalName=choosePapalName(winner,S.seed,S.history.length?S.history[S.history.length-1].date:""));
 	$("#endTitle").textContent = papalName;
-	$("#endSub").textContent = `${winner.name} is elected after ${S.ballotNo} represented rounds.`;
+	$("#endSub").textContent = `${winner.name} is elected on scrutiny ${toRoman(S.ballotNo)}.`;
 	const player=ID[S.playerId];
 	$("#endPortrait").innerHTML=portraitMarkup(winner.id,"end-portrait");
 	$("#endBody").innerHTML=endBody1800(winner,player,papalName);
@@ -1913,20 +1913,20 @@ function scoreGame(state=S){
 		{label:"Promises left to honour",points:-state.obligations.length*8}
 	].filter(part=>part.points!==0);
 	const total=parts.reduce((sum,part)=>sum+part.points,0);
-	let verdict={grade:"Participant",line:"You were present, but Venice moved mostly around you."};
+	let verdict={grade:"Participant",line:"Other cardinals settled the election between them."};
 	if(total>=260)verdict=state.playerId===state.electedId
-		?{grade:"Pontiff",line:"You mastered both the arithmetic and the burden of the election."}
-		:{grade:"Statesman",line:"Your influence shaped the election even as another took the tiara."};
-	else if(total>=170)verdict={grade:"Kingmaker",line:"The final settlement bears your political and spiritual judgement."};
-	else if(total>=105)verdict={grade:"Broker",line:"You helped make an impossible name acceptable."};
-	else if(total>=55)verdict={grade:"Elector",line:"Your choices mattered, even when the College resisted them."};
+		?{grade:"Pontiff",line:"You have the two thirds you need. Now you have to get back to Rome."}
+		:{grade:"Statesman",line:"The new pope has good reason to consult you."};
+	else if(total>=170)verdict={grade:"Kingmaker",line:"You helped settle the succession."};
+	else if(total>=105)verdict={grade:"Broker",line:"You helped bring the factions to terms."};
+	else if(total>=55)verdict={grade:"Elector",line:"You had a modest say in the outcome."};
 	return {total,seriesScore:seriesScoreForVerdict(verdict),parts,verdict};
 }
 function evaluateObjective(){
 	const winner=ID[S.electedId],kind=S.player.objective.kind;
 	if(kind==="win_late"){
 		const achieved=winner.id===S.playerId&&S.ballotNo>=3;
-		return {achieved,reason:achieved?"You emerged only after both principal factions had shown their ceilings.":winner.id===S.playerId?"You won, but before Bellisomi and Mattei had truly spent themselves.":"The late compromise formed around another cardinal."};
+		return {achieved,reason:achieved?"You waited until at least the third ballot to win.":winner.id===S.playerId?"You won before the third ballot.":"The College chose someone else."};
 	}
 	if(kind==="bellisomi"){
 		const humane=winner.id==="bellisomi"||hasTag(winner,"Accommodation")||hasTag(winner,"Compromise");
@@ -1974,22 +1974,22 @@ function choosePapalName(w,seed,date){
 	return ["Pius VII","Leo XII","Clement XV","Gregory XVI","Benedict XV"][Math.floor(hashSeed(w.id)%5)];
 }
 function endBody1800(winner,player,papalName){
-	let body = `<p>The doors open onto the lagoon. <b>${esc(winner.name)}</b> accepts the burden of a papacy born in exile and takes the name <b>${esc(papalName)}</b>.</p>`;
-	if(winner.id==="chiaramonti")body += `<p>This is the historical outcome: Chiaramonti emerged as the compromise able to survive both Austrian pressure and French opposition.</p>`;
-	else body += `<p>This is an alternate Venice. The historical Chiaramonti settlement has been displaced by a College willing to gamble on ${esc(winner.short)}.</p>`;
-	if(S.metrics.austrianGrip>=68)body+=`<p>Vienna's protection has become part of the new pontificate's debt. Every promise of restored territory will be heard against the conditions of the conclave's Austrian refuge.</p>`;
-	else if(S.metrics.austrianGrip<38)body+=`<p>The College leaves San Giorgio with unusual independence from its host. That freedom may cost territory, but it gives the election a legitimacy no court can easily claim as its own.</p>`;
+	let body = `<p>At San Giorgio Maggiore, <b>${esc(winner.name)}</b> accepts election and takes the name <b>${esc(papalName)}</b>.</p>`;
+	if(winner.id==="chiaramonti")body += `<p>The College also chose Chiaramonti on 14 March 1800. He took the name Pius VII.</p>`;
+	else body += `<p>In the actual conclave the cardinals chose Chiaramonti, who became Pius VII on 14 March 1800.</p>`;
+	if(S.metrics.austrianGrip>=68)body+=`<p>The emperor has sheltered the College in Venice. He’ll expect a hearing when the future of the Papal States comes up.</p>`;
+	else if(S.metrics.austrianGrip<38)body+=`<p>Vienna had little say in the result. Whether it will now help restore the Papal States is another matter.</p>`;
 	const fund=S.flags.winterFund;
 	if(fund?.choice==="fires")body+="<p>Word has reached the courts that Toledo paid for the winter fires. The new pope must reckon with Spain’s claim on his gratitude.</p>";
 	if(fund?.choice==="reserve")body+="<p>Antonelli closes the account for doctors and lamps. Payments made from Lorenzana’s reserve · "+(3-fund.remaining)+" of 3.</p>";
-	if(S.metrics.adaptation>S.metrics.temporal+12)body+=`<p>The prevailing mandate is accommodation: govern the Church in the Europe that survived the Revolution, not the Europe that preceded it.</p>`;
-	else if(S.metrics.temporal>S.metrics.adaptation+12)body+=`<p>The prevailing mandate is restoration. Rome, territory and public authority will press upon the new pope before reform can begin.</p>`;
-	else body+=`<p>The mandate is deliberately unresolved, balancing temporal restoration with the practical accommodations demanded by revolutionary Europe.</p>`;
-	if(winner.id===player.id)body += `<p>You have won the tiara yourself &mdash; but the road to Rome is still held by soldiers, treaties and winter water.</p>`;
+	if(S.metrics.adaptation>S.metrics.temporal+12)body+=`<p>The College expects the new pope to come to terms with the governments that emerged from the Revolution.</p>`;
+	else if(S.metrics.temporal>S.metrics.adaptation+12)body+=`<p>The College wants the pope back in Rome and the Papal States restored.</p>`;
+	else body+=`<p>The College remains divided over how far to press for the restoration of papal rule.</p>`;
+	if(winner.id===player.id)body += `<p>You’re pope. You’re also still in Venice.</p>`;
 	else body += `<p>You played as <b>${esc(player.name)}</b>; your objective was <i>${esc(S.player.objective.title)}</i>.</p>`;
 	if(S.obligations.length){
 		const names=[...new Set(S.obligations.map(obligation=>ID[obligation.toId].short))];
-		body+=`<p>The election does not cancel private undertakings. ${esc(names.join(", "))} ${names.length===1?"expects":"expect"} a voice in the settlement, and the new pontificate begins with those debts already entered in memory.</p>`;
+		body+=`<p>You still have promises to keep. ${esc(names.join(", "))} ${names.length===1?"expects":"expect"} a say in the settlement.</p>`;
 	}
 	return body;
 }
@@ -2000,13 +2000,13 @@ function renderRegnal1800(winner,player,initial){
 	function apply(name,button){
 		S.papalName=name;
 		$("#endTitle").textContent=name;
-		$("#endSub").textContent=`${winner.name} is elected after ${S.ballotNo} represented rounds.`;
+		$("#endSub").textContent=`${winner.name} is elected on scrutiny ${toRoman(S.ballotNo)}.`;
 		$("#endBody").innerHTML=endBody1800(winner,player,name);
 		hint.innerHTML=`<b>${esc(name)}</b> &mdash; ${esc(papalNameFlavor1800(name))}`;
 		if(button){host.querySelectorAll("button").forEach(b=>b.classList.remove("sel"));button.classList.add("sel")}
 	}
 	if(winner.id===player.id){
-		host.appendChild(el("p",{class:"dim",style:"text-align:center"},"By what name shall the Church know you? Each name is a programme as well as a precedent."));
+		host.appendChild(el("p",{class:"dim",style:"text-align:center"},"What name will you take?"));
 		const row=el("div",{class:"regnal"});
 		let initialButton=null;
 		const feast=feastName1800(S.history.length?S.history[S.history.length-1].date:"");
@@ -2029,7 +2029,7 @@ function renderEndTable(){
 	const last=final.counts||{};
 	const th=final.threshold||threshold();
 	const rows=sortedCounts(last).slice(0,10).map(r=>`<div class="racerow"><div class="rname">${esc(r.e.short)}</div><div class="rtrack"><span class="rfill ${r.n>=th?"win":""}" style="width:${clamp(r.n/th*100,0,100)}%"></span></div><div class="rnum">${r.n}</div></div>`).join("");
-	return `<div class="statusbox"><b>Final represented scrutiny</b><div class="race">${rows}</div></div>`;
+	return `<div class="statusbox"><b>Final scrutiny</b><div class="race">${rows}</div></div>`;
 }
 function exportChronicle(){
 	if(!S)return;

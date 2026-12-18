@@ -1,3 +1,78 @@
+probe('1492', 'A second request cannot sell the same vote twice', function () {
+  const s = initState('borgia', 'test')
+  if (!actPressVote(s, 'riario', 'borgia').pledged) throw Error('No opening pledge')
+  const before = JSON.stringify(s), rng = s.rng.state
+  if (actPressVote(s, 'riario', 'borgia').ok || s.rng.state !== rng || before !== JSON.stringify(s))
+    throw Error('Repeat pledge used time, scored or changed the next ballot')
+  const t = initState('borgia', 'test')
+  for (let i = 0; i < 3; i++) {
+    if (!actOffer(t, 'savelli', [], 100, false, 'borgia', 'private').accepted) throw Error('Missing top-up')
+  }
+  if (t.dealsClosed !== 1 || t.cards.savelli.promisesFrom.borgia.cash !== 300) throw Error('Duplicate bargain credit')
+})
+
+probe('1492', 'Chancery settlements honour the inventory, the earlier terms and the treasury', function () {
+  for (const decision of ['honour', 'redeem', 'break']) {
+    const s = initState('borgia', 'test')
+    const vc = {...s.giftsLeft.find(g => g.id === 'vc'), papal:true}
+    const other = s.assetsLeft.find(a => a.id === 'civita')
+    const result = actOffer(s, 'riario', [vc, other], 1000, false, 'borgia', 'written')
+    if (!result.accepted || result.conflicts.length) throw Error('Borgia displaced himself')
+    if (actOffer(s, 'riario', [], 100, true, 'carafa', 'private').ok || s.nightUsed)
+      throw Error('Changed the beneficiary of a prior deal')
+    advanceDay(s)
+    advanceDay(s)
+    if (decision === 'honour') delete s.promisesMade[0].items // older seal
+    if (decision === 'redeem') {
+      s.cash = 5999
+      const before = JSON.stringify(s)
+      if (settleChancery(s, decision) || before !== JSON.stringify(s)) throw Error('Unaffordable buyout')
+      s.cash = 6000
+    }
+    const beforeHeat = s.heat
+    if (!settleChancery(s, decision) || settleChancery(s, decision)) throw Error('Settlement must happen once')
+    const recipient = decision === 'honour' ? 'riario' : 'sforza'
+    if (chanceryPledge(s).to !== recipient || s.giftsLeft.some(g => g.id === 'vc') ||
+        s.officeDebts.filter(d => d.label.includes(vc.label)).length !== 1) throw Error('Office assigned incorrectly')
+    if ((s.milanBacks === 'borgia') !== (recipient === 'sforza')) throw Error('Wrong Milanese alignment')
+    const old = s.cards.riario.promisesFrom.borgia
+    if (recipient === 'sforza' && (old.v !== other.v || old.cash !== 1000 || old.label !== other.label))
+      throw Error('Settlement erased other gifts or left the old office in force')
+    if (decision === 'redeem' && s.cash !== 0) throw Error('Buyout was not charged')
+    if (decision === 'break' && s.heat !== beforeHeat + 27) throw Error('No public scandal')
+    const save = JSON.parse(JSON.stringify({...s, saveVersion:2, rngState:s.rng.state}))
+    if (!validateSavedState1492(save)) throw Error('Settlement rejected on reload')
+    save.flags.chancery.id = 'unknown'
+    if (validateSavedState1492(save)) throw Error('Fictitious claimant accepted')
+  }
+})
+
+probe('1492', 'An appeal survives a seal and is judged once on the next ordinary paper', function () {
+  for (const kept of [true, false]) {
+    const s = initState('borgia', 'test')
+    advanceDay(s)
+    for (let i = 0; i < 2; i++) {
+      advanceDay(s)
+      beginScrutiny(s, [])
+      finalizeScrutiny(s)
+    }
+    const id = falteringCandidate(s)
+    if (!id || !answerAppeal(s, id, 'back') || s.ap !== 2 || answerAppeal(s, id, 'back')) throw Error('Invalid appeal')
+    if (canExchangeNames(s, id)) throw Error('The same paper was traded twice')
+    const save = JSON.parse(JSON.stringify({...s, saveVersion:2, rngState:s.rng.state}))
+    if (!validateSavedState1492(save)) throw Error('Pending undertaking lost')
+    save.rng = mulberry32(save.rngState)
+    const picks = kept ? [id] : []
+    const paper = beginScrutiny(save, picks)
+    if (JSON.stringify(paper.votes) !== JSON.stringify(beginScrutiny(s, picks).votes)) throw Error('Seal rerolled ballot')
+    if (!kept) playerAccede(save, id)
+    finalizeScrutiny(save)
+    const notes = judgePlayerBallotPromises(save, picks)
+    if (notes.length !== 1 || notes[0].kept !== kept || judgePlayerBallotPromises(save, picks).length) throw Error('Wrong verdict')
+    if (save.influence !== (kept ? 10 : 0) || save.integrity !== s.integrity - (kept ? 0 : 6)) throw Error('Wrong costs')
+  }
+})
+
 probe('1492', 'Reject invalid offers before debiting the player', function () {
   const state = initState('borgia', '0')
   const before = JSON.stringify(state)

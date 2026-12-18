@@ -85,8 +85,11 @@ probe("1978", "New and legacy eighth-ballot saves resume to the same ninth ballo
     saveGame();
     const expected = JSON.stringify(runBallot("benelli"));
     const legacy = JSON.parse(raw);
+    // Legacy saves included some candidates on zero. Preserve every real vote.
+    const absent = ELECTORS.map(e => e.id).filter(id => !legacy.lastCounts[id]).slice(0, 3);
+    if (absent.length !== 3) throw Error("Missing legacy zero-count examples");
     for (const tally of [legacy.lastCounts, legacy.history[7].counts]) {
-        Object.assign(tally, {poletti: 0, hoffner: 0, pironio: 0});
+        for (const id of absent) tally[id] = 0;
     }
     for (const value of [raw, JSON.stringify(legacy)]) {
         raw = value;

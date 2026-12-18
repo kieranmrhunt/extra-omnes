@@ -1143,7 +1143,7 @@ const ENGINE = (() => {
   const FIXED = {
     nicholasDead(){
       push({ id:"opening", title:"The vacancy opens", tag:"D",
-        body:"Roman nobles and opponents of the reform begin to organise after Nicholas's death. North of the Alps, the regency court is already hostile to much of his programme. You have the new decree, a reconstructed group of six cardinal-bishops whose attendance is not recorded, limited funds, and a Norman alliance that carries its own political cost.",
+        body:"The Roman nobles are organising against you. The Normans can escort the bishops into Rome, but you may have to explain later what their soldiers were doing at a papal election. Whom can you get to the Lateran by the end of September?",
         quote:"damian_annul",
         choices:[ { id:"begin", label:"Begin", detail:"", fx(){} } ]});
     },
@@ -1153,7 +1153,7 @@ const ENGINE = (() => {
       const secured=S.electors.filter(e=>e.present);
       if(secured.length<4){
         S.electors.filter(e=>!e.present).sort((a,b)=>b.resolve-a.resolve).slice(0,4-secured.length).forEach(e=>{ e.present=true; });
-        log("The surviving sources do not supply an attendance roll. To resolve the forced historical date, the model treats four reconstructed cardinal-bishops as present for the conference.","R");
+        log("The conference can wait no longer. We have assumed four cardinal-bishops attended on 30 September. No list survives.","R");
       }
       log("The election can be delayed no longer. The proceedings begin on 30 September; the game stages them at S. Pietro in Vincoli, while acknowledging disputes over place and sequence.","R");
       beginLiturgy(true);
@@ -1220,12 +1220,12 @@ const ENGINE = (() => {
      ============================================================ */
   const ACTIONS = {
     gather:{ act:1, label:"Summon a cardinal-bishop", cost:"1 action",
-      detail:"Choose whose attendance to secure. Roads, local lords and private hesitation all matter.",
+      detail:"Send a summons. An escort improves the chances of a bishop reaching Rome.",
       can:()=> !S.elected && S.electors.some(e=>!e.present),
       run(){
         const away = S.electors.filter(e=>!e.present);
         push({ id:"summonBishop", title:"Whom do you summon?", tag:"M",
-          body:"The sources do not preserve an attendance roll for 30 September. In this reconstruction, you must secure the participation of at least four cardinal-bishops before opening the final conference.",
+          body:"You need four cardinal-bishops in Rome to open the final conference. We don’t know who actually attended on 30 September.",
           choices:away.map(e=>{
             const d=DATA.electors.find(x=>x.id===e.id);
             return { id:e.id, label:d.name+" of "+d.see,
@@ -1235,16 +1235,16 @@ const ENGINE = (() => {
                 const c=check(58+S.pillars.rome/5,[{l:"road and local pressure",v:-risk},{l:"escort",v:Math.round(S.pillars.sword/7)}],"Summons: "+d.name);
                 if(c.tier!=="fail"){
                   e.present=true; e.resolve=clamp(e.resolve+6,0,100);
-                  log(d.name+" reaches Rome and agrees to take part in the conference. His individual position remains a reconstruction.","M");
+                  log(d.name+" reaches Rome and agrees to take part in the conference.","M");
                 }else{
-                  log("The summons reaches "+d.name+", but he does not commit himself this week. The surviving record does not tell us why; the model attributes the delay to the road and political pressure.","M");
+                  log("The summons reaches "+d.name+", but he has yet to set out for Rome. You can try again next week.","M");
                 }
               }};
           })
         });
       }},
     soundings:{ act:1, label:"Take soundings", cost:"1 action",
-      detail:"Ask through households and chaplains. The result is a range, not a private roll call.",
+      detail:"Ask the bishops’ chaplains how much support you can count on.",
       can:()=> !S.elected && S.flags.lastSoundingTurn!==S.turnIndex,
       run(){
         S.flags.lastSoundingTurn=S.turnIndex;
@@ -1252,16 +1252,16 @@ const ENGINE = (() => {
         const subject=S.candidate?DATA.candidates[S.candidate].name:"the proposed conference";
         log("Household enquiries produce a cautious estimate of support for "+subject+". No one has disclosed a formal vote, and the ranges may already be stale.","M");
         push({ id:"soundingsRead", title:"Soundings", tag:"M",
-          body:"The estimates have been entered in the cardinal-bishop ledger. They describe likelihood, not a known ballot; private colloquy can narrow one range.",
+          body:"The ledger gives a range for each man. To narrow it, speak to him privately.",
           choices:[{id:"close",label:"Enter them in the ledger",detail:"",fx(){}}]});
       }},
     colloquy:{ act:1, label:"Seek a private colloquy", cost:"1 action",
-      detail:"Meet one cardinal-bishop. Learn more and try to settle his hesitation.",
+      detail:"Find out where one bishop stands and try to win him over.",
       can:()=> !S.elected && S.electors.some(e=>e.present && (S.met[e.id]||0)<2),
       run(){
         const available=S.electors.filter(e=>e.present && (S.met[e.id]||0)<2);
         push({ id:"electorColloquy", title:"A private colloquy", tag:"M",
-          body:"Choose one cardinal-bishop who is already in Rome. A private assurance is more precise than general soundings, but it is still not a surviving historical vote.",
+          body:"These bishops are in Rome. You can meet each of them privately twice.",
           choices:available.map(e=>{
             const d=DATA.electors.find(x=>x.id===e.id);
             return {id:e.id,label:d.name+" of "+d.see,
@@ -1296,7 +1296,7 @@ const ENGINE = (() => {
           choices:[
             { id:"silver", price:30, label:"Silver (30 lb)", detail:"A direct military payment.", fx(){ pay(30); pillar("sword",14); npc("richard",10); S.flags.richardTreated=true; S.flags.richardPrice="silver"; addRec("Norman lances hired with church silver","stain",1); log("Thirty pounds of church silver are sent to Capua. Richard orders a body of lances north and leaves the political debt unstated.","M"); } },
             { id:"invest", label:"Promise Capua's confirmation", detail:"The future pope will confirm his conquest. The German court will object.", fx(){ pillar("sword",18); npc("richard",16); pillar("crown",-8); S.flags.richardTreated=true; S.flags.richardPrice="invest"; log("You undertake to recommend papal confirmation of Richard's conquest once a pope is elected. Richard accepts the terms and commits more men.","M"); } },
-            { id:"banner", label:"A blessed banner and the oath renewed", detail:"Honour, cheaply. Lances, fewer.", fx(){ pillar("sword",9); npc("richard",6); S.integrity=clamp(S.integrity+2,0,100); S.flags.richardTreated=true; S.flags.richardPrice="banner"; log("A banner blessed at the Confession of St Peter goes south. Richard hangs it somewhere prominent and sends somewhat fewer lances than you hoped, beautifully equipped.","M"); } }
+            { id:"banner", label:"A blessed banner and the oath renewed", detail:"Keep the treasury intact, but expect fewer lances.", fx(){ pillar("sword",9); npc("richard",6); S.integrity=clamp(S.integrity+2,0,100); S.flags.richardTreated=true; S.flags.richardPrice="banner"; log("A banner blessed at the Confession of St Peter goes south. Richard hangs it somewhere prominent and sends somewhat fewer lances than you hoped, beautifully equipped.","M"); } }
           ]});
       }},
     approachAgnes:{ act:1, label:"Petition the Empress Agnes", cost:"1 action",
@@ -1385,7 +1385,7 @@ const ENGINE = (() => {
       can:()=> !S.elected,
       run(){ S.integrity=clamp(S.integrity+3,0,100); const dm=S.electors.find(e=>e.id==="damian"); dm.resolve=clamp(dm.resolve+4,0,100); pillar("rome",2); log("A night's vigil at the Saviour's altar, unadvertised and therefore reported everywhere by morning. Damian, told of it, grunts approvingly — his highest register.","M"); }},
     holdElection:{ act:1, label:"Proceed to the election", cost:"ends the vacancy",
-      detail:"Proceed once four reconstructed participants are secured. This is a game readiness rule, not a historical quorum.",
+      detail:"You can open the conference once four cardinal-bishops are in Rome.",
       can:()=> !S.elected && S.candidate && S.electors.filter(e=>e.present).length>=4,
       run(){ beginLiturgy(false); }},
     /* act II */
@@ -1543,7 +1543,7 @@ const ENGINE = (() => {
     }else{
       log(cand.name+" is elected in this counterfactual and takes the modelled name "+cand.elected_name+".","M");
     }
-    log("The model rates the procedural strength of the election at "+S.electionQuality+" of 100. This is a gameplay measure, not a historical tally.","M");
+    log("The conduct of your election scores "+S.electionQuality+" out of 100. The council will consider how closely you followed the decree.","M");
   }
 
   /* ============================================================
@@ -1795,10 +1795,10 @@ const ENGINE = (() => {
     const cand = S.candidate? DATA.candidates[S.candidate] : null;
     if(kind==="fall"){
       S.finalScore=8;
-      S.endingText = "The cardinal-bishops remove Hildebrand from direction of the cause after his methods make the reform position indefensible. The election dispute continues under other leadership, while the imperial party uses his fall as evidence against the Roman process.";
+      S.endingText = "The cardinal-bishops have put someone else in charge of the reform party. The imperial court is already citing your dismissal as evidence against the election.";
     } else if(kind==="cityLost"){
       S.finalScore=18;
-      S.endingText = "The Lateran is lost and "+(cand?cand.name:"your candidate")+" withdraws to Tuscany with the archive and his supporters. Cadalus occupies the principal Roman churches. The reform cause survives as an exiled claim, but has no practical control of the city.";
+      S.endingText = "The Lateran is lost and "+(cand?cand.name:"your candidate")+" withdraws to Tuscany with the archive and his supporters. Cadalus occupies the principal Roman churches. The reformers can still press their claim from Tuscany.";
     }
     log(S.endingText, "M");
   }
@@ -1830,10 +1830,10 @@ const ENGINE = (() => {
     const T = {
       sine: S.flags.fieldWon
         ? "Defeat on the meadow ends the rival obedience. Cadalus relinquishes his claim, and "+nm+" governs the reunited Church."+coda
-        : "Basel does not produce a rival claimant. "+nm+" governs an undivided obedience, and the decree survives its first vacancy without civil war. This is a modelled counterfactual, not the recorded outcome."+coda,
+        : "The assembly at Basel disperses without electing a pope. "+nm+" has no rival. In fact, the assembly chose Cadalus."+coda,
       una: "Mantua accepts the oath, confirms "+nm+" and secures broad agreement among German and Italian bishops. Cadalus loses organised support more completely than he did in recorded history."+coda,
-      recog: "Mantua recognises "+nm+" as the lawful pope and condemns Cadalus. The decision ends the effective schism without erasing all opposition. This is closest to the recorded settlement of 1064."+coda,
-      duae: "Mantua fails to settle the case. Two obediences and two chanceries continue, while the election decree remains a disputed claim rather than an accepted settlement."+coda,
+      recog: "Mantua recognises "+nm+" as the lawful pope and condemns Cadalus. Some bishops still back Cadalus, much as they did after the council of 1064."+coda,
+      duae: "The bishops leave Mantua without agreement. Two popes are still issuing letters and the recipients must decide which to obey."+coda,
       perdita: "The council refuses to confirm "+nm+" and the German court regularises Cadalus. The Roman reform group loses the first major test of In nomine Domini, and later church politics depart sharply from the recorded course."+coda
     };
     let special = "";
@@ -2066,7 +2066,7 @@ const UI = (() => {
       </header>
       <h1 class="game-title">In <em>Nomine</em> Domini</h1>
       <p class="place-line">Rome &middot; Basel &middot; the meadows of Nero &middot; 1061&ndash;1064</p>
-      <p class="intro">Nicholas II is dead at Florence. His election decree of 1059 now faces its first contested vacancy: the cardinal-bishops must confer first, then call in the cardinal clerics, with the assent of the remaining clergy and Roman people. The German regency court and Roman nobles are preparing a rival course, while the reform party depends on armed Norman support. You are Hildebrand, archdeacon of the Roman Church. Secure a candidate, conduct a defensible election, and carry the claim through Cadalus's challenge to the council of Mantua.</p>
+      <p class="intro">Nicholas II has died in Florence. Two years ago he changed the way a pope was to be chosen. Now it falls to you, Hildebrand, archdeacon of the Roman Church, to put the decree into practice. The cardinal-bishops confer first. They then call in the cardinal clerics and seek the assent of the remaining clergy and the people of Rome. The German court has ideas of its own.</p>
       <p class="motto">&laquo;&nbsp;NISI ROMANI REGIS ASSENSUS ACCESSERIT&hellip;&nbsp;&raquo;<span class="motto-gloss">&mdash; an imperial argument contested in the election of 1061</span></p>
       <div class="title-controls">
         <div class="ctl">
@@ -2075,7 +2075,7 @@ const UI = (() => {
             <button type="button" data-mode="historical" class="on" aria-pressed="true">Historical course</button>
             <button type="button" data-mode="open" aria-pressed="false">Open counterfactual</button>
           </div>
-          <p class="ctl-note" id="modeNote"><strong>Historical course:</strong> documented turning points still occur; your choices alter preparation, legitimacy and the final judgement.</p>
+          <p class="ctl-note" id="modeNote">At Basel the court will elect a rival pope. What you do in Rome affects the case you can make at Mantua.</p>
         </div>
         <div class="ctl">
           <label for="seedIn">Seed</label>
@@ -2091,7 +2091,7 @@ const UI = (() => {
         <button class="big" id="startBtn">Open the vacancy</button>
       </div>
       ${notice?`<p class="foot-note" role="status">${esc(notice)}</p>`:""}
-      <p class="foot-note">The cardinal-bishop roster is reconstructed from modern scholarship; individual attendance and positions are not preserved.</p>
+      <p class="foot-note">Scholars have reconstructed the list of cardinal-bishops. We don’t know who attended or whom each supported.</p>
     </div>
     <div id="liveStatus" class="sr-only" aria-live="polite"></div>
     <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-hidden="true"></div>`;
@@ -2102,8 +2102,8 @@ const UI = (() => {
       mode = b.dataset.mode;
       document.querySelectorAll("#modeSeg button").forEach(x=>{ x.classList.toggle("on", x===b); x.setAttribute("aria-pressed",String(x===b)); });
       $("#modeNote").textContent = mode==="historical"
-        ? "Historical course: documented turning points still occur; your choices alter preparation, legitimacy and the final judgement."
-        : "Open counterfactual: preparation can avert Basel, alter the fighting outside Rome and prevent the coup at Kaiserswerth.";
+        ? "At Basel the court will elect a rival pope. What you do in Rome affects the case you can make at Mantua."
+        : "You can avert the rival election at Basel, change the course of the fighting outside Rome or prevent the coup at Kaiserswerth.";
     });
     $("#startBtn").addEventListener("click", ()=>{
       clearSave();
@@ -2154,12 +2154,12 @@ const UI = (() => {
   function showRules(){
     modal(`
       <h2>Rules &amp; mechanics</h2>
-      <p><strong>You are Hildebrand.</strong> Three acts: the vacancy (July&ndash;September 1061), the two popes (October 1061&ndash;May 1062), the reckoning (to Pentecost 1064). Each turn: read what the week brings, spend <strong>two actions</strong>, advance.</p>
+      <p>Each turn, deal with the week’s news and spend <strong>two actions</strong>. You have until the end of September 1061 to organise the election. If the court backs a rival, the dispute can last until Pentecost 1064.</p>
       <p><strong>The four pillars</strong> run from 0 to 100. <em>Decree</em> measures procedural form; <em>Rome</em> civic and clerical support; <em>Sword</em> military protection; <em>Crown</em> standing at the German court. Select any pillar in play for its full explanation.</p>
       <p><strong>Historical course</strong> fixes well-attested turning points such as Basel, the defeat outside Rome and Kaiserswerth. <strong>Open counterfactual</strong> allows preparation to change them. Both modes begin from the same historical baseline.</p>
-      <p><strong>Soundings</strong> report uncertain ranges. A private colloquy narrows one cardinal-bishop's range and may increase his readiness. The six names and offices are reconstructed from modern scholarship; individual attendance and votes are not preserved.</p>
-      <p><strong>The election procedure</strong> follows the order in In nomine Domini: cardinal-bishops confer first, cardinal clerics are then summoned, and the remaining clergy and Roman people assent. Requiring four cardinal-bishops in play is a readiness constraint, not a claimed medieval quorum.</p>
-      <p><strong>Checks</strong> compare a visible target with a seeded d100. Rendering, opening dossiers and reading the ledger do not consume randomness. Saved games replay the exact command history from the seed, including games saved during a decision.</p>
+      <p><strong>Soundings</strong> give you an estimate of each bishop’s support. A private meeting gives you a better estimate and may persuade him to take part. The six names and offices come from modern scholarship. No record of individual votes survives.</p>
+      <p><strong>The election procedure</strong> follows the order in In nomine Domini: cardinal-bishops confer first, cardinal clerics are then summoned, and the remaining clergy and Roman people assent. The game requires four bishops. The decree specifies no quorum.</p>
+      <p>For each <strong>check</strong>, the game rolls a hundred-sided die against the target shown. You can consult the ledger or a dossier as often as you like without affecting the next roll. If you save partway through a decision, you’ll resume there.</p>
       <p><strong>The record</strong> preserves actions a later inquiry could regard as clean or compromising. Burchard's investigation and the council at Mantua weigh that record, the election's form and your wider political position.</p>`);
   }
   function showSources(){
@@ -2195,7 +2195,7 @@ const UI = (() => {
     modal(`<h2>${esc(p.name)}: ${value}/100</h2>
       <p><strong>Current position: ${pillarBand(value)}.</strong></p>
       <p>${esc(p.blurb)}</p>
-      <p>This is a modelled strategic measure, not a value preserved by a medieval source. Events and actions show their consequences through this pillar, while the later inquiries combine it with the election record.</p>`);
+      <p>The score is the game’s estimate. The later inquiries take it into account alongside the record of the election.</p>`);
   }
   function bar(label, val, max, cls){
     const w = Math.max(0, Math.min(100, 100*val/max));
@@ -2263,7 +2263,7 @@ const UI = (() => {
             <span class="el-name">${esc(d.name)}</span><span class="el-see">${esc(d.see)}</span>
             <span class="el-state">${esc(electorIntel(v,e))}</span></button>`;
         }).join("")}
-        <p class="panel-foot">For play, secure four before proceeding. This is not a historical quorum. The roster and attendance are reconstructed.</p>
+        <p class="panel-foot">You need four bishops in Rome to proceed. This is not a historical quorum.</p>
       </div>`:"";
 
     const warPanel = (c.act===1 ? `
@@ -2281,7 +2281,7 @@ const UI = (() => {
 
     const inkPanel = (c.act>=2 && v.ink>0) ? `<div class="panel"><div class="panel-h">Damian's ink</div>
       <p class="ink mono">${"&#10005; ".repeat(v.ink)}</p>
-      <p class="panel-foot">Letters left this season. Aim them.</p></div>` : "";
+      <p class="panel-foot">Each cross represents one letter you can still send this season.</p></div>` : "";
 
     const left = `
       <div class="arches">${arch("decree",v.pillars.decree)}${arch("rome",v.pillars.rome)}${arch("sword",v.pillars.sword)}${arch("crown",v.pillars.crown)}</div>
@@ -2311,7 +2311,7 @@ const UI = (() => {
       if(c.act===1 && v.tractatioOpen && !v.elected){
         const selected=v.candidate?DATA.candidates[v.candidate]:null;
         centre += `<div class="card"><div class="card-h"><h2>Name before the conference</h2></div>
-          <p class="card-body">${selected?`Current proposal: <strong>${esc(selected.name)}</strong>. You may review or change it until the election begins.`:"Choose the name Hildebrand will recommend. These private positions are modelled; the sources preserve the historical choice, not a comparative shortlist."}</p>
+          <p class="card-body">${selected?`Current proposal: <strong>${esc(selected.name)}</strong>. You may review or change it until the election begins.`:"Whom will you recommend? The sources tell us who was chosen. The shortlist is ours."}</p>
           <details class="candidate-review" ${selected?"":"open"}><summary>${selected?"Review the four names":"Candidate profiles"}</summary>
           <div class="cands">${Object.values(DATA.candidates).map(cd=>`
             <button class="cand ${v.candidate===cd.id?"selected":""}" type="button" data-cand="${cd.id}" aria-pressed="${v.candidate===cd.id}">
@@ -2345,10 +2345,10 @@ const UI = (() => {
 
     /* right rail */
     const objective = c.act===1
-      ? "Secure four reconstructed cardinal-bishop participants, recommend a candidate and complete an election whose form can withstand later inquiry. Four is a gameplay readiness rule, not a historical quorum."
+      ? "Bring four cardinal-bishops to Rome and propose a candidate. You may have to defend the conduct of the election at Mantua."
       : c.act===2
-      ? "Answer the rival election at Basel. Prepare Rome's defence, maintain the canonical case and build support at the German court before armed conflict gives way to arbitration."
-      : "Carry the cause through Augsburg, Burchard's inquiry, the rival synods and Mantua. The final judgement weighs procedure, political support and the compromises entered in the record.";
+      ? "Prepare Rome for an attack by Cadalus. You’ll also need allies at the German court when the two sides sit down to negotiate."
+      : "At Augsburg and Mantua you’ll need to account for the election and the concessions you made. Burchard is already making enquiries.";
 
     const obRows = DATA.obediences.map(o=>{
       const val = v.obedience[o.id]||0;
@@ -2368,7 +2368,7 @@ const UI = (() => {
         <p class="panel-foot">Burchard will read this. So will Mantua.</p></div>
       <div class="panel"><div class="panel-h">Dossiers</div>
         <div class="doss-list">${DATA.roster.map(r=>`<button class="doss-b" data-doss="${r.id}" style="--side:${DATA.sideColours[r.side]||"var(--dim)"}">${esc(r.name)}</button>`).join("")}</div>
-        <div id="dossOut">${dossierOpen? dossierHtml(dossierOpen):"<p class='dim'>Choose a name. Everyone here is real; everyone here is telling you something.</p>"}</div></div>
+        <div id="dossOut">${dossierOpen? dossierHtml(dossierOpen):"<p class='dim'>Choose a name to read about his part in the dispute.</p>"}</div></div>
       <div class="panel util"><button class="linkish" id="rulesBtn2">Rules</button><button class="linkish" id="srcBtn2">Sources</button><span class="mono seed-line">seed ${esc(v.seed)} · ${v.mode}</span></div>`;
 
     app().innerHTML = `
@@ -2468,7 +2468,7 @@ const UI = (() => {
       document.getElementById("app").innerHTML =
         '<div style="max-width:640px;margin:60px auto;padding:24px;font-family:Georgia,serif;color:#e9dcbe">'
         + '<h1 style="font-family:Georgia">Something broke before the conclave could open.</h1>'
-        + '<p style="color:#9c8a68">Reload the page to try again. If it persists, the build is at fault, not you.</p>'
+        + '<p style="color:#9c8a68">Reload the page to try again.</p>'
         + '<pre style="white-space:pre-wrap;color:#b0463a;font-size:12px">'+String(err&&err.stack||err)+'</pre></div>';
       /* eslint-disable no-console */
       if(window.console) console.error(err);

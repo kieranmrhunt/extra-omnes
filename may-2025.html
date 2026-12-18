@@ -288,8 +288,8 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
   <a class="directory-link" href="index.html">All years</a>
   <div class="eyebrow">Rome · May MMXXV · Sede Vacante</div>
   <div class="mast"><h1>EXTRA <em>OMNES</em></h1></div>
-  <p class="lede">The largest conclave ever held. <b>133 electors from 70 countries</b>, most of them strangers to one another, gather to choose a successor to Francis — while betting markets, viral videos and a president posting pictures of himself in a mitre press against the walls. Twelve general congregations to make yourself understood. Then the doors close, the jammers hum, and only the room is left.</p>
-  <p class="small" style="max-width:66ch">Play any of the 133 cardinal electors of May 2025. Shape the pre-conclave in the Synod Hall and over dinner; then survive the scrutinies beneath the <i>Last Judgement</i>.</p>
+  <p class="lede">There are <b>133 electors from 70 countries</b> in Rome. You need 89 of them to agree on a successor to Francis. First it might be worth learning their names.</p>
+  <p class="small" style="max-width:66ch">Choose a cardinal. You have twelve general congregations, a funeral and rather a lot of dinners before the doors of the Sistine Chapel close on 7 May.</p>
   <div class="coverbar">
     <button class="btn" id="btnRules0">Rules &amp; sources</button>
     <label class="mono small" for="seed">seed</label>
@@ -411,16 +411,16 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
    bloc: IT|EU|NA|LA|AF|AS|OC (gameplay blocs; NA = US & Canada)
    ============================================================ */
 const ELECTOR_ROWS = [
-[1,"parolin","Pietro Parolin","Italy","IT","IT","IT",70,"B","F","C","", "ies",0.4,92,8,6,["dip","gov"],"Secretary of State of His Holiness","The Secretary of State. Everyone's frontrunner — which is the problem."],
-[2,"filoni","Fernando Filoni","Italy","IT","IT","IT",79,"B","B","C","","i",0.0,30,7,5,["dip","eva"],"Grand Master, Order of the Holy Sepulchre","Old diplomatic school; the Italians' quiet plan B."],
-[3,"tagle","Luis Antonio Tagle","Philippines","PH","AS","AS",67,"B","B","C","","is",1.3,85,7,9,["eva","soc","mig"],"Pro-Prefect, Dicastery for Evangelization","The 'Asian Francis' — beloved, telegenic, and under a harsh spotlight."],
+[1,"parolin","Pietro Parolin","Italy","IT","IT","IT",70,"B","F","C","", "ies",0.4,92,8,6,["dip","gov"],"Secretary of State of His Holiness","The Secretary of State is the favourite. His opponents have had plenty of time to prepare."],
+[2,"filoni","Fernando Filoni","Italy","IT","IT","IT",79,"B","B","C","","i",0.0,30,7,5,["dip","eva"],"Grand Master, Order of the Holy Sepulchre","A veteran diplomat the Italians might turn to if Parolin stalls."],
+[3,"tagle","Luis Antonio Tagle","Philippines","PH","AS","AS",67,"B","B","C","","is",1.3,85,7,9,["eva","soc","mig"],"Pro-Prefect, Dicastery for Evangelization","Known as the ‘Asian Francis’. It’s a difficult description to live up to."],
 [4,"prevost","Robert Francis Prevost","United States / Peru","US","NAo","NA",69,"B","F","C","OSA","ies",0.9,38,8,6,["gov","eva","soc"],"Prefect, Dicastery for Bishops","An Augustinian from Chicago via Chiclayo. Runs a very good meeting."],
 [5,"sako","Louis Raphaël I Sako","Iraq","IQ","AS","AS",76,"B","F","S","","s",0.4,12,7,6,["dip","int"],"Patriarch of Baghdad (Chaldean)","First Chaldean patriarch ever to vote in a conclave."],
 [6,"puljic","Vinko Puljić","Bosnia and Herzegovina","BA","EUx","EU",79,"P","J","R","","",-0.2,3,6,5,["dip"],"Archbishop emeritus of Vrhbosna","Survivor of the siege of Sarajevo; cleared by his doctors to attend."],
 [7,"turkson","Peter Turkson","Ghana","GH","AF","AF",76,"P","J","C","","is",0.5,55,7,7,["soc","cli","dip"],"Chancellor, Pontifical Academies of Sciences","Ghana's perennial papabile, twice around this track."],
 [8,"bozanic","Josip Bozanić","Croatia","HR","EUx","EU",76,"P","J","R","","",0.0,2,5,4,["fam"],"Archbishop emeritus of Zagreb",""],
 [9,"barbarin","Philippe Barbarin","France","FR","EUx","EU",74,"P","J","R","","",0.2,2,5,4,["abu"],"Archbishop emeritus of Lyon",""],
-[10,"erdo","Péter Erdő","Hungary","HU","EUx","EU",72,"P","J","S","","i",-1.2,66,8,4,["lit","fam","gov"],"Archbishop of Esztergom–Budapest","The conservatives' canonist. Their plan is ready before the doors close."],
+[10,"erdo","Péter Erdő","Hungary","HU","EUx","EU",72,"P","J","S","","i",-1.2,66,8,4,["lit","fam","gov"],"Archbishop of Esztergom–Budapest","The conservative bishops have settled on a canon lawyer for the first ballot."],
 [11,"rylko","Stanisław Ryłko","Poland","PL","EUx","EU",79,"P","B","C","","i",-0.9,2,5,4,["lit"],"Archpriest, St Mary Major",""],
 [12,"robles","Francisco Robles Ortega","Mexico","MX","NAo","LA",76,"P","B","S","","e",0.3,3,5,5,["fam"],"Archbishop of Guadalajara",""],
 [13,"dinardo","Daniel DiNardo","United States","US","NAo","NA",75,"P","B","R","","",-0.8,2,5,4,["gov"],"Archbishop emeritus of Galveston–Houston",""],
@@ -834,7 +834,7 @@ function createGame(playerKey,seedStr){
     read: new Uint8Array(N),    // player has read leanings
     sal: {mig:.30,soc:.34,lit:.22,gov:.40,fin:.30,abu:.30,syn:.34,eva:.40,dip:.36,int:.24,cli:.20,fam:.26},
     energy:8, ambition:0, communion:70, impact:0, gravBonus:0, papBonus:0,
-    marks:{}, log:[], ticker:[], chron:[], knownVotes:{},
+    marks:{released:false}, log:[], ticker:[], chron:[], knownVotes:{},
     choices:{}, advocacy:{}, interventions:{},
     smoke:{state:"cold", label:"The chimney is cold.", sub:"Installed by the Vatican fire brigade, 2 May.", crowd:"—"},
     pope:null, popeName:null, electedIx:null, electedBallot:null, awaitAccept:false, over:false, ended:null,
@@ -1020,6 +1020,7 @@ function runScrutiny(playerVote){
     return runScrutiny(playerVote); // immediate redo
   }
   // Only a valid roll can establish a preference for the following scrutiny.
+  st.marks.released=false;
   for(const v of b.roll)st.lastVote[st.byKey[v.voter].ix]=st.byKey[v.candidate].ix;
   b.elected=winner!=null;
   b.winnerId=winner==null?null:st.electors[winner].key;
@@ -1311,13 +1312,13 @@ function computeScore(st=G){
   const total = clamp(Math.round(0.4*affinity+0.3*infl+0.3*comm) - ambPen + (st.marks.refused?4:0),0,100);
   let grade="C"; if(total>=85)grade="S"; else if(total>=72)grade="A"; else if(total>=58)grade="B"; else if(total>=42)grade="C"; else grade="D";
   let epithet;
-  if(st.pope===st.player) epithet = st.ambition>=6 ? "He entered the conclave as pope — and, for once, left it as one." : "The College went looking for a bridge, and found you.";
+  if(st.pope===st.player) epithet = st.ambition>=6 ? "He entered the conclave as pope — and, for once, left it as one." : "The name you kept hearing as the papers were read was your own.";
   else if(st.marks.refused) epithet="The one who said no beneath the Last Judgement.";
   else if(myVotesPeak>=15&&st.ambition>=6) epithet="He entered the conclave as pope; he left it as a cardinal.";
   else if(infl>=60) epithet="The grand elector. Every pope owes somebody.";
-  else if(comm>=85) epithet="A maker of communion in a College of strangers.";
-  else if(myVotesPeak>=5) epithet="A name that was written on real ballots, in real ink.";
-  else epithet="A faithful elector among the hundred and thirty-three.";
+  else if(comm>=85) epithet="A good many of the men you leave as friends were strangers a fortnight ago.";
+  else if(myVotesPeak>=5) epithet="Several of your colleagues thought you should be pope.";
+  else epithet="You have done the one thing you came to Rome to do.";
   st.score={affinity,infl,comm,ambPen,total,seriesScore:total,grade,epithet,myVotesPeak};
 }
 
@@ -1374,7 +1375,7 @@ function actDinner(bloc){
   members.slice(0,2).forEach(e=>meetElector(e.ix,false));
   members.slice(0,4).forEach(e=>{st.trust[e.ix]=Math.min(3,(st.trust[e.ix]||0.3)+0.35);});
   st.energy=Math.max(0,st.energy-1);
-  logCard("player","Dinner with the "+REGION_NAMES[bloc]+" table","A trattoria with the shutters half-down. The pratiche in their natural habitat: soundings, histories, who is really behind whom. You leave known, and knowing more.");
+  logCard("player","Dinner with the "+REGION_NAMES[bloc]+" table","The trattoria has its shutters half down. By the time the coffee arrives you know rather more about the men at your table and whom they’re inclined to support.");
   spendSlot();
 }
 function actAdvance(candIx){
@@ -1390,21 +1391,21 @@ function actAdvance(candIx){
   st.energy=Math.max(0,st.energy-1);
   if(moved)creditAdvocacy(st,candIx,1.2);
   st.lastAdvocated=candIx;
-  logCard("player","You advance a name","Never a campaign — canvassing is anathema — merely 'sharing a discernment' about "+cardName(st.electors[candIx])+" with "+moved+" electors who trust your judgement. The word 'cordata' is for other people's efforts.");
+  logCard("player","You advance a name","You put in a word for "+cardName(st.electors[candIx])+". "+(moved?moved+" of your colleagues take the suggestion seriously.":"You might have had more luck if you’d got to know a few more of them first."));
   spendSlot();
 }
 function actDiscourage(candIx){
   const st=G;
   for(let i=0;i<N;i++){ if(st.met[i]&&(st.trust[i]||0)>0.4) st.C[i*N+candIx]-=0.28*(st.trust[i]); }
   st.communion=clamp(st.communion-3,0,100); st.energy=Math.max(0,st.energy-1);
-  if(st.rng()<0.25){ st.ambition=Math.min(10,st.ambition+1); logCard("player","A doubt, planted — and traced","You murmur your reservations about "+cardName(st.electors[candIx])+". Most of it lands. Some of it is repeated with your name attached.");}
-  else logCard("player","A doubt, planted","Nothing so vulgar as an attack: a raised eyebrow, an 'of course you know him better than I…'. Reservations about "+cardName(st.electors[candIx])+" begin to circulate without fingerprints.");
+  if(st.rng()<0.25){ st.ambition=Math.min(10,st.ambition+1); logCard("player","A doubt, planted — and traced","You murmur your reservations about "+cardName(st.electors[candIx])+". By the time the story comes back to you, it includes your name.");}
+  else logCard("player","A doubt, planted","‘Of course, you know him better than I do.’ By the evening your reservations about "+cardName(st.electors[candIx])+" are circulating quite happily without your help.");
   spendSlot();
 }
 function actInterview(){
   const st=G; const me=st.electors[st.player];
   me.pap=Math.min(100,me.pap+9); st.ambition=Math.min(10,st.ambition+2);
-  logCard("player","You give an interview","Carefully unquotable, faithfully quoted. Your profile rises in the papers that the other electors all pretend not to read. So does the whisper that you would not exactly refuse.");
+  logCard("player","You give an interview","Tomorrow morning your name will be in all the papers your colleagues say they never read. They may suspect you wouldn’t refuse.");
   spendSlot();
 }
 function actPray(){
@@ -1424,23 +1425,37 @@ function actSound(ix){
   let msg;
   if(lv>=0) msg=E.surname+" holds your eye a moment, then names his man: he has been writing "+cardName(st.electors[lv])+".";
   else msg=E.surname+" speaks of discernment and says nothing at all, charmingly.";
-  logCard("player","Sounding out "+cardName(E),msg+" You bank the knowledge.");
+  logCard("player","Sounding out "+cardName(E),msg+" You make a mental note.");
   spendSlot();
 }
 function actPersuade(ix,candIx){
   const st=G; const t=st.trust[ix]||0.3;
   st.C[ix*N+candIx]+=0.85*t; st.trust[ix]=Math.max(0.2,t-0.15);
   creditAdvocacy(st,candIx,0.5);
-  logCard("player","Across the table","Quietly, over the water jug, you make the case for "+cardName(st.electors[candIx])+" to "+cardName(st.electors[ix])+". He listens the way men listen when the thing is nearly decided and they want permission.");
+  logCard("player","Across the table","Quietly, over the water jug, you make the case for "+cardName(st.electors[candIx])+" to "+cardName(st.electors[ix])+". He listens. You will have to wait for the count.");
   spendSlot();
+}
+function canRelease(st){
+  if(!st||st.phase!=="conclave"||st.awaitAccept||st.electedIx!=null||st.marks.released)return false;
+  if(!["lunch","dinner"].includes(st.session)||st.slot>=st.slots)return false;
+  const ballot=st.ballots.at(-1);
+  return !!ballot&&!ballot.void&&ballot.counts[st.player]>=3;
 }
 function actRelease(candIx){
   const st=G;
+  if(!canRelease(st)||!Number.isInteger(candIx)||!st.electors[candIx]||candIx===st.player||!eligibleName(st,candIx))return false;
+  st.marks.released=true;
   let moved=0;
-  for(let i=0;i<N;i++){ if(st.lastVote[i]===st.player){ st.C[i*N+candIx]+=1.6; st.C[i*N+st.player]-=1.0; moved++; } }
+  // Use the signed roll. Runoff candidates can retain an older lastVote.
+  for(const vote of st.ballots.at(-1).roll){
+    if(vote.candidate!==st.electors[st.player].key)continue;
+    const i=st.byKey[vote.voter].ix;
+    st.C[i*N+candIx]+=1.6; st.C[i*N+st.player]-=1.0; moved++;
+  }
   creditAdvocacy(st,candIx,moved*0.4); st.communion=clamp(st.communion+2,0,100); st.ambition=Math.max(0,st.ambition-2);
-  logCard("player","You release your votes","To each man who has been writing your name: gratitude, and a direction. 'Go to "+cardName(st.electors[candIx])+".' "+moved+" ballots are yours to give away, which is the only way to keep them.");
+  logCard("player","You release your votes","You thank the "+moved+" men who voted for you and ask them to consider "+cardName(st.electors[candIx])+" next time. They still have to write their own papers.");
   spendSlot();
+  return true;
 }
 function makeSounding(st=G){
   const agg=new Float32Array(N);
@@ -1602,6 +1617,13 @@ function endDay(){
 
 /* ---------- save codes ---------- */
 function migrateLegacy2025(st){
+  // Older codes recorded a release only in the chronicle. Count it just
+  // for the meal after the most recent smoke, never for a later scrutiny.
+  if(st.marks.released===undefined){
+    const lastSmoke=st.log.findLastIndex(c=>c.t.startsWith("Black smoke"));
+    st.marks.released=["lunch","dinner"].includes(st.session)&&st.slot>0&&lastSmoke>=0&&
+      st.log.slice(lastSmoke+1).some(c=>c.tag==="player"&&c.t==="You release your votes");
+  }
   if(!st.choices){
     st.choices={};
     // Pre-update rolls could contain votes for a player who had declined.
@@ -1710,6 +1732,7 @@ function validElectionRecord(o){
     valid.push(b);n++;
   }
   if(!!o.marks.refused!==refused||o.voidUsed!==voidSeen||lastVote.some((x,i)=>x!==o.lastVote[i]))return false;
+  if(o.marks.released&&(!n||valid.at(-1).counts[player]<3))return false;
   if(o.runoff){
     if(n<34||!saveRecord(o.runoff))return false;
     const names=pair(o.choices!=null&&refused);
@@ -1993,18 +2016,18 @@ function renderAct1Actions(D){
   const st=G; const out=[];
   const left=st.slots-st.slot;
   if(D.scene==="seal"){
-    out.push(actBtn("enter","Enter the conclave","Procession from the Pauline Chapel. Litany of the Saints. The doors will close behind you.","the point of no return"));
+    out.push(actBtn("enter","Enter the conclave","Procession from the Pauline Chapel. Litany of the Saints. The doors will close behind you.","7 May"));
   } else if(left<=0){
     out.push(actBtn("endday","End the day","Compline, and whatever sleep the mattresses of Rome allow.",""));
   } else {
     if(D.scene==="gc") out.push(actBtn("intervene","Speak in the aula","Five minutes at the microphone. Choose the theme you raise before the whole College.","1 action · −energy"));
-    out.push(actBtn("coffee","Work the coffee bar","Meet electors you cannot yet put a name to.","1 action"));
-    out.push(actBtn("seek","Seek out a cardinal","A deliberate conversation with one man — new or known.","1 action"));
-    if(D.scene!=="funeral") out.push(actBtn("dinnerb","Dine with a bloc","Join a regional table for the evening's pratiche.","1 action · −energy"));
-    if(D.scene!=="funeral") out.push(actBtn("advance","Advance a name","Share your 'discernment' about a candidate with those who trust you.","1 action · spends trust"));
-    if(D.scene==="free") out.push(actBtn("discourage","Plant a doubt","Quiet reservations about a rival name. Costs communion; can be traced.","1 action · risk"));
+    out.push(actBtn("coffee","Work the coffee bar","Meet up to three cardinals you haven’t spoken to yet.","1 action"));
+    out.push(actBtn("seek","Seek out a cardinal","Get to know one elector better, or introduce yourself.","1 action"));
+    if(D.scene!=="funeral") out.push(actBtn("dinnerb","Dine with a bloc","Choose whose table to join. You can get to know two electors over dinner.","1 action · −energy"));
+    if(D.scene!=="funeral") out.push(actBtn("advance","Advance a name","Suggest a candidate to the people who trust your judgement.","1 action · spends trust"));
+    if(D.scene==="free") out.push(actBtn("discourage","Plant a doubt","Express a reservation about a rival. You lose communion and someone may repeat it.","1 action · risk"));
     if(D.scene==="free") out.push(actBtn("interview","Give an interview","Raise your profile in tomorrow's papers. The College notices ambition.","1 action · +profile"));
-    out.push(actBtn("pray","Keep silence","Pray at the tomb of Francis. Recover; let ambition cool.","1 action · +energy"));
+    out.push(actBtn("pray","Keep silence","Pray at the tomb of Francis. You recover some energy and seem a little less ambitious.","1 action · +energy"));
     out.push(actBtn("endday","End the day","Let the rest of the day pass.",""));
   }
   $("#actionsBox").innerHTML=out.join("");
@@ -2023,7 +2046,7 @@ function renderConclaveStage(){
     title="The Sistine Chapel — first evening";
     desc="The meditation has run long and the light is going. Parolin puts the question to the College: proceed to a first scrutiny tonight, or rise at dawn?";
     if(!st.eve1Asked){
-      acts.push(actBtn("votenow","Urge a vote tonight","The world is waiting and so is the arithmetic. (The College decides by show of hands.)",""));
+      acts.push(actBtn("votenow","Urge a vote tonight","Put it to a show of hands. You could have a first count before supper.",""));
       acts.push(actBtn("votemorn","Urge adjournment","Sleep first; write names with clear heads.",""));
     } else if(st.eve1Skipped){
       acts.push(actBtn("todinner","To Santa Marta","The first evening ends without a ballot. Dinner, and a night of arithmetic.",""));
@@ -2033,7 +2056,7 @@ function renderConclaveStage(){
   } else if(s==="am"||s==="pm"){
     title="The Sistine Chapel — "+(s==="am"?"morning":"afternoon")+" session";
     const bl=sessionBallotsLeft();
-    desc=(st.runoff?("Runoff between "+G.electors[st.runoff.a].surname+" and "+G.electors[st.runoff.b].surname+". "):"")+(totalValidBallots()?"Choir dress, jammed air, the smell of smoke in the flue. ":"The chimney is still cold. ")+(bl===2?"Two scrutinies this session, burned together if neither elects.":"One more scrutiny before the stove is lit.");
+    desc=(st.runoff?("Runoff between "+G.electors[st.runoff.a].surname+" and "+G.electors[st.runoff.b].surname+". "):"")+(totalValidBallots()?"You can still smell the smoke from the last papers. ":"The chimney is still cold. ")+(bl===2?"Two ballots this session. If neither elects a pope, the papers go into the stove together.":"One more scrutiny before the stove is lit.");
     if(s==="am"&&st.cDay===2&&bl===2&&st.slot<st.slots){
       desc+=" You have time for one conversation before the bus leaves.";
       if(totalValidBallots())acts.push(actBtn("sound","Sound out an elector","Ask about last night’s vote over breakfast.","1 conversation"));
@@ -2042,14 +2065,13 @@ function renderConclaveStage(){
     acts.push(actBtn("scrutiny","Proceed to the scrutiny",st.runoff?"The two candidates have no vote. The scrutineers will read all 131 papers aloud.":"Write a name. The scrutineers will read all 133 aloud.","ballot "+(totalValidBallots()+1)));
   } else if(s==="lunch"||s==="dinner"){
     title="Santa Marta — "+(s==="lunch"?"lunch":"dinner");
-    desc="No telephones, no notes, no witnesses but each other. The dining room is where two-thirds majorities are actually made. Actions left: "+(st.slots-st.slot)+".";
+    desc="You’re back at Santa Marta. Choose whom to sit beside before the next ballot. Actions left: "+(st.slots-st.slot)+".";
     if(st.slot<st.slots){
-      if(totalValidBallots())acts.push(actBtn("sound","Sound out an elector","Ask a table-mate, directly, where his pen has been going."," 1 action"));
-      acts.push(actBtn("persuade","Make the case","Argue one candidate to one elector, spending trust.","1 action"));
-      const myVotes=lastCounts()[st.player]||0;
-      if(myVotes>=3)acts.push(actBtn("release","Release your votes","Direct the "+myVotes+" men writing your name toward another.","1 action"));
-      acts.push(actBtn("readroom","Read the room","Listen, count, say little. See where the College's mind now sits.","1 action"));
-      acts.push(actBtn("praym","Chapel of Santa Marta","Half an hour before the tabernacle. Recover yourself.","1 action · +energy"));
+      if(totalValidBallots())acts.push(actBtn("sound","Sound out an elector","Ask a neighbour how he voted last time."," 1 action"));
+      acts.push(actBtn("persuade","Make the case","Ask one elector to consider a candidate. It costs you a little of his trust.","1 action"));
+      if(canRelease(st))acts.push(actBtn("release","Release your votes","Direct the "+lastCounts()[st.player]+" men writing your name toward another. You can do this once per scrutiny.","1 action"));
+      acts.push(actBtn("readroom","Read the room","Listen to the conversations round you and estimate the next count.","1 action"));
+      acts.push(actBtn("praym","Chapel of Santa Marta","Take half an hour to yourself in the chapel.","1 action · +energy"));
     }
     acts.push(actBtn(s==="lunch"?"toafternoon":"tonight","Return"+(s==="lunch"?" to the chapel":" to your room"),s==="lunch"?"The buses wait in the courtyard.":"Tomorrow the buses leave at eight.",""));
   } else if(s==="pause"){
@@ -2414,8 +2436,8 @@ function renderFinale(){
   const sc=st.score;
   const date=new Date(Date.UTC(2025,4,6+st.cDay)).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"UTC"});
   const first = P.key==="prevost"&&st.popeName==="Leo XIV" ? "On the loggia he says, first of all: 'Peace be with all of you' — and greets his old diocese of Chiclayo in Spanish. He will explain the name two days later, to the cardinals: a new industrial revolution, artificial intelligence among its engines, asks of the Church what Leo XIII once answered."
-    : isYou ? "The mozzetta or the plain white; a word of peace or a word of truth; a greeting to the place that made you — the loggia is yours now, and history will quote whatever you say first."
-    : "The loggia doors open to a roar you can feel through stone. The pontificate of "+esc(st.popeName)+" begins.";
+    : isYou ? "The doors to the loggia open. It occurs to you that you have spent very little time thinking about what to say."
+    : "The crowd in St Peter’s Square hears the name at last. The pontificate of "+esc(st.popeName)+" begins.";
   $("#finale").innerHTML=`
    <div class="winner-head">${portraitMarkup(P.id,"end")}<div>
    <div class="eyebrow">${st.electedBallot?("Scrutiny "+st.electedBallot+" · Day "+st.cDay+" · "+date):""}</div>
@@ -2449,11 +2471,11 @@ function renderFinale(){
 function simulatedRollsHTML(){
   const st=G;
   const sections=st.ballots.map(b=>{
-    if(b.void)return `<details><summary>Scrutiny ${b.n} · void and unread</summary><p class="small">The paper count was 134. No paper was opened, so the simulation discloses no invented tally for this attempt.</p></details>`;
+    if(b.void)return `<details><summary>Scrutiny ${b.n} · void and unread</summary><p class="small">There were 134 papers for 133 electors. None was opened.</p></details>`;
     const rows=b.roll.map(v=>`<tr><td>${esc(cardName(st.byKey[v.voter]))}</td><td>${esc(cardName(st.byKey[v.candidate]))}</td></tr>`).join("");
     return `<details><summary>Scrutiny ${b.n} · ${b.electors} simulated papers</summary><div id="boardwrap"><table class="rolltable"><thead><tr><th style="text-align:left">Elector</th><th style="text-align:left">Modelled vote</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
   }).join("");
-  return `<h2>Simulated rolls</h2><p class="small">Disclosed only after the result. These voter-by-voter papers are deterministic model output, not a reconstruction of sealed historical ballots.</p>${sections}`;
+  return `<h2>Simulated rolls</h2><p class="small">You can now see how each elector voted in your game. The actual papers from May 2025 remain secret.</p>${sections}`;
 }
 
 /* ---------- misc ---------- */
@@ -2463,7 +2485,7 @@ function exportChronicle(){
 }
 function rulesHTML(){
   return `<h2>Rules &amp; sources</h2>
-  <p><b>The game.</b> You are one of the 133 cardinal electors of May 2025. Two acts: the <i>sede vacante</i> (22 April – 7 May: twelve general congregations, a funeral, and every dinner table in Rome), then the conclave itself. Before the seal you build acquaintance, trust, and the College's sense of what the job is; after it, only the room decides.</p>
+  <p><b>The game.</b> You arrive in Rome on 22 April. Until the conclave opens on 7 May, you can speak at the general congregations and get to know the other electors. Once the doors close, you’ll have to fit most of your conversations in at mealtimes.</p>
   <h3>The election</h3>
   <ul>
    <li>Two-thirds of 133 — <b>89 votes</b> — elects in the ordinary scrutinies, per <i>Universi Dominici gregis</i> as amended in 2007/2013.</li>
@@ -2472,8 +2494,8 @@ function rulesHTML(){
    <li>In this model, refusal withdraws your name permanently. In a runoff the next eligible name from scrutiny 34 takes your place and you regain your vote.</li>
    <li>No elector may vote for himself. If the papers in the urn do not equal the active electorate, the scrutiny is void, unread, and repeated at once. In a runoff the two candidates do not vote, so 88 of 131 elects.</li>
   </ul>
-  <h3>What is fact and what is model</h3>
-  <p>Cards marked <span class="mono" style="color:var(--doc)">DOCUMENTED</span> report dated, sourced happenings — the will, Becciu's withdrawal, Stella's attack, the 'auguri doppi', the SIM alarm, the overslept cardinals, the double paper that voided the decisive scrutiny. Cards marked <span class="mono" style="color:var(--mod)">MODELLED</span>, including <b>every vote count</b>, are the simulation's own output: the true ballots of 2025 are secret. The void attempt is shown as unread, not assigned an invented tally; voter-by-voter simulated rolls remain sealed until the ending. Elector leanings are inferences from public records and reporting, not claims of fact. With a passive player, the model is calibrated to reproduce the documented shape of the real conclave — Erdő's coordinated first-ballot lead, Parolin's stall near his opening number, Prevost's climb through the morning and landslide after lunch, more than a hundred votes on the final scrutiny.</p>
+  <h3>How much do we know?</h3>
+  <p>Cards marked <span class="mono" style="color:var(--doc)">DOCUMENTED</span> describe events in the published accounts, including the will, Becciu's withdrawal, Stella's attack, the 'auguri doppi', the SIM alarm, the overslept cardinals, the double paper that voided the decisive scrutiny. Cards marked <span class="mono" style="color:var(--mod)">MODELLED</span>, including <b>every vote count</b>, describe what happens in your game. The real ballots are secret. The extra paper voids a whole scrutiny before anyone can read the names. You can inspect the other simulated papers after the election. We have estimated the electors’ views from public records and reporting. If you sit back and let the College decide, the game broadly follows the reported course of the election – Erdő's coordinated first-ballot lead, Parolin's stall near his opening number, Prevost's climb through the morning and landslide after lunch, more than a hundred votes on the final scrutiny.</p>
   <h3>Scoring</h3>
   <p>The 0–100 <b>Series score</b> combines affinity, outcome influence and communion, less a penalty for visible ambition. Influence rewards advocacy for the elected pope, speeches on his priorities and your own election. <i>He who enters the conclave as pope leaves it as a cardinal.</i></p>
   <h3>Principal sources</h3>
@@ -2485,7 +2507,7 @@ function rulesHTML(){
    <li>Reconstructions and reporting: NYT (11 May 2025), WSJ (9 May 2025), ANSA, Il Messaggero, Il Giornale, America, NCR, AP (Leo's December 2025 interview), Reuters.</li>
    <li>Portraits are compressed local derivatives of freely reusable Wikimedia Commons files. Full creator, source, modification and licence details are retained in the <a href="assets/portraits/attribution.json">portrait attribution ledger</a>; each photograph links to its subject's Wikipedia page.</li>
   </ul>
-  <p class="small">A single-file, no-framework simulation in the Extra Omnes series. Counts are exact within the model; the model is not the archive.</p>`;
+  <p class="small">To try a different opening, choose the same cardinal and enter the same seed.</p>`;
 }
 
 /* ---------- global render ---------- */

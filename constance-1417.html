@@ -287,7 +287,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div class="over">Kaufhaus of Constance · on the lake · MCDXVII</div>
 		<h1>EXTRA <em>OMNES</em></h1>
 		<div class="scenario">Constance — the Six Locks</div>
-		<p class="sub">Thirty-nine years of Schism. Three claimants deposed or resigned; the last, old Pedro de Luna, still calls himself Benedict XIII on his rock at Peñíscola. On 8 November 1417 fifty-three electors climb the stairs of the merchant hall above the Bodensee: twenty-three cardinals of three broken obediences and thirty deputies of the five nations. A pope needs two-thirds of the Sacred College <em>and</em> two-thirds of every nation — sixteen cardinals and four votes from each of five benches. Six locks. One throne. Christendom is waiting outside in the snow.</p>
+		<p class="sub">A cardinal can have the support of all 22 of his colleagues and still be blocked by three Italian deputies. After thirty-nine years of schism the council at Constance has agreed that a pope must win two-thirds of the cardinals <em>and</em> two-thirds of each of the five nations in the same scrutiny. Each nation has six votes.</p>
 		<a class="directory-link" href="./index.html">← Conclave directory</a>
 	</div>
 	<div class="selbar">
@@ -305,17 +305,17 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 	<details class="affinity-guide">
 		<summary>What the affinity labels mean</summary>
 		<div class="affinity-guide-grid">
-			<div><b>Doctors</b>Canonists and theologians: drawn toward learning, conciliar procedure and a credible reform settlement.</div>
-			<div><b>Diplomats</b>Legates and negotiators: drawn toward reconciliation and candidates acceptable to courts as well as colleges.</div>
-			<div><b>Religious</b>Monks, friars and regular clergy: drawn toward discipline, reform and candidates known for prayer or learning.</div>
+			<div><b>Doctors</b>Canonists and theologians favour a learned candidate who respects the council’s authority.</div>
+			<div><b>Diplomats</b>Legates and negotiators look for someone the princes of Europe will recognise.</div>
+			<div><b>Religious</b>Monks, friars and other regular clergy favour reformers and men known for their piety or learning.</div>
 		</div>
 	</details>
 	<div class="grid-cards" id="selgrid"></div>
-	<div class="absent-note"><b>Not in the Kaufhaus:</b> Baldassare Cossa, the deposed John XXIII, sits in a Palatine prison; Pedro de Luna keeps his tiny court at Peñíscola, and his last loyal cardinals — Murillo, Urriés, Carrillo de Albornoz and Fonseca — with him. Louis de Bar, Morosini, Carbone and Isolani (John's legate holding Rome) are absent; Repington of Lincoln never took his hat. The autumn buried the rest: Hallum of Salisbury on 4 September, Cardinal Zabarella on the 26th, old Gregory XII himself at Recanati on 18 October, and Cardinal Stefaneschi on the month's last day.</div>
+	<div class="absent-note"><b>Not in the Kaufhaus:</b> Baldassare Cossa, the deposed John XXIII, sits in a Palatine prison; Pedro de Luna keeps his tiny court at Peñíscola, and his last loyal cardinals — Murillo, Urriés, Carrillo de Albornoz and Fonseca — with him. Louis de Bar, Morosini, Carbone and Isolani (John's legate holding Rome) are absent; Repington of Lincoln never took his hat. Hallum of Salisbury died on 4 September, Cardinal Zabarella on the 26th, Gregory XII at Recanati on 18 October and Cardinal Stefaneschi on the 31st.</div>
 	<div class="startbar">
 		<button id="startbtn" class="primary" type="button" disabled>Choose an elector</button>
 		<button id="resumeBtn" class="gold hidden" type="button">Resume sealed conclave</button>
-		<div class="seedrow"><label for="seedin">Seed</label> <input id="seedin" placeholder="bodensee" aria-describedby="seedHelp"> · all fifty-three electors — cardinals and deputies alike — are playable <span id="seedHelp" hidden>Enter a seed to replay the same conclave.</span></div>
+		<div class="seedrow"><label for="seedin">Seed</label> <input id="seedin" placeholder="bodensee" aria-describedby="seedHelp"> · you can play any of the 23 cardinals or 30 deputies <span id="seedHelp" hidden>Enter a seed to replay the same conclave.</span></div>
 	</div>
 </section>
 
@@ -916,8 +916,8 @@ function initState(playerId,seed,mode){
 	Object.keys(BASE_METRICS).forEach(function(key){S.metrics[key]=BASE_METRICS[key]});
 	IDS.forEach(function(id){S.momentum[id]=0;S.profileMods[id]={}});
 	addLog(S,"Shortly before sunset the fifty-three climb into the Kaufhaus above the lake: fifty-six cells stand ready under one roof, three kept for the absent. The doors are walled, the custodians of the cardinals and of every nation take their oaths, and the city takes the keys.","event","Monday 8 November · the enclosure");
-	addLog(S,"A pope now needs six locks turned at once: sixteen of the twenty-three cardinals, and four of the six deputies of Italia, Gallia, Germania, Anglia and Hispania alike. The decree <i>Frequens</i> is a month old; the reform of the Church waits on the far side of this election.","","Monday 8 November · the enclosure");
-	addLog(S,"Tuesday is given to the form of the election: a written cedula for each man, laid openly in the urn, and every vote read aloud in the voter's hearing by the first deacon. Some will write one name; some, in the old manner, will write two or three.","","Tuesday 9 November · the form of the ballot");
+	addLog(S,"To elect a pope you need 16 of the 23 cardinals and four of the six deputies on each bench (Italia, Gallia, Germania, Anglia and Hispania). A month has passed since the decree <i>Frequens</i>. The council will return to the question of reform once you have elected a pope.","","Monday 8 November · the enclosure");
+	addLog(S,"On Tuesday the electors agree how to vote. Each man writes up to three names on a slip of paper, his <i>cedula</i>, and places it in the urn. The first deacon will read the papers aloud.","","Tuesday 9 November · the form of the ballot");
 	S.flags.blocTarget=defaultBlocTarget(S);
 	queueOpeningDecision(S);
 	return S;
@@ -1276,10 +1276,10 @@ function beginScrutiny(S,rawPlayerPicks){
 		if(offBloc&&playerPicks.length){
 			adjustMetric(S,"courtShadow",4);
 			adjustMetric(S,"trust",-3);
-			addLog(S,"Your cedula leaves the King's line. Catterick says nothing, which is worse than saying something; a copy of the instruction of July is left, unsigned, on your stall.","warn");
+			addLog(S,"You have departed from the King’s instructions. Catterick says nothing. Later you find a copy of the July letter on your stall.","warn");
 			if(S.mode==="open"&&nextRand(S)<.4){
 				S.flags.blocBroken=true;
-				addLog(S,"The English unit rule is broken: six men, six consciences, and a letter to Westminster that nobody wants to carry.","event");
+				addLog(S,"The English have split their vote. Someone will have to write to Westminster.","event");
 			}
 		}
 	}
@@ -1411,7 +1411,7 @@ function historicalCascade(S,record){
 	if(cardinalCount>=thresholdFor(S,"cardinals")&&electedNow(S,perCollege)===target){
 		return finalizeScrutiny(S,record,target,"accessio");
 	}
-	addLog(S,"Fifteen cardinals. Sixteen are needed. Fillastre and de Foix, who alone have acceded to no one, are seen speaking quietly together, and the hall holds its breath.","holy",record.date);
+	addLog(S,"Colonna has fifteen cardinals and needs one more. Only Fillastre and de Foix can still accede. They are conferring quietly.","holy",record.date);
 	const playerIsHoldout=HIST_ACCESSIO.holdouts.indexOf(S.playerId)>=0&&!alreadyNamesTarget(record,S.playerId,target);
 	if(playerIsHoldout){
 		S.flags.holdoutMoment=true;
@@ -1441,7 +1441,7 @@ function resolveHoldouts(S,record,target,accept){
 		unanimitySweep(S,record,target);
 		return finalizeScrutiny(S,record,target,"accessio");
 	}
-	addLog(S,"The two will not accede. The moment passes; the count stands one short of the sixth lock, and the cedulae are burnt in a silence with edges.","warn",record.date);
+	addLog(S,"Neither man will accede. Colonna is one cardinal short when the papers go into the stove.","warn",record.date);
 	adjustMetric(S,"collegePride",8);
 	adjustMetric(S,"unionAche",10);
 	adjustMetric(S,"trust",-4);
@@ -1595,7 +1595,7 @@ function finalizeScrutiny(S,record,winnerId,via){
 		const winner=ID[winnerId];
 		addLog(S,"All six locks are turned"+(S.flags.unanimous ? ", and the vote is made unanimous" : "")+". <b>"+winner.name+"</b> is canonically elected, "+(via==="accessio" ? "by scrutiny and accession" : "in the scrutiny itself")+", around the fourth hour of the morning.","holy",record.date);
 		if(record.ballot<=2&&winnerId==="colonna"){
-			addLog(S,"Bells first, then every bell. The doors of the Kaufhaus are unbarred; Sigismund comes on foot through the snow to kiss the feet of the man who is not yet a priest.","holy",record.date);
+			addLog(S,"The bells ring and the doors of the Kaufhaus are unbarred. Sigismund walks through the snow to kiss the feet of a man who has yet to be ordained priest.","holy",record.date);
 		}
 	}else{
 		applyPostBallot(S,record);
@@ -1615,7 +1615,7 @@ function applyPostBallot(S,record){
 	S.ap=3;
 	queueBetweenBallots(S,record);
 	if(record.ballot>=MAX_SCRUTINIES-1&&!S.over){
-		addLog(S,"The nations mutter openly of reclaiming the election for the full council. One more failure, and the six locks will be melted down for a different key.","warn");
+		addLog(S,"The deputies are discussing whether the full council should take over the election if the next scrutiny fails.","warn");
 	}
 }
 
@@ -1654,16 +1654,16 @@ function resolveDecision(S,choice){
 		if(choice==="quash"){
 			adjustMetric(S,"trust",4);
 			adjustMetric(S,"courtShadow",-3);
-			addLog(S,"You let it be known that the Bishop of Winchester is a pilgrim, and that pilgrims do not wear tiaras. The laughter is thin, but it is laughter.","deal","Tuesday 9 November · the form of the ballot");
+			addLog(S,"You remind the deputies that Winchester came to Constance as a pilgrim. A few of them laugh.","deal","Tuesday 9 November · the form of the ballot");
 		}else if(choice==="fan"){
 			adjustMetric(S,"exposure",6);
 			adjustMetric(S,"courtShadow",5);
 			adjustMetric(S,"trust",-2);
 			addMomentum(S,blocTargetNow(S),-1.5);
-			addLog(S,"You repeat, gravely, what everyone whispers: that no man crosses the Alps in November to pray. Suspicion of the English rises — and hardens their bench.","event","Tuesday 9 November · the form of the ballot");
+			addLog(S,"You wonder aloud whether Winchester came all this way simply to pray. The English close ranks.","event","Tuesday 9 November · the form of the ballot");
 		}else{
 			adjustMetric(S,"stature",2);
-			addLog(S,"You say nothing of Winchester. The rumour eats itself by candle-time.","","Tuesday 9 November · the form of the ballot");
+			addLog(S,"You say nothing about Winchester. By candlelight the talk has moved on.","","Tuesday 9 November · the form of the ballot");
 		}
 		return true;
 	}
@@ -1676,12 +1676,12 @@ function resolveDecision(S,choice){
 		}else if(choice==="steady"){
 			adjustMetric(S,"collegePride",4);
 			adjustMetric(S,"trust",2);
-			addLog(S,"The hymn rises from the street; you keep your bench to its reasons. Tears are not arguments, you remind them — but you say it gently.","deal","Thursday 11 November · before the scrutiny");
+			addLog(S,"While the boys sing in the street, you remind your colleagues why they agreed to vote as they did.","deal","Thursday 11 November · before the scrutiny");
 		}else{
 			adjustMetric(S,"exposure",5);
 			adjustMetric(S,"unionAche",6);
 			addMomentum(S,S.flags.endorsedId||frontRunnerId(S),3);
-			addLog(S,"As the singing dies you name your man into the silence. Half the hall is moved; the other half notes who moved them.","event","Thursday 11 November · before the scrutiny");
+			addLog(S,"You propose your candidate as the hymn ends. The whole hall hears you.","event","Thursday 11 November · before the scrutiny");
 		}
 		return true;
 	}
@@ -2014,11 +2014,11 @@ function scoreGame(S){
 	parts.push({label:"The Church's freedom",points:freedom});
 	const total=parts.reduce(function(sum,part){return sum+part.points},0);
 	let verdict;
-	if(!union)verdict={grade:"D",title:"The Schism does not die",text:"The locks never turned together. The council will take back what it lent, and the chroniclers will not be kind."};
-	else if(total>=60)verdict={grade:"A",title:"Doctor of Union",text:"Forty years of wound closed in your presence, and your fingerprints are on the key."};
-	else if(total>=42)verdict={grade:"B",title:"A good elector",text:"The Church is one again, and you leave the Kaufhaus with your honour and most of your secrets."};
-	else if(total>=24)verdict={grade:"C",title:"Present at the miracle",text:"The union was made around you rather than through you; still, you were inside the walls when it happened."};
-	else verdict={grade:"C−",title:"The lake keeps its counsel",text:"A pope was made; your part in it is best described briefly."};
+	if(!union)verdict={grade:"D",title:"The Schism does not die",text:"After twelve scrutinies no candidate has won all six majorities. The election goes back to the council."};
+	else if(total>=60)verdict={grade:"A",title:"Doctor of Union",text:"You helped persuade the cardinals and all five nations to recognise the same pope."};
+	else if(total>=42)verdict={grade:"B",title:"A good elector",text:"You leave the Kaufhaus with a pope the five nations accept and most of your secrets intact."};
+	else if(total>=24)verdict={grade:"C",title:"A witness to the union",text:"The other electors did most of the bargaining. You can at least tell them at home how the Schism ended."};
+	else verdict={grade:"C−",title:"A minor part",text:"The electors reached agreement with little help from you."};
 	return {total:total,seriesScore:seriesScoreForVerdict(verdict),parts:parts,verdict:verdict};
 }
 
@@ -2246,12 +2246,23 @@ function validateSavedState(data){
 	if(data.over&&!data.electedId)return false;
 	return true;
 }
-function saveState(){
-	if(!S)return;
-	try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(_){/* private mode: play on unsealed */}
+function saveState(manual=false){
+	if(!S)return false;
+	try{
+		localStorage.setItem(SAVE_KEY,JSON.stringify(S));
+	}catch(_){
+		if(manual||!UI.saveFailed)toast("Could not save this conclave. Keep this tab open to continue playing.");
+		UI.saveFailed=true;
+		return false;
+	}
+	if(UI.saveFailed&&!manual)toast("Saving has resumed. Your latest turn is sealed.");
+	UI.saveFailed=false;
+	UI.savedHere=true;
+	return true;
 }
 function clearSave(){
-	try{localStorage.removeItem(SAVE_KEY)}catch(_){}
+	if(!UI.savedHere)return;
+	try{localStorage.removeItem(SAVE_KEY);$("resumeBtn").classList.add("hidden")}catch(_){}
 }
 function loadSaved(){
 	try{
@@ -2339,6 +2350,7 @@ function startGame(){
 	$("seedin").value=seed;
 	const mode=$("modeSelect").value==="open" ? "open" : "historical";
 	S=initState(UI.selPlayer,seed,mode);
+	UI.savedHere=false;UI.saveFailed=false;
 	UI.picks=[];UI.tab="all";UI.rosterSearch="";UI.logRendered=0;UI.chosenName=null;
 	$("screen-select").classList.add("hidden");
 	$("screen-end").classList.add("hidden");
@@ -2352,6 +2364,7 @@ function resumeGame(){
 	const saved=loadSaved();
 	if(!saved){toast("No sealed conclave was found.");return}
 	S=saved;
+	UI.savedHere=true;
 	UI.picks=[];UI.logRendered=0;UI.chosenName=null;
 	$("screen-select").classList.add("hidden");
 	if(S.over){showEnd();return}
@@ -2669,28 +2682,28 @@ function renderPressure(){
 const DECISION_COPY={
 	beaufort:{
 		title:"The pilgrim of Winchester",
-		text:"Before the doors are walled, the hall is full of one name that is on no cedula: Henry Beaufort, Bishop of Winchester, uncle of the King of England, arrived in Constance as a \u201cpilgrim\u201d. Rumour has already measured him for the tiara.",
-		options:[["quash","Quash the rumour","Pilgrims do not wear tiaras. Kill it with dry wit."],["fan","Fan it against the English","Let suspicion of Winchester harden every bench against the island."],["ignore","Say nothing","Rumours starve if no one feeds them."]]
+		text:"Henry Beaufort, Bishop of Winchester and uncle to the King of England, has arrived in Constance. He says he’s here on pilgrimage. Several of the deputies suspect he’d like to leave as pope.",
+		options:[["quash","Quash the rumour","Remind the deputies that Beaufort came as a pilgrim."],["fan","Fan it against the English","Cast doubt on the intentions of the English deputies."],["ignore","Say nothing","Leave the English to answer for Winchester."]]
 	},
 	veni:{
 		title:"Veni Creator Spiritus",
-		text:"Each morning the boys of the city process beneath the shuttered windows singing Veni Creator Spiritus, and grown electors are seen to weep. The hall is soft as wax this morning. Wax takes a seal.",
-		options:[["moved","Let the hall be moved","Union above every calculation — let the tears do their work."],["steady","Steady your bench","Tears are not arguments. Keep your college to its reasons."],["seize","Seize the moment","Name your preferred man into the silence after the hymn."]]
+		text:"Each morning the boys of Constance pass beneath the windows singing Veni Creator Spiritus. Today several of the electors are in tears. What do you say when the singing stops?",
+		options:[["moved","Let the hall be moved","Give the electors time to reconsider their differences."],["steady","Steady your bench","Remind your colleagues what they agreed."],["seize","Seize the moment","Propose your candidate while you have everyone’s attention."]]
 	},
 	falkenberg:{
 		title:"The Falkenberg libel",
 		text:"Inside Germania's bench the Polish feud comes to the boil: Trąba of Gniezno demands the Falkenberg libel — which preached the lawful slaughter of Poles — be condemned before another cedula is written. Wallenrode of Riga, the Teutonic Order's man, sits three stalls away.",
-		options:[["poland","Take Poland's part","Justice first: press for condemnation now."],["order","Shield the Order","The Order's cause waits for a pope; do not let Poland set the agenda."],["truce","Broker a truce of silence","No libels, no verdicts, until the Church has a head to appeal to."]]
+		options:[["poland","Take Poland's part","Ask the council to condemn the libel now."],["order","Shield the Order","The Order's cause waits for a pope; do not let Poland set the agenda."],["truce","Agree to postpone the dispute","Ask both sides to wait for the new pope to hear the case."]]
 	},
 	sigismund:{
 		title:"The King at the wicket",
-		text:"Sigismund, King of the Romans, guardian of the conclave and impatient midwife of the union, sends to the food-hatch to ask — with perfect courtesy — how much longer Christendom must wait.",
-		options:[["honest","Answer honestly","The hall is close; patience is a form of prayer."],["silence","Return no answer","The wall is a wall. Let the King stare at the lake."],["leak","Leak a name","Let the King learn whom to prepare his bridle-service for."]]
+		text:"A message from Sigismund, King of the Romans, arrives through the food hatch. He would like to know, very politely, how much longer you expect to be.",
+		options:[["honest","Answer honestly","Tell him how close the electors are to agreement."],["silence","Return no answer","Keep the deliberations inside the hall."],["leak","Leak a name","Let the King learn whom to prepare his bridle-service for."]]
 	},
 	rations:{
 		title:"The rule of Gregory X",
-		text:"Seven scrutinies, and the hall smells of tallow and failure. The old law of Gregory X would now cut the conclave to one dish, then to bread and wine, until it does its duty. No one has yet dared invoke it.",
-		options:[["fast","Invoke the fast","Embrace the rigour unasked: hunger, offered to God, is also an argument."],["refuse","Resist it","Starved men choose badly. Keep the kitchens open and the tempers even."]]
+		text:"Seven scrutinies have passed. Under Gregory X’s old rule the electors would now be down to one dish, and soon to bread and wine. So far nobody has suggested telling the kitchens.",
+		options:[["fast","Invoke the fast","A smaller dinner might hasten agreement."],["refuse","Resist it","Keep the usual rations."]]
 	}
 };
 function accessionBrief(S){
@@ -2720,9 +2733,9 @@ function renderDecision(){
 	if(key==="cascade"){
 		const target=ID[S.pending.target];
 		box.appendChild(el("h3","","The accession is running"));
-		box.appendChild(elHTML("p","","Cedula by cedula the hall is passing to <b>"+escapeHtml(target.short)+"</b>. Your own vote stands as written; you may rise and accede to him, once, or hold your peace and let the scrutiny close over your silence."));
+		box.appendChild(elHTML("p","","Cedula by cedula the hall is passing to <b>"+escapeHtml(target.short)+"</b>. You can add your voice to his tally once. The names on your paper still count."));
 		box.appendChild(el("p","hint",accessionBrief(S)));
-		box.appendChild(decisionOptions([["accede","Accede to "+target.short,"Rise, be counted, and share whatever this morning becomes."],["hold","Hold your peace","Your cedula stays as written. Let others make this pope."]]));
+		box.appendChild(decisionOptions([["accede","Accede to "+target.short,"Stand and add your vote to his total."],["hold","Hold your peace","Your cedula stays as written. Let others make this pope."]]));
 		return;
 	}
 	const copy=DECISION_COPY[key];
@@ -3151,7 +3164,7 @@ function openDossier(id,onReturn){
 		if(S&&id!==S.playerId){
 			body.appendChild(el("h3","","What you know privately"));
 			const level=S.intel[id]||0;
-			body.appendChild(el("p","",level ? colloquySnapshot(S,id,level).text : "Nothing beyond public reputation. A colloquy can turn corridor rumour into a firmer reading."));
+			body.appendChild(el("p","",level ? colloquySnapshot(S,id,level).text : "You know only his public reputation. Speak to him privately to learn whom he favours."));
 		}
 	},{onClose:onReturn||null,closeLabel:onReturn ? "Back" : "Close"});
 }
@@ -3162,10 +3175,10 @@ function openRules(){
 		body.appendChild(el("h3","","The six locks"));
 		body.appendChild(el("p","","By the council's decree of 30 October (drafted on lines urged by d'Ailly), election requires two-thirds of the cardinals AND two-thirds of each nation, in the same scrutiny: 16 of 23 cardinals, and 4 of 6 in Italia, Gallia, Germania, Anglia and Hispania alike. Adimari warned that nine stubborn men could jam it forever. Each elector writes one, two or three names on an open cedula, read aloud by the first cardinal-deacon, Saluzzo. From the second scrutiny a man may also rise and accede — once — to a name not already on his cedula."));
 		body.appendChild(el("h3","","Actions"));
-		body.appendChild(el("p","","You have three actions between scrutinies: soundings (buy imperfect forecasts), private colloquies (read or press one elector), caucusing your own bench, embassies to other benches, publishing a programme, promoting a single name, trading words through the wall with the kings' men, or prayer and silence to repair yourself. A word through the wall reports how the princes read the field but raises court pressure and exposure; it does not directly change a vote. Between some scrutinies, history intervenes and asks you to choose."));
-		body.appendChild(el("h3","","Cross-cutting affinities"));
+		body.appendChild(el("p","","You have three actions between scrutinies. Take soundings to estimate support, speak to one elector privately or try to bring a whole bench round. You can also propose a programme, promote a candidate or retire to pray. Speaking to the kings’ men through the wall tells you what the princes think. It increases court pressure and your exposure, but changes no votes directly."));
+		body.appendChild(el("h3","","Affinities across the benches"));
 		Object.keys(TAG_HELP).forEach(function(tag){body.appendChild(el("p","",tag+": "+TAG_HELP[tag]))});
-		body.appendChild(el("h3","","What is fact and what is model"));
+		body.appendChild(el("h3","","What the sources tell us"));
 		body.appendChild(el("p","","Documented (chiefly from Cardinal Fillastre's conclave daybook, preserved via Heinrich Finke's Acta Concilii Constanciensis, and J. P. Adams's Sede Vacante 1417): the roster of fifty-three and the six-college rule; the enclosure on 8 November and the procedure day on the 9th; the first scrutiny's failure with no accession permitted; the second scrutiny's counts per college — Saluzzo 23, Colonna 24, Brogny 20, Correr 16 — the English six voting as one man under Henry V's written instruction; Adimari's accession as spokesman for twenty; the stall at fifteen cardinals; and the words of de Foix's accession for himself and Fillastre, \u201caccedimus nos duo\u201d. Modelled: the first scrutiny's exact distribution (Fillastre gives only its shape), every counterfactual line of play, all personality profiles, and every conclave that departs from St Martin's morning. Beaufort of Winchester appears only as the rumour he historically was — never as an elector."));
 		body.appendChild(el("h3","","Sources"));
 		body.appendChild(el("p","","J. P. Adams, Sede Vacante 1417 (csun.edu), with Fillastre's daybook ap. Finke, ACC ii; Ulrich Richental's chronicle for the city and processions; Walsingham (used with caution) for the English; Zurita for Aragon and Peñíscola; Eubel, Hierarchia Catholica i, for the College. Ages follow catholic-hierarchy.org where recorded; blanks are honest blanks."));
@@ -3331,7 +3344,7 @@ function wire(){
 	if(UI.saveError)setTimeout(function(){toast("Could not read the save. It remains in storage until a new game replaces it.")},0);
 	$("rosterSearch").addEventListener("input",function(){UI.rosterSearch=$("rosterSearch").value||"";renderRoster()});
 	$("manualBtn").addEventListener("click",openRules);
-	$("saveBtn").addEventListener("click",function(){saveState();toast("Sealed. You may close the shutters; the conclave keeps.")});
+	$("saveBtn").addEventListener("click",function(){if(saveState(true))toast("Sealed. You may close the shutters; the conclave keeps.")});
 	$("actSound").addEventListener("click",doSound);
 	$("actColloquy").addEventListener("click",doColloquy);
 	$("actCaucus").addEventListener("click",doCaucus);
@@ -3354,6 +3367,7 @@ function wire(){
 		if(!S)return;
 		const playerId=S.playerId,seed=S.seed,mode=S.mode;
 		S=initState(playerId,seed,mode);
+		UI.savedHere=false;UI.saveFailed=false;
 		UI.picks=[];UI.logRendered=0;UI.chosenName=null;
 		$("screen-end").classList.add("hidden");
 		$("screen-game").classList.remove("hidden");

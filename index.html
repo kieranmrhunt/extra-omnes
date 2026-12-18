@@ -40,7 +40,7 @@
     line-height:1.55;
   }
   a{color:inherit}
-  a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:4px}
   .skip-link{position:fixed;left:16px;top:12px;z-index:20;padding:8px 12px;background:var(--parch);color:var(--ink);font-family:var(--mono);font-size:12px;transform:translateY(-180%)}
   .skip-link:focus{transform:translateY(0)}
   .wrap{width:min(1120px, calc(100% - 32px));margin:0 auto;padding:0 0 54px}
@@ -110,6 +110,70 @@
   }
   h1 em{font-style:italic;font-weight:500;color:var(--gold)}
   .lede{margin:20px 0 0;max-width:60ch;color:var(--muted);font-size:20px}
+  .paths{margin-top:20px;border-bottom:1px solid var(--line);padding-bottom:18px}
+  .ways-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;align-items:center}
+  .first-game,.trail-picker{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .first-game{
+    text-decoration:none;background:linear-gradient(110deg,var(--scarlet-dark),#42191a);
+    padding:13px 18px;border:1px solid #97423f;border-radius:4px;
+  }
+  .first-game:hover,.first-game:focus-visible{border-color:var(--gold);background:var(--scarlet-dark)}
+  .first-game strong,.trail-picker strong{display:block;font:600 23px/1.1 var(--disp);color:var(--parch)}
+  .first-game small,.trail-picker small{display:block;font:15px/1.35 var(--serif);margin-top:3px}
+  .first-game small{color:#eed8bd}
+  .first-game .start{font:500 12px/1.4 var(--mono);text-transform:uppercase;white-space:nowrap}
+  .trail-picker small{color:var(--muted)}
+  .trail-picker select{
+    font:16px var(--serif);color:var(--parch);background:var(--panel2);border:1px solid var(--line);
+    padding:8px 10px;min-height:44px;border-radius:3px;cursor:pointer;max-width:100%;
+  }
+  .trail-picker select:hover{border-color:var(--gold)}
+  .stops{list-style:none;margin:16px 0 0;padding:0}
+  .stops:not([hidden]){display:flex}
+  .stops li{flex:1;position:relative}
+  .stops li::before{
+    content:"";position:absolute;top:22px;height:1px;left:12px;right:0;
+    background:linear-gradient(90deg,var(--gold),var(--line));
+  }
+  .stops a{position:relative;display:block;height:100%;text-decoration:none;padding:0 22px 4px 12px}
+  .stops strong{
+    display:inline-flex;align-items:center;gap:9px;padding:0 10px 0 0;
+    background:var(--ink);font:600 28px/44px var(--disp);color:var(--gold);
+  }
+  .stops strong::before{content:"";width:7px;height:7px;transform:rotate(45deg);background:currentColor}
+  .stops strong::after{content:"↗";font:16px/1 var(--serif)}
+  .stops p{font-size:16px;line-height:1.4}
+  .stops a:hover strong,.stops a:focus-visible strong,.stops a:hover p,.stops a:focus-visible p{color:var(--parch)}
+  .stops a:hover p,.stops a:focus-visible p{text-decoration:underline;text-underline-offset:3px}
+  @media(max-width:940px){
+    .ways-in{gap:18px}
+    .trail-picker{flex-direction:column;align-items:stretch;gap:7px}
+    .trail-picker small{display:inline;margin-left:6px}
+    .trail-picker strong{display:inline}
+  }
+  @media(max-width:740px){
+    .paths{margin-top:14px;padding-bottom:12px}
+    .ways-in{grid-template-columns:1fr;gap:12px}
+    .first-game{padding:12px}
+    .first-game strong,.trail-picker strong{font-size:21px}
+    .first-game .start{font-size:11px}
+    .trail-picker{flex-direction:row;align-items:center;gap:9px}
+    .trail-picker small{display:block;margin-left:0;font-size:14px}
+    .trail-picker select{width:51%;min-width:0;padding:6px;font-size:16px}
+    .stops:not([hidden]){display:block}
+    .stops{margin-top:10px}
+    .stops li::before{width:1px;height:auto;left:9px;top:0;bottom:0;background:var(--line)}
+    .stops li:first-child::before{top:22px}
+    .stops li:last-child::before{bottom:auto;height:22px}
+    .stops a{display:grid;grid-template-columns:97px 1fr;padding:0 0 0 6px;align-items:start}
+    .stops strong{background:none;font-size:24px;gap:6px}
+    .stops p{padding:10px 0;font-size:15.5px}
+  }
+  @media(max-width:359px){
+    .trail-picker{display:block}
+    .trail-picker small{display:inline;margin-left:5px}
+    .trail-picker select{width:100%;margin-top:6px}
+  }
   .status-groups{margin-top:30px}
   .status-group + .status-group{margin-top:38px}
   .group-heading{
@@ -238,8 +302,50 @@
         <div class="hero-inner">
           <div class="hero-copy">
             <h1 id="directory-title">Extra <em>Omnes</em></h1>
-            <p class="lede">Eleven playable political simulations of papal elections and conclaves.</p>
+            <p class="lede">Eleven papal elections, from Hildebrand’s Rome to the conclave of 2025.</p>
           </div>
+        </div>
+      </section>
+      <section class="paths" aria-label="Suggested games and historical trails">
+        <div class="ways-in">
+          <a class="first-game" href="./1492.html?player=carafa">
+            <span><strong>1492 · Oliviero Carafa</strong><small>Can you win the tiara without buying a vote?</small></span>
+            <span class="start">Start here <span aria-hidden="true">→</span></span>
+          </a>
+          <label class="trail-picker" for="trail">
+            <span><strong>Through history</strong><small>Play the elections in any order.</small></span>
+            <select id="trail" aria-controls="itineraries">
+              <option value="">Choose a trail</option>
+              <option value="borgia">Borgia’s rise</option>
+              <option value="schism">The Great Schism</option>
+              <option value="crowns">Crown and tiara</option>
+              <option value="world">A global Church</option>
+              <option value="rules">Who decides?</option>
+            </select>
+          </label>
+        </div>
+        <div id="itineraries" aria-live="polite" aria-atomic="true">
+          <ol class="stops" id="borgia" aria-label="Borgia’s rise" hidden>
+            <li><a href="./accession-1458.html?player=borgia"><strong>1458</strong><p>You’re Rodrigo de Borja, aged 27. Rouen has just promised your job to somebody else. Do you change sides?</p></a></li>
+            <li><a href="./1492.html?player=borgia"><strong>1492</strong><p>Thirty-four years later, you still have the job. How many votes will Sforza give you for it?</p></a></li>
+          </ol>
+          <ol class="stops" id="schism" aria-label="The Great Schism" hidden>
+            <li><a href="./april-1378.html"><strong>1378</strong><p>As Robert of Geneva, ask the notary to record your protest. Later, at Anagni, decide whether to publish it.</p></a></li>
+            <li><a href="./constance-1417.html"><strong>1417</strong><p>A candidate needs six separate majorities. Find out which bench is holding up the election and talk to them.</p></a></li>
+          </ol>
+          <ol class="stops" id="crowns" aria-label="Crown and tiara" hidden>
+            <li><a href="./carafa-winter-1559.html"><strong>1559</strong><p>Sforza needs a guarantee from the next pope. It would help if Spain could agree on who that ought to be.</p></a></li>
+            <li><a href="./venice-1800.html"><strong>1800</strong><p>As Bellisomi, pay for the winter without giving Vienna the power to block you.</p></a></li>
+            <li><a href="./1903.html"><strong>1903</strong><p>As Gibbons, challenge the imperial veto. Can you keep Rampolla’s supporters together?</p></a></li>
+          </ol>
+          <ol class="stops" id="world" aria-label="A global Church" hidden>
+            <li><a href="./october-1978.html"><strong>1978</strong><p>Try suggesting Wojtyła over supper on Sunday. As Villot, you have a choice of whom to ask.</p></a></li>
+            <li><a href="./may-2025.html"><strong>2025</strong><p>On Friday, jot down a question about mission. On Monday, put it to two cardinals in private or to the whole College.</p></a></li>
+          </ol>
+          <ol class="stops" id="rules" aria-label="Who decides?" hidden>
+            <li><a href="./in-nomine-domini-1061.html"><strong>1061</strong><p>Play Hildebrand in open mode. How much of a say will you give the imperial court to stop it backing a rival pope?</p></a></li>
+            <li><a href="./viterbo-1268.html"><strong>1268</strong><p>The kings have arrived. Do you ask them for better rations or for help in getting a pope elected?</p></a></li>
+          </ol>
         </div>
       </section>
       <div class="status-groups" id="years" aria-label="Available Extra Omnes years">
@@ -252,14 +358,14 @@
             <a class="card" href="./1492.html">
               <span class="card-head"><span class="date-mark"><span class="year">1492</span><span class="roman">MCDXCII</span></span><span class="status">Complete</span></span>
               <h3>The Keys of Heaven</h3>
-              <p>Rome, 1492: twenty-three princes, one throne and five days of bargaining for the keys of St Peter.</p>
-              <span class="open">Open year</span>
+              <p>Borgia has the money. Sforza has the votes. They have five days to come to an arrangement.</p>
+              <span class="open">Play</span>
             </a>
             <a class="card" href="./carafa-winter-1559.html">
               <span class="card-head"><span class="date-mark"><span class="year">1559</span><span class="roman">MDLIX</span></span><span class="status">Complete</span></span>
               <h3>The Carafa Winter</h3>
-              <p>Rome, 1559: forty electors, factional winter and the collapse of the Carafa regime.</p>
-              <span class="open">Open year</span>
+              <p>The Carafa have just lost their pope. Whom can they trust to leave the family in peace?</p>
+              <span class="open">Play</span>
             </a>
           </div>
         </section>
@@ -273,14 +379,14 @@
             <a class="card beta" href="./constance-1417.html">
               <span class="card-head"><span class="date-mark"><span class="year">1417</span><span class="roman">MCDXVII</span></span><span class="status">Beta</span></span>
               <h3>Constance</h3>
-              <p>Constance, 1417: fifty-three electors, six locks, and the end of the Great Schism.</p>
-              <span class="open">Open beta</span>
+              <p>After nearly forty years of schism, the cardinals and five nations must agree on the same man.</p>
+              <span class="open">Play beta</span>
             </a>
             <a class="card beta" href="./1903.html">
               <span class="card-head"><span class="date-mark"><span class="year">1903</span><span class="roman">MCMIII</span></span><span class="status">Beta</span></span>
               <h3>The Last Veto</h3>
-              <p>Rome, 1903: Rampolla, Sarto and the final imperial veto.</p>
-              <span class="open">Open beta</span>
+              <p>Vienna has vetoed Rampolla. How many of his supporters will take any notice?</p>
+              <span class="open">Play beta</span>
             </a>
           </div>
         </section>
@@ -294,50 +400,58 @@
             <a class="card alpha" href="./in-nomine-domini-1061.html">
               <span class="card-head"><span class="date-mark"><span class="year">1061</span><span class="roman">MLXI</span></span><span class="status">Alpha</span></span>
               <h3>In Nomine Domini</h3>
-              <p>Rome, 1061–64: apply the new election decree, answer Cadalus and carry Alexander II's claim to Mantua.</p>
-              <span class="open">Open alpha</span>
+              <p>It’s Hildebrand’s job to get a pope elected in Rome before the imperial court can settle on a rival.</p>
+              <span class="open">Play alpha</span>
             </a>
             <a class="card alpha" href="./viterbo-1268.html">
               <span class="card-head"><span class="date-mark"><span class="year">1268</span><span class="roman">MCCLXVIII</span></span><span class="status">Alpha</span></span>
               <h3>Viterbo</h3>
-              <p>Viterbo, 1268–71: deadlock, illness, enclosure and a city running out of patience.</p>
-              <span class="open">Open alpha</span>
+              <p>How long can the cardinals keep arguing before the people of Viterbo lock them in?</p>
+              <span class="open">Play alpha</span>
             </a>
             <a class="card alpha" href="./april-1378.html">
               <span class="card-head"><span class="date-mark"><span class="year">1378</span><span class="roman">MCCCLXXVIII</span></span><span class="status">Alpha</span></span>
               <h3>The Broken Conclave</h3>
-              <p>Rome, April 1378: sixteen electors, an armed piazza at the doors, one documented scrutiny — and the disputed election that led to the Great Schism.</p>
-              <span class="open">Open alpha</span>
+              <p>The crowd outside is demanding a Roman pope. How will you prove afterwards that you voted freely?</p>
+              <span class="open">Play alpha</span>
             </a>
             <a class="card alpha" href="./accession-1458.html">
               <span class="card-head"><span class="date-mark"><span class="year">1458</span><span class="roman">MCDLVIII</span></span><span class="status">Alpha</span></span>
               <h3>The Accession</h3>
-              <p>Rome, 1458: eighteen cardinals, a latrine pact and the public arithmetic of the <i>accessio</i>.</p>
-              <span class="open">Open alpha</span>
+              <p>A deal struck in the latrines is about to be tested. Who will be first to change his vote in public?</p>
+              <span class="open">Play alpha</span>
             </a>
             <a class="card alpha" href="./venice-1800.html">
               <span class="card-head"><span class="date-mark"><span class="year">1800</span><span class="roman">MDCCC</span></span><span class="status">Alpha</span></span>
               <h3>The Island Conclave</h3>
-              <p>Venice, 1799–1800: private undertakings, imperial pressure and thirty-five ways out of exile.</p>
-              <span class="open">Open alpha</span>
+              <p>It’s winter in Venice and the cardinals are in exile. Vienna will help with the bills, at a price.</p>
+              <span class="open">Play alpha</span>
             </a>
             <a class="card alpha" href="./october-1978.html">
               <span class="card-head"><span class="date-mark"><span class="year">1978</span><span class="roman">MCMLXXVIII</span></span><span class="status">Alpha</span></span>
               <h3>October 1978</h3>
-              <p>Rome, October 1978: the second conclave of a volatile year and a divided college.</p>
-              <span class="open">Open alpha</span>
+              <p>Back in Rome for the second time in two months, the cardinals are split between Siri and Benelli.</p>
+              <span class="open">Play alpha</span>
             </a>
             <a class="card alpha" href="./may-2025.html">
               <span class="card-head"><span class="date-mark"><span class="year">2025</span><span class="roman">MMXXV</span></span><span class="status">Alpha</span></span>
               <h3>The College of Strangers</h3>
-              <p>Rome, May 2025: 133 electors, twelve general congregations and the conclave that elected Leo XIV.</p>
-              <span class="open">Open alpha</span>
+              <p>There are 133 of you, many meeting for the first time. Whom do you want to get to know before the vote?</p>
+              <span class="open">Play alpha</span>
             </a>
           </div>
         </section>
       </div>
     </main>
-    <footer>Roster facts and documented events are distinguished in each game from inferred relationships and modelled ballots.<span class="art-credit">Header engraving: Semeghini Defendi, <a href="https://commons.wikimedia.org/wiki/File:Il_Conclave_del_1878._La_sala_dello_scrutinio_nella_Cappella_Sistina_(xilografia).jpg">the scrutiny room in the Sistine Chapel, 1878</a> · public domain.</span></footer>
+    <footer>Each game explains what survives in the records and what we’ve had to guess.<span class="art-credit">Header engraving: Semeghini Defendi, <a href="https://commons.wikimedia.org/wiki/File:Il_Conclave_del_1878._La_sala_dello_scrutinio_nella_Cappella_Sistina_(xilografia).jpg">the scrutiny room in the Sistine Chapel, 1878</a> · public domain.</span></footer>
   </div>
+  <script>
+    const trail=document.getElementById("trail");
+    function showTrail(){
+      for(const stops of document.querySelectorAll("#itineraries .stops"))stops.hidden=stops.id!==trail.value;
+    }
+    trail.addEventListener("change",showTrail);
+    window.addEventListener("pageshow",showTrail);
+  </script>
 </body>
 </html>

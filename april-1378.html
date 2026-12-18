@@ -162,8 +162,15 @@ input,select{font-family:var(--serif);font-size:.95rem;color:var(--paper);backgr
 #actions .abtn small{display:block;color:var(--smoke);font-size:.76rem;font-style:italic}
 #apline{font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--paper-dim)}
 #apline b{color:var(--torch-bright)}
-.votepick{display:flex;gap:8px;align-items:center;margin:.5rem 0}
-.votepick select{flex:1;min-width:0}
+.voice-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;padding:.7rem 0;border-top:1px solid var(--line2)}
+.voice-choice select{min-width:0;width:100%;font-size:1rem}
+.voice-choice select,.voice-choice button{min-height:44px}
+.voice-choice .buttons{display:flex;gap:.45rem;flex-wrap:wrap}
+.voice-choice .buttons button{flex:1 1 9rem}
+.voice-choice summary{cursor:pointer;color:var(--tiber-bright)}
+.voice-choice summary:focus-visible{outline:2px solid var(--torch)}
+.voice-choice .rolltable{margin-top:.35rem}
+.voice-choice .voice-preview{color:var(--torch-bright);min-height:1.5em}
 #ballotBtn{width:100%;margin-top:.4rem;font-size:1rem;padding:.6rem}
 
 /* dossier & right column */
@@ -341,7 +348,10 @@ input,select{font-family:var(--serif);font-size:.95rem;color:var(--paper);backgr
 	#piazza .dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 	.dial{min-width:0;padding:.55rem .6rem}
 	.dial .v{font-size:1.12rem}
-	.votepick{align-items:stretch;flex-direction:column}
+	#modalhost{padding:10px}
+	#modal{padding:.8rem;max-height:92dvh}
+	.scrutiny-count-head,.scrutiny-count-row{grid-template-columns:minmax(0,1fr) 2.5rem 2.8rem}
+	.scrutiny-count-head span:nth-child(2),.scrutiny-count-row .voice{display:none}
 	.scoretable td{display:block;padding:.22rem .3rem;border:0}
 	.scoretable tr{display:grid;grid-template-columns:1fr auto;margin-bottom:.65rem;padding-bottom:.5rem;border-bottom:1px solid var(--line)}
 	.scoretable td.note{grid-column:1/-1}
@@ -375,7 +385,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div class="over">Extra Omnes &middot; Anno Domini MCCCLXXVIII</div>
 		<h1>The <em>Broken</em> Conclave</h1>
 		<div class="scenario">Rome &middot; the Vatican Palace &middot; 7&ndash;9 April 1378</div>
-		<p class="sub">Gregory XI is dead, fifteen months after bringing the papacy home from Avignon. Sixteen cardinals — eleven French, four Italian, one Aragonese — must elect his successor inside a palace whose keys, gates and bridges are held by the city. Rome has one demand, and a thousand armed men in the square to make it. Whatever is done in fear may not stand; whatever is refused may not be survived.</p>
+		<p class="sub">Gregory XI has died, fifteen months after bringing the papacy back to Rome from Avignon. Eleven of the sixteen cardinals must agree on a successor. A thousand armed men outside the palace are demanding a Roman, or at least an Italian. If you give them what they want, how will you prove that you voted freely?</p>
 	</div>
 	<div class="chantband" aria-hidden="true">&laquo;&nbsp;ROMANO LO VOLEMO, O ALMANCO ITALIANO&nbsp;&raquo;</div>
 	<div class="setup">
@@ -404,7 +414,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<button type="button" id="startBtn" class="primary" disabled>Enter the conclave</button>
 	</div>
 	<div id="selgrid" role="listbox" aria-label="Choose your cardinal"></div>
-	<p class="footnote">Roster facts and documented events are distinguished from inferred relationships and modelled ballots — see Sources &amp; liberties. The one documented tally is the morning scrutiny of 8 April; everything a counterfactual conclave does here is model, not record.</p>
+	<p class="footnote">Only the count on the morning of 8 April survives. See <i>Sources &amp; liberties</i> for the testimony behind it and the assumptions we’ve made about the cardinals.</p>
 </section>
 
 <!-- ==================== game ==================== -->
@@ -459,10 +469,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 				<div id="apline">Actions left before the next scrutiny: <b id="apVal">2</b></div>
 				<div id="actionBtns"></div>
 				<h3>The next scrutiny</h3>
-				<div class="votepick">
-					<label for="votePick" class="mono" style="font-size:.7rem">MY VOICE</label>
-					<select id="votePick"></select>
-				</div>
+				<div class="objcard" id="voiceOrder"></div>
 				<button type="button" id="ballotBtn" class="primary">Proceed to the scrutiny</button>
 			</div>
 		</div>
@@ -499,6 +506,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<button type="button" id="exportLog" class="ghost">Export chronicle</button>
 		<button type="button" id="replay" class="gold">Replay this seed</button>
 		<button type="button" id="again" class="primary">Another conclave</button>
+		<a href="./constance-1417.html" style="align-self:center">Reunite the Church in 1417 →</a>
 	</div>
 </section>
 
@@ -625,6 +633,7 @@ const OUTSIDERS={
 };
 
 const IDS=ELECTORS.map(function(c){return c.id});
+const SPEAKERS=ELECTORS.slice().sort((a,b)=>a.precedence-b.precedence).map(c=>c.id);
 const ID={};
 ELECTORS.forEach(function(c){ID[c.id]=c});
 Object.keys(OUTSIDERS).forEach(function(k){ID[k]=OUTSIDERS[k]});
@@ -802,6 +811,7 @@ function initState(playerId,seed,mode){
 		lastSounding:null,
 		lastColloquy:null,
 		history:[],
+		oral:null,
 		log:[],
 		pending:null,
 		epilogue:{stage:0,choices:{}},
@@ -863,11 +873,11 @@ function decisionSpec(S){
 	if(p.key==="officiales"){
 		return {
 			title:"An hour far too late",
-			body:"The conclave is barely walled up when the Banderesi and officials of the city come to the door demanding to be heard — <i>hora nimis tarda</i>, at an hour far too late, exactly what the law of the enclosure exists to prevent. Refuse them, and they may come in anyway; admit them, and every man inside learns how thin these walls are.",
+			body:"The masons have barely finished sealing the doors when the Banderesi and other city officials demand a hearing. It is <i>hora nimis tarda</i>, far too late in the evening. The law forbids you to let them in. Can you keep them out?",
 			options:[
-				{id:"admit",label:"Admit them and hear the demand",note:"The historical choice. Their message is the same as ever — a Roman, or at least an Italian, or grave peril. The intrusion itself frightens the College.",},
-				{id:"refuse",label:"Refuse them through the door",note:"Stand on Ubi periculum and let the excommunication fall where it may. The law is served; the city is not soothed."},
-				{id:"parley",label:"Send the heads of the three orders to the grate",note:"Hear them without admitting them — a lawyer's middle way that concedes a little and risks a little."}
+				{id:"admit",label:"Admit them and hear the demand",note:"The cardinals did admit them. Hearing the threat in person frightens the College.",},
+				{id:"refuse",label:"Refuse them through the door",note:"Insist on the terms of <i>Ubi periculum</i>. The crowd outside will be angrier."},
+				{id:"parley",label:"Send the heads of the three orders to the grate",note:"The officials can make their case from the other side of the door."}
 			]
 		};
 	}
@@ -876,18 +886,18 @@ function decisionSpec(S){
 			title:"The custodian at the door",
 			body:"Dawn, and the bells of St Peter's are ringing <i>ad martellum</i> — hammered, not swung: the city's call to arms. The Archbishop of Marseille, custodian of this conclave, is compelled to the door to deliver the message: <i>choose a Roman or an Italian at once, or you and we alike are in peril of being cut to pieces.</i> The heads of the three orders stand at the grate to answer.",
 			options:[
-				{id:"temporise",label:"Temporise — promise a swift and proper election",note:"The historical answer. It concedes nothing and calms no one."},
-				{id:"promise",label:"Promise them an Italian",note:"An uncanonical undertaking that may quiet the square — and poisons whatever follows."},
-				{id:"defy",label:"Answer that a pope taken by threats is no pope",note:"Lagier's answer at his church door. The law could not be clearer; the crowd could not care less."}
+				{id:"temporise",label:"Temporise — promise a swift and proper election",note:"The cardinals promised a prompt election. The crowd wants a name."},
+				{id:"promise",label:"Promise them an Italian",note:"This may quieten the square, but it gives anyone challenging the election an excellent argument."},
+				{id:"defy",label:"Answer that a pope taken by threats is no pope",note:"Lagier gave this answer at his church door. Expect an angry response."}
 			]
 		};
 	}
 	if(p.key==="breakin"){
 		const opts=[
-			{id:"decoy",label:"Crown the Cardinal of St Peter's",note:"Put the cope on old Tebaldeschi, set him on the altar, cry the joy of a Roman pope. It may save every life in this room. It is also a lie told in mitre and cope."},
-			{id:"defy",label:"Stand and face them",note:"Meet the axes with the dignity of the College and hope the sight of scarlet still means something."}
+			{id:"decoy",label:"Crown the Cardinal of St Peter's",note:"Set Tebaldeschi on the altar in the papal cope. The crowd may give you time to escape if they think you’ve elected a Roman."},
+			{id:"defy",label:"Stand and face them",note:"Stay in the chapel and try to make yourself heard."}
 		];
-		if(S.playerStats.escapePlanned)opts.push({id:"slip",label:"Take your planned way out",note:"You marked the side window and the stair by the privy gate. It works — for you."});
+		if(S.playerStats.escapePlanned)opts.push({id:"slip",label:"Take your planned way out",note:"Slip out by the side window and take the stairs to the privy gate."});
 		return {
 			title:"The doors are down",
 			body:"The gates below have been forced, the chapel door is loud with axes — <i>cum securibus fracta</i> — and the chant is no longer outside: <b>Romano lo volemo! Mora, mora!</b> Someone has old Tebaldeschi by the arm already, and a conclavist has the papal cope over his own shoulder, looking at you.",
@@ -898,10 +908,10 @@ function decisionSpec(S){
 		const w=ID[S.electedId];
 		return {
 			title:"Habemus papam — dare we say it?",
-			body:"Eleven voices and more have named <b>"+w.name+"</b>"+(mobTier(S.electedId)===0?", an ultramontane, with the square below in full cry for a Roman":"")+". The election is made; the announcement is a separate act of courage. The window is there. So is the crowd.",
+			body:"At least eleven cardinals have named <b>"+w.name+"</b>"+(mobTier(S.electedId)===0?", an ultramontane, with the square below in full cry for a Roman":"")+". The crowd below the window is waiting for a name.",
 			options:[
 				{id:"announce",label:"Announce it from the window",note:"Say the words and take what comes."},
-				{id:"conceal",label:"Conceal it — summon prelates as a screen and play for time",note:"The historical expedient: send for six prelates, the man of the hour among them, so no one can tell which was fetched to be pope."}
+				{id:"conceal",label:"Conceal it — summon prelates as a screen and play for time",note:"As the cardinals did in April, summon six prelates together so that nobody outside can tell which one you’ve chosen."}
 			]
 		};
 	}
@@ -913,7 +923,7 @@ function decisionSpec(S){
 			options:[
 				{id:"endure",label:"Endure it in silence",note:"Bow, obey, and keep your counsel — and your benefices."},
 				{id:"remonstrate",label:"Remonstrate to his face",note:"Tell him what the whole Curia whispers. It will not improve his temper, but it is the truth."},
-				{id:"withdraw",label:"Withdraw early to Anagni",note:"The summer heat is excuse enough. What begins as a holiday will become a headquarters."}
+				{id:"withdraw",label:"Withdraw early to Anagni",note:"Several cardinals are already making plans to spend the summer there."}
 			]
 		};
 	}
@@ -928,22 +938,22 @@ function decisionSpec(S){
 			body:"Thirteen ultramontane cardinals sit in the summer palace of Boniface VIII with a document before them: a Declaration that the April election was made <i>under fear that would move even a steadfast man</i>, and is therefore null, and the Apostolic See vacant. Your name is wanted on it."+
 				"<p><b>Your evidence.</b> "+brief.record+"</p><p>The <a href='https://sourcebooks.web.fordham.edu/source/grtschism1.asp' target='_blank' rel='noopener noreferrer'>cardinals’ account</a> makes fear the heart of their case. Later <a href='https://www.csun.edu/~hcfll004/SV1378.html' target='_blank' rel='noopener noreferrer'>inquests</a> sought witnesses to what the men in the chapel had experienced.</p>",
 			options:[
-				{id:"sign",label:"Sign the Declaratio",note:"Say in law what you knew in the chapel. It is honest; it is also the match to the fuse."},
-				{id:"refuse",label:"Refuse to sign",note:"Whatever April was, unmaking a crowned pope is worse than enduring one."},
-				{id:"delay",label:"Temporise — seek a council instead",note:"Neither obedience nor rebellion: appeal past both men to a general council. Forty years early."}
+				{id:"sign",label:"Sign the Declaratio",note:"Declare that fear invalidated the election. The cardinals will be free to elect another pope."},
+				{id:"refuse",label:"Refuse to sign",note:"Stand by the April election, whatever your misgivings about the new pope."},
+				{id:"delay",label:"Temporise — seek a council instead",note:"Ask a general council to rule on the validity of the election."}
 			].concat(testimony)
 		};
 	}
 	if(p.key==="ep-fondi"){
 		const opts=(S.playerId==="geneva")
 			?[
-				{id:"geneva",label:"Accept the election they press upon you",note:"You are the name before the conclave. Say <i>accepto</i>, and be Clement — the second head of a two-headed Church."},
-				{id:"abstain",label:"Refuse the tiara",note:"Decline, and force the College to find another sword-arm. The Schism will likely find one; it will not be you."},
+				{id:"geneva",label:"Accept the election they press upon you",note:"Say <i>accepto</i>. The cardinals at Fondi will recognise you as pope. Urban still holds Rome."},
+				{id:"abstain",label:"Refuse the tiara",note:"The cardinals at Fondi will have to choose someone else."},
 				{id:"urban",label:"Return to Urban's obedience",note:"Abandon Anagni and Fondi both, and kneel in Rome. He may even forgive you, loudly, in public, for years."}
 			]
 			:[
 				{id:"geneva",label:"Vote for Robert of Geneva",note:"Clement VII, and the Obedience of Avignon is born."},
-				{id:"abstain",label:"Attend, but withhold your voice",note:"The Italians' choice: present at the deed, party to nothing."},
+				{id:"abstain",label:"Attend, but withhold your voice",note:"Follow the three Italians, who attended without voting."},
 				{id:"urban",label:"Stay with Urban in Rome",note:"Whatever he is, he wears the tiara you gave him."}
 			];
 		return {
@@ -1162,35 +1172,43 @@ function validatePlayerPicks(S,playerPicks){
 	return playerPicks.slice();
 }
 
-function beginScrutiny(S,playerPicks){
-	if(S.over)throw new Error("The conclave is over");
+function recordVoice(S,voter,picks){
+	const roll=S.oral;
+	const candidate=picks.filter(id=>id!==voter&&CANDIDATE_IDS.includes(id)).slice(0,1);
+	roll.votes.push({voter,candidate});
+	if(candidate.length){
+		const id=candidate[0];
+		roll.counts[id]=(roll.counts[id]||0)+1;
+		S.momentum[id]=(S.momentum[id]||0)+0.5;
+	}
+}
+function hearUntil(S,limit){
+	const scripted=S.mode==="historical"&&S.ballotNo===0;
+	while(S.oral.votes.length<limit){
+		const id=SPEAKERS[S.oral.votes.length];
+		recordVoice(S,id,scripted?HIST_ROLL[id]:aiVote(S,id,S.oral.counts));
+	}
+}
+/* Stop before the player's voice. Only the electors already called have
+   consumed draws or added momentum. Reloading resumes exactly here. */
+function callToPlayer(S){
+	if(S.over||S.electedId)throw new Error("The conclave is over");
 	if(S.pending)throw new Error("A matter is pending before the College");
 	if(S.ballotNo>=MAX_SCRUTINIES)throw new Error("The chronicle allows no further scrutinies");
+	if(!S.oral){
+		S.oral={ballot:S.ballotNo+1,votes:[],counts:{}};
+		hearUntil(S,SPEAKERS.indexOf(S.playerId));
+	}
+	return S.oral;
+}
+/* Headless callers can still submit a complete scrutiny in one call. */
+function beginScrutiny(S,playerPicks){
 	const mine=validatePlayerPicks(S,playerPicks);
-	const ordered=ELECTORS.slice().sort(function(a,b){return a.precedence-b.precedence});
+	const {votes,counts}=callToPlayer(S);
 	const scripted=(S.mode==="historical"&&S.ballotNo===0);
-	const votes=[];
-	const running={};
-	const counts={};
-	ordered.forEach(function(voter){
-		let picks;
-		if(voter.id===S.playerId){
-			picks=mine;
-		}else if(scripted){
-			picks=(HIST_ROLL[voter.id]||[]).slice();
-		}else{
-			picks=aiVote(S,voter.id,running);
-		}
-		picks=picks.filter(function(p,i){return p!==voter.id&&picks.indexOf(p)===i&&CANDIDATE_IDS.includes(p)});
-		if(picks.length>1)picks=picks.slice(0,1);
-		votes.push({voter:voter.id,candidate:picks});
-		picks.forEach(function(c){
-			running[c]=(running[c]||0)+1;
-			counts[c]=(counts[c]||0)+1;
-		});
-		/* momentum: the sound of a name spoken aloud */
-		picks.forEach(function(c){S.momentum[c]=(S.momentum[c]||0)+0.5});
-	});
+	recordVoice(S,S.playerId,mine);
+	hearUntil(S,SPEAKERS.length);
+	S.oral=null;
 	Object.keys(S.momentum).forEach(function(id){S.momentum[id]=Math.round(S.momentum[id]*0.6*100)/100});
 	Object.keys(counts).forEach(function(id){S.momentum[id]=Math.round((S.momentum[id]+counts[id]*0.8)*100)/100});
 	let leaderId=null,leaderCount=0;
@@ -1225,23 +1243,28 @@ function beginScrutiny(S,playerPicks){
 	return record;
 }
 
+function playerVoiceLine(mine){
+	return mine.length?"You name <b>"+displayName(mine[0])+"</b>.":"You withhold your voice.";
+}
 function narrateScriptedScrutiny(S,record,mine){
-	addLog(S,"The Bishop of Marseille reads the morning office over the noise. Then the scrutiny — spoken, in order. The Cardinal of Florence rises first to give the address custom requires of him, and cannot: <i><b>Sermo fugit a me</b></i> — the speech flies from me — and he sits, and simply names his man.","scrutiny",record.date);
-	const corsiniLine=(S.playerId==="corsini")
-		?(mine.length?("You give your voice: <b>"+displayName(mine[0])+"</b>."):"You withhold your voice.")
-		:"Florence names <b>the old Cardinal of St Peter's</b> — the one Italian answer that is not surrender.";
-	addLog(S,corsiniLine+" Limoges follows, and says the name half the cell-whispers of the night have carried: <b>Bartolomeo Prignano, Archbishop of Bari</b>. Not a cardinal. Not present. Not, the crowd may yet be told, a Roman — but Italian, and the Curia's own vice-chancery clerk, and every Limousin's obedient servant these twenty years.","scrutiny",record.date);
-	const orsiniEntry=record.votes.find(function(v){return v.voter==="orsini"})||{candidate:[]};
-	const noelletEntry=record.votes.find(function(v){return v.voter==="noellet"})||{candidate:[]};
-	let tail="And then it happens: voice after voice, in precedence, says the same words — <i>eligo in summum pontificem</i> — and the same name. Some say it steadily, some barely.";
-	if(!(orsiniEntry.candidate||[]).length)tail+=" Sant'Angelo, when his turn comes, will not vote at all: he says, so all can hear, that <b>he gives his voice to no man until he is at liberty</b>.";
-	if((noelletEntry.candidate||[])[0]==="prignano")tail+=" St Eustace names Bari but will not say the man is worthy — three or four true voices in the room, he mutters, and the rest are the crowd's.";
+	const choice=id=>record.votes.find(v=>v.voter===id).candidate[0];
+	const first=choice("corsini"), second=choice("decros");
+	const opening="The Bishop of Marseille reads the morning office over the noise. The Cardinal of Florence rises first to give the address custom requires of him, and cannot. <i><b>Sermo fugit a me</b></i> — the speech flies from me.";
+	const florence=S.playerId==="corsini"?playerVoiceLine(mine):"Florence names <b>the old Cardinal of St Peter's</b>.";
+	const limoges=S.playerId==="decros"?"Your turn comes second. "+playerVoiceLine(mine):
+		"Limoges follows and "+(first===second?"echoes the name already spoken":"names <b>Bartolomeo Prignano, Archbishop of Bari</b>")+".";
+	addLog(S,opening+" "+florence+" "+limoges,"scrutiny",record.date);
+	let tail="The words <i>eligo in summum pontificem</i> travel down the benches. By the end, <b>"+record.counts.prignano+" voices</b> have named Bari.";
+	if(S.playerId!=="corsini"&&S.playerId!=="decros")tail+=" "+playerVoiceLine(mine);
+	if(!choice("orsini"))tail+=" Orsini will give his voice to no man until he is at liberty.";
+	if(choice("noellet")==="prignano")tail+=" Noellet names Bari but will not say the man is worthy — three or four true voices in the room, he mutters, and the rest are the crowd's.";
 	addLog(S,tail,"scrutiny",record.date);
 }
 function narrateScrutiny(S,record){
 	const lead=record.leaderId?("<b>"+displayName(record.leaderId)+"</b> leads with "+record.leaderCount+" of the needed "+THRESHOLD+".")
 		:"No name finds any purchase.";
-	addLog(S,scrutinyLabel(record.ballot)+", spoken in order of precedence while the square gives its own opinion through the windows. "+lead,"scrutiny",record.date);
+	const mine=record.votes.find(v=>v.voter===S.playerId).candidate;
+	addLog(S,scrutinyLabel(record.ballot)+", spoken in order of precedence while the square gives its own opinion through the windows. "+playerVoiceLine(mine)+" "+lead,"scrutiny",record.date);
 }
 function displayName(id){
 	if(ID[id])return ID[id].short||ID[id].name;
@@ -1495,8 +1518,8 @@ function computeFinale(S){
 		key="one-pope";
 		title="One Pope";
 		line=(mobTier(S.electedId)>0)
-			?"The election holds. Anagni finds lawyers but no case; the ultramontanes grumble their way back to obedience; the See of Peter stays single. History will call this conclave a near-run thing and be righter than it knows."
-			:"Against every likelihood, the election stands scrutiny — free enough, sworn enough, confirmed enough — and the challenge that gathers in the summer heat dissolves for want of a legal wound to press on. One pope. It was never guaranteed.";
+			?"The cardinals at Anagni fail to make a case for setting aside the election. They return to Rome and recognise the pope they elected in April."
+			:"The testimony from the chapel persuades enough of the cardinals that they were free to choose. There will be no second election.";
 	}else if(S.electedId==="prignano"){
 		key="schism";
 		title="The Great Schism";
@@ -1504,7 +1527,7 @@ function computeFinale(S){
 	}else if(mobTier(S.electedId)>0){
 		key="schism-roman";
 		title="A Pope of the Piazza";
-		line="A Roman pope for the Romans — crowned to bells and bonfires, and repudiated within the season by the very men who named him. The ultramontanes' rival obedience finds ready princes. Two popes; and this time no one can even pretend surprise.";
+		line="Rome celebrated the election of an Italian with bells and bonfires. Within months some of the men who elected him have repudiated him. Several princes have recognised their rival pope.";
 	}else{
 		key="schism-mirror";
 		title="The Schism, Inverted";
@@ -1661,7 +1684,7 @@ function scoreGame(X){
 	else if(flags.decoyDone)surv=11;
 	else if(flags.defiedMob)surv=10;
 	if(flags.stormOnElection&&flags.stormRefuge==="castel")surv=Math.min(15,surv+1);
-	parts.push({label:"Survival & liberty",points:clamp(surv,0,15),max:15,note:flags.breakInDone?"You were in the room when the doors came down.":"The walls held while it mattered."});
+	parts.push({label:"Survival & liberty",points:clamp(surv,0,15),max:15,note:flags.breakInDone?"You were in the room when the doors came down.":"The doors held throughout the vote."});
 	/* Conscience */
 	let consc=6;
 	if(ps.protestatio)consc+=5;
@@ -1671,7 +1694,7 @@ function scoreGame(X){
 	if(con.decoyHand)consc-=5;
 	if(flags.ultimatumChoice==="promise")consc-=4;
 	if(flags.playerAntipope)consc-=3;
-	parts.push({label:"Conscience",points:clamp(consc,0,20),max:20,note:ps.protestatio?"Your protest is on parchment, whatever else is on your hands.":"The record holds what you did, not what you meant."});
+	parts.push({label:"Conscience",points:clamp(consc,0,20),max:20,note:ps.protestatio?"The notary recorded your protest before the vote.":"You lodged no formal protest before the vote."});
 	/* Faction & ambition */
 	let fac=4;
 	const me=ID[X.playerId]||{};
@@ -1680,15 +1703,15 @@ function scoreGame(X){
 	else if(X.electedId==="prignano")fac=(me.faction==="limousin")?9:6;
 	else if(X.electedId&&flags.orsiniPledge===X.electedId)fac=10;
 	fac+=clamp(Math.round((met.standing-50)/12),-2,3);
-	parts.push({label:"Faction & ambition",points:clamp(fac,0,15),max:15,note:X.electedId===X.playerId?"The fisherman's ring is on your hand.":"Your interest, weighed against the outcome."});
+	parts.push({label:"Faction & ambition",points:clamp(fac,0,15),max:15,note:X.electedId===X.playerId?"The fisherman's ring is on your hand.":"Your standing and your faction’s share in the result."});
 	/* The City */
 	let city=10-Math.round(Math.max(0,(met.fury||0)-30)/8);
 	if(flags.breakInDone)city-=2;
-	parts.push({label:"The City",points:clamp(city,0,10),max:10,note:(met.fury||0)<40?"Rome, for Rome, is quiet.":"The piazza got its say, one way or another."});
+	parts.push({label:"The City",points:clamp(city,0,10),max:10,note:(met.fury||0)<40?"Rome, for Rome, is quiet.":"The crowd had a hand in this election."});
 	const total=parts.reduce(function(s,p){return s+p.points},0);
 	let grade,title;
 	if(total>=82){grade="A";title="A conclave mastered"}
-	else if(total>=68){grade="B";title="A hard morning, well ridden"}
+	else if(total>=68){grade="B";title="A difficult election well handled"}
 	else if(total>=52){grade="C";title="Survived, with reservations"}
 	else if(total>=38){grade="D";title="The chronicle is unkind"}
 	else {grade="E";title="Vae Ecclesiae"}
@@ -1696,11 +1719,11 @@ function scoreGame(X){
 }
 function verdictLine(X,total){
 	const fin=X.finale||{};
-	if(fin.key==="one-pope")return "Whatever it cost, Christendom has one head — which is one more than it very nearly had.";
-	if(fin.key==="schism")return "You were in the room when the disputed election that led to the Great Schism was made. So was everyone else; that is the defence they will all use.";
-	if(fin.key==="schism-roman")return "Rome got its pope and lost the Church's other half. The piazza does not read canon law.";
-	if(fin.key==="schism-mirror")return "The Schism came anyway, wearing different colours. Perhaps it was always in the room.";
-	return "No pope, no verdict — only a vacancy with your fingerprints on it.";
+	if(fin.key==="one-pope")return "The April election stands. In 1378 the cardinals met again in September and elected a rival pope.";
+	if(fin.key==="schism")return "The coming inquests will turn on a question you can answer for yourself. How freely did you vote that morning?";
+	if(fin.key==="schism-roman")return "An Italian at the window was enough to satisfy the crowd. The legality of the election is another matter.";
+	if(fin.key==="schism-mirror")return "This time it is Rome that has rejected the April election.";
+	return "The see remains vacant.";
 }
 
 function achievementsFor(X){
@@ -1721,19 +1744,19 @@ function achievementsFor(X){
 
 /* ---------- interval actions ---------- */
 var ACTIONS=[
-	{id:"colloquy",label:"Hold a colloquy",cost:1,blurb:"Work the cells: warm your neighbours to your line, one whispered conversation at a time."},
-	{id:"rally",label:"Rally your bloc",cost:1,blurb:"Stiffen your own faction behind its candidate before the next voices are counted."},
-	{id:"parley",label:"Parley with the Banderesi",cost:1,blurb:"Send words and wine to the men who command the square. Fury can be rented down; it cannot be bought off."},
-	{id:"bar",label:"Bar the doors",cost:1,once:"barred",blurb:"Raise the fury needed for a forced entry by 10, at the cost of 3 dread. The documented breach after concealment still occurs."},
+	{id:"colloquy",label:"Hold a colloquy",cost:1,blurb:"Visit your neighbours to win their trust and argue for your faction’s candidate."},
+	{id:"rally",label:"Rally your bloc",cost:1,blurb:"Rally support for yourself if you’re Italian, or for your faction’s candidate otherwise."},
+	{id:"parley",label:"Parley with the Banderesi",cost:1,blurb:"Send wine to the men who command the square to calm the crowd."},
+	{id:"bar",label:"Bar the doors",cost:1,once:"barred",blurb:"It takes 10 more fury to force the doors. Dread rises by 3. In historical mode the crowd still breaks in if you conceal the result."},
 	{id:"protest",label:"Notarised protestatio",cost:1,once:"protestatio",blurb:"Lodge a reservation before the vote. At Anagni you may release it as evidence of coercion."},
-	{id:"sound",label:"Sound the college",cost:1,blurb:"Take the temperature cell by cell. Ranges, not promises."},
-	{id:"bari",label:"Float the Bari compromise",cost:1,once:"bariFloated",blurb:"Breathe the outsider's name into the right ears: an Italian for the crowd, a clerk for the College, nobody's master."},
-	{id:"escape",label:"Plan an escape",cost:1,once:"escapePlanned",blurb:"Mark the side window and the stair by the privy gate — insurance against the worst morning."}
+	{id:"sound",label:"Sound the college",cost:1,blurb:"Estimate how many votes the leading candidates might receive."},
+	{id:"bari",label:"Float the Bari compromise",cost:1,once:"bariFloated",blurb:"Suggest Prignano, Archbishop of Bari. He’s Italian and knows the Curia well."},
+	{id:"escape",label:"Plan an escape",cost:1,once:"escapePlanned",blurb:"Find a way out in case the crowd breaks in."}
 ];
 function actionAvailable(S,id){
 	const a=ACTIONS.find(function(x){return x.id===id});
 	if(!a)return false;
-	if(S.over||S.pending)return false;
+	if(S.over||S.pending||S.oral||S.electedId)return false;
 	if(S.ap<a.cost)return false;
 	if(a.once&&S.playerStats[a.once])return false;
 	return true;
@@ -1761,7 +1784,7 @@ function performAction(S,id){
 			}
 		});
 		S.lastColloquy={line:line,heard:heard};
-		addLog(S,"You go cell to cell with the candle-stub diplomacy this palace was built for. "+moved+" of your brethren hear you out; most even mean their nods.","action");
+		addLog(S,"You visit the neighbouring cells. "+moved+" cardinals agree to hear your case.","action");
 	}else if(id==="rally"){
 		S.playerStats.rallied++;
 		/* a cardinal the square would accept can rally the room toward himself; one it
@@ -1776,7 +1799,7 @@ function performAction(S,id){
 		adjustMetric(S,"standing",2);
 		addLog(S,selfViable
 			?"You let it be known — never quite in words — that there is an Italian in this room already, sound in law and acceptable at the window, who need not be sent for. Heads turn. Your own name begins to move."
-			:"You put spine into your own bloc: <b>"+displayName(target)+"</b> is the line, and wavering is a luxury for men with no crowd outside.","action");
+			:"You ask your party to back <b>"+displayName(target)+"</b> at the next scrutiny.","action");
 	}else if(id==="parley"){
 		S.playerStats.parleys++;
 		const eff=7+Math.round(nextRand(S)*4)-(S.flags.ultimatumChoice==="promise"?3:0);
@@ -1918,21 +1941,25 @@ function savedFiniteMap1378(value,allowedIds,integer){
 		return allowedIds.includes(entry[0])&&typeof entry[1]==="number"&&Number.isFinite(entry[1])&&(!integer||Number.isInteger(entry[1]));
 	});
 }
-function savedBallot1378(record,index){
-	if(!savedRecord1378(record)||record.ballot!==index+1||record.electors!==THRESHOLD_N||record.threshold!==THRESHOLD||!Array.isArray(record.votes)||record.votes.length!==THRESHOLD_N)return false;
-	const seen=new Set(),rebuilt={};
-	for(const entry of record.votes){
-		if(!savedRecord1378(entry)||!ID[entry.voter]||seen.has(entry.voter)||!Array.isArray(entry.candidate)||entry.candidate.length>1)return false;
-		seen.add(entry.voter);
+function savedVoices1378(record,index,length,scripted){
+	if(!savedRecord1378(record)||record.ballot!==index+1||!Array.isArray(record.votes)||record.votes.length!==length)return false;
+	const rebuilt={};
+	for(const [i,entry] of record.votes.entries()){
+		if(!savedRecord1378(entry)||entry.voter!==SPEAKERS[i]||!Array.isArray(entry.candidate)||entry.candidate.length>1)return false;
+		if(scripted&&entry.candidate[0]!==HIST_ROLL[entry.voter][0])return false;
 		if(entry.candidate.length){const candidate=entry.candidate[0];if(!CANDIDATE_IDS.includes(candidate)||candidate===entry.voter)return false;rebuilt[candidate]=(rebuilt[candidate]||0)+1}
 	}
 	if(!savedFiniteMap1378(record.counts,CANDIDATE_IDS,true))return false;
 	const keys=new Set(Object.keys(rebuilt).concat(Object.keys(record.counts)));
 	for(const id of keys)if((rebuilt[id]||0)!==(record.counts[id]||0))return false;
-	return record.leaderId===null||CANDIDATE_IDS.includes(record.leaderId);
+	return true;
+}
+function savedBallot1378(record,index){
+	return savedVoices1378(record,index,THRESHOLD_N,false)&&record.electors===THRESHOLD_N&&record.threshold===THRESHOLD
+		&&(record.leaderId===null||CANDIDATE_IDS.includes(record.leaderId));
 }
 function validateSavedState(data){
-	if(!savedRecord1378(data)||data.version!==1||typeof data.seed!=="string"||!data.seed||!ID[data.playerId]||!["historical","open"].includes(data.mode))return false;
+	if(!savedRecord1378(data)||data.version!==1||typeof data.seed!=="string"||!data.seed||!IDS.includes(data.playerId)||!["historical","open"].includes(data.mode))return false;
 	if(!Number.isInteger(data.ballotNo)||data.ballotNo<0||data.ballotNo>MAX_SCRUTINIES||!Number.isInteger(data.ap)||data.ap<0||data.ap>2||typeof data.over!=="boolean")return false;
 	if(!savedRecord1378(data.rng)||!Number.isInteger(data.rng.state)||data.rng.state<0||data.rng.state>0xffffffff||!Number.isInteger(data.actionSerial)||data.actionSerial<0)return false;
 	if(!savedRecord1378(data.metrics)||!Object.keys(BASE_METRICS).every(function(key){return Number.isFinite(data.metrics[key])&&data.metrics[key]>=0&&data.metrics[key]<=100}))return false;
@@ -1941,6 +1968,10 @@ function validateSavedState(data){
 	if(!savedRecord1378(data.flags)||!savedRecord1378(data.playerStats)||!savedRecord1378(data.conscience)||!savedRecord1378(data.player)||!savedRecord1378(data.epilogue))return false;
 	if(!Array.isArray(data.history)||!Array.isArray(data.log)||data.log.length>1200||!data.history.every(savedBallot1378))return false;
 	if(data.history.length<data.ballotNo||data.history.length>data.ballotNo+1)return false;
+	if(data.oral!=null){
+		if(data.over||data.electedId||data.pending||data.ballotNo>=MAX_SCRUTINIES||data.history.length!==data.ballotNo)return false;
+		if(!savedVoices1378(data.oral,data.ballotNo,SPEAKERS.indexOf(data.playerId),data.mode==="historical"&&data.ballotNo===0))return false;
+	}
 	if(data.history.length){
 		const last=data.history[data.history.length-1];
 		const keys=new Set(Object.keys(last.counts).concat(Object.keys(data.lastCounts)));
@@ -2010,8 +2041,8 @@ function updateModeSeg(){
 	if(h)h.className="segbtn"+(UI.mode==="historical"?" on":"");
 	if(o)o.className="segbtn"+(UI.mode==="open"?" on":"");
 	if(lbl)lbl.innerHTML=UI.mode==="historical"
-		?"<b>The documented morning.</b> The scrutiny of 8 April as the witnesses swore it — your voice replacing your man's. One ballot, then the whirlwind: the announcement, the break-in, the false enthronement, and the summer that unmakes it all."
-		:"<b>The counterfactual conclave.</b> The same sixteen men, the same mob, no script. Up to twelve scrutinies to find eleven voices for someone — anyone — the square will let live.";
+		?"<b>The documented morning.</b> The other fifteen cardinals vote as the witnesses reported on 8 April. You decide what to say when your turn comes, how to announce the result and whether to defend it at Anagni."
+		:"<b>The counterfactual conclave.</b> The other electors respond to your negotiations, the crowd and the votes they’ve already heard. You have up to twelve scrutinies to find eleven votes for one man.";
 }
 
 /* ---------- game rendering ---------- */
@@ -2118,17 +2149,8 @@ function renderActions(){
 		btn.appendChild(el("span",{"class":"anote",text:a.blurb}));
 		host.appendChild(btn);
 	});
-	const pick=$("votePick");
-	if(pick){
-		const prior=pick.value;
-		let html="<option value=''>— withhold my voice —</option>";
-		CANDIDATE_IDS.forEach(function(id){
-			if(id===S.playerId)return;
-			html+="<option value='"+id+"'"+(prior===id?" selected":"")+">"+esc(displayName(id))+(ID[id]?" · "+factionLabel(ID[id].faction):" · Archbishop of Bari")+"</option>";
-		});
-		pick.innerHTML=html;
-		if(prior)pick.value=prior;
-	}
+	const order=$("voiceOrder");
+	if(order)order.textContent="Your place in the roll is "+ID[S.playerId].precedence+" of "+THRESHOLD_N+". When called, name one man or withhold your voice. You lose any unused actions when the vote begins.";
 	const bb=$("ballotBtn");
 	if(bb){
 		bb.disabled=!!S.pending||S.over;
@@ -2285,7 +2307,7 @@ function openModal(title,html,options){
 	const b=$("modalBody");if(b)b.innerHTML=html;
 	host.onkeydown=function(event){
 		if(event.key!=="Tab")return;
-		const focusable=[].slice.call(host.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+		const focusable=[].slice.call(host.querySelectorAll('button:not([disabled]),summary,a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(node=>!node.closest("[hidden]"));
 		if(!focusable.length){event.preventDefault();host.focus();return}
 		const first=focusable[0],last=focusable[focusable.length-1];
 		if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
@@ -2303,43 +2325,112 @@ function scrutinyCountRows1378(record,counts,showDelta){
 		return "<div class='scrutiny-count-row'><span>"+esc(displayName(id))+"</span><span class='voice'>"+"|".repeat(n)+"</span><span class='mono'>"+n+"</span><span class='delta"+(showDelta?(delta>0?" up":delta<0?" down":""):"")+"'>"+change+"</span></div>";
 	}).join("");
 }
-function openScrutinyCount1378(record){
-	const html="<div class='scrutiny-count-1378'><p>The scrutiny is oral and public inside the hall. Each elector rises in precedence; the votes already spoken can shape those still to come.</p><div class='scrutiny-progress' role='status' aria-live='polite'>The first elector is called.</div><div class='scrutiny-reader'>The hall settles.</div><div class='scrutiny-tools'><button type='button' class='count-skip'>Show full count</button></div><div class='scrutiny-count-head'><span>Candidate</span><span>Voices</span><span>Votes</span><span>Change</span></div><div class='scrutiny-count-list'></div></div>";
-	openModal(scrutinyLabel(record.ballot)+" · "+record.date,html,{mandatory:true});
-	const host=$("modalBody").querySelector(".scrutiny-count-1378"),list=host.querySelector(".scrutiny-count-list"),progress=host.querySelector(".scrutiny-progress"),reader=host.querySelector(".scrutiny-reader"),skip=host.querySelector(".count-skip");
-	const running={};let index=0,finished=false;
+function voiceChoice1378(roll){
+	const remaining=THRESHOLD_N-roll.votes.length-1;
+	const options=CANDIDATE_IDS.filter(id=>id!==S.playerId).map(id=>
+		"<option value='"+id+"'>"+esc(displayName(id))+" · "+(id==="prignano"?"Archbishop of Bari":factionLabel(ID[id].faction))+"</option>"
+	).join("");
+	const heard=roll.votes.map(v=>"<tr><td>"+esc(displayName(v.voter))+"</td><td class='arr'>→</td><td>"+
+		(v.candidate.length?esc(displayName(v.candidate[0])):"<i>withheld</i>")+"</td></tr>").join("");
+	return (heard?"<details><summary>Who spoke before you?</summary><table class='rolltable'>"+heard+"</table></details>":"")+
+		"<label for='votePick'>"+(remaining===0?"Yours is the last voice.":remaining===1?"One elector follows you.":remaining+" electors follow you.")+" Whom do you name?</label>"+
+		"<select id='votePick'><option value=''>Choose a name…</option>"+options+"</select>"+
+		"<div class='voice-preview' id='voicePreview' role='status'></div>"+
+		"<div class='buttons'><button type='button' id='speakBtn' class='primary' disabled>Speak this name</button>"+
+		"<button type='button' id='withholdBtn'>Withhold my voice</button></div>";
+}
+function openScrutinyCount1378(resuming){
+	const roll=S.oral;
+	const place=roll.votes.length;
+	const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const html="<div id='voiceProgress' class='scrutiny-progress' role='status'></div>"+
+		"<div id='voiceReader' class='scrutiny-reader'>The hall settles.</div>"+
+		"<div class='scrutiny-tools'><button type='button' id='voiceSkip'>Skip to my turn</button></div>"+
+		"<div class='scrutiny-count-head'><span>Candidate</span><span>Voices</span><span>Votes</span><span>Change</span></div>"+
+		"<div id='voiceCount' class='scrutiny-count-list'></div><div id='voiceChoice' class='voice-choice hidden'></div>";
+	openModal(scrutinyLabel(roll.ballot)+" · "+ballotDate(roll.ballot),html,{mandatory:true});
+	const list=$("voiceCount"),progress=$("voiceProgress"),reader=$("voiceReader"),skip=$("voiceSkip"),choice=$("voiceChoice");
+	$("modal").scrollTop=0;
+	const running={};
+	let index=0,record=null,waiting=false,finished=false;
 	function finish(){
-		if(finished)return;finished=true;if(UI.modalTimer)clearTimeout(UI.modalTimer);
+		if(finished||!record)return;
+		finished=true;
+		clearTimeout(UI.modalTimer);
 		list.innerHTML=scrutinyCountRows1378(record,record.counts,true);
 		progress.textContent="Reading complete · "+record.votes.length+" electors · "+record.threshold+" needed";
 		reader.innerHTML=record.leaderId?"<b>"+esc(displayName(record.leaderId))+"</b> ends on "+record.leaderCount+" voice"+(record.leaderCount===1?"":"s")+".":"No name is spoken.";
 		skip.textContent=S.electedId?"Continue to the election":"Return to the conclave";
-		skip.onclick=function(){UI.modalMandatory=false;closeModal(true)};
+		skip.onclick=function(){
+			closeModal(true);
+			renderAll();
+			const next=$("decOpts").querySelector("button");
+			if(S.pending&&next)next.focus();
+		};
 		skip.focus();
 	}
-	function reveal(){
-		if(finished)return;
-		const vote=record.votes[index],choice=vote.candidate[0]||null;
-		if(choice)running[choice]=(running[choice]||0)+1;
-		index++;
-		progress.textContent="Voice "+index+" of "+record.votes.length;
-		reader.innerHTML="<b>"+esc(displayName(vote.voter))+"</b> "+(choice?"names <b>"+esc(displayName(choice))+"</b>.":"withholds his voice.");
-		list.innerHTML=scrutinyCountRows1378(record,running,false);
-		UI.modalTimer=setTimeout(index>=record.votes.length?finish:reveal,index>=record.votes.length?420:460);
+	function speak(picks){
+		if(!waiting||S.oral!==roll)return;
+		try{record=beginScrutiny(S,picks)}catch(e){toast(e.message);return}
+		waiting=false;
+		saveState();
+		choice.className="voice-choice hidden";
+		choice.innerHTML="";
+		skip.hidden=false;
+		skip.textContent="Show full count";
+		skip.onclick=finish;
+		skip.focus();
+		if(reduced)finish();else reveal();
 	}
-	skip.onclick=finish;
-	const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	if(reduced)finish();else UI.modalTimer=setTimeout(reveal,420);
+	function pause(){
+		if(waiting||record)return;
+		clearTimeout(UI.modalTimer);
+		waiting=true;
+		index=place;
+		Object.assign(running,roll.counts);
+		skip.hidden=true;
+		progress.textContent="Your turn · "+(place+1)+" of "+THRESHOLD_N+" · "+THRESHOLD+" needed";
+		const winner=Object.keys(running).find(id=>running[id]>=THRESHOLD);
+		reader.innerHTML="<b>"+esc(displayName(S.playerId))+"</b>, the College waits for you. "+
+			(winner?esc(displayName(winner))+" already has a majority. Your voice will still go on the record.":
+			place===0?"You are the first to speak.":place===THRESHOLD_N-1?"The count will close when you answer.":S.mode==="open"?"Those who follow will hear your choice.":"The earlier voices stand.");
+		list.innerHTML=scrutinyCountRows1378(null,running,false);
+		choice.innerHTML=voiceChoice1378(roll);
+		choice.className="voice-choice";
+		const pick=$("votePick"),submit=$("speakBtn");
+		pick.onchange=function(){
+			const id=pick.value,n=(running[id]||0)+1;
+			submit.disabled=!id;
+			$("voicePreview").textContent=!id?"":n===THRESHOLD?"Yours would be the deciding voice.":
+				"With your voice, "+displayName(id)+" would have "+n+(n>THRESHOLD?" votes.":" of the "+THRESHOLD+" needed.");
+		};
+		submit.onclick=()=>speak([pick.value]);
+		$("withholdBtn").onclick=()=>speak([]);
+		pick.focus();
+	}
+	function reveal(){
+		if(waiting||finished)return;
+		if(index===place&&!record)return pause();
+		if(index===THRESHOLD_N)return finish();
+		const vote=roll.votes[index++],id=vote.candidate[0];
+		if(id)running[id]=(running[id]||0)+1;
+		progress.textContent="Voice "+index+" of "+THRESHOLD_N;
+		reader.innerHTML="<b>"+esc(displayName(vote.voter))+"</b> "+(id?"names <b>"+esc(displayName(id))+"</b>.":"withholds his voice.");
+		list.innerHTML=scrutinyCountRows1378(record,running,false);
+		UI.modalTimer=setTimeout(reveal,460);
+	}
+	skip.onclick=pause;
+	if(reduced||resuming||place===0)pause();else reveal();
 }
 function rulesHtml(){
-	return "<h4>The situation</h4><p>Gregory XI is dead and the papacy is back in Rome by a decade-old thread. Sixteen cardinals — eleven French (five of them the late pope's Limousin kin-bloc), four Italians, one Aragonese — must elect by <b>eleven voices</b>, spoken aloud in order of precedence, while a thousand armed Romans hold the palace doors and chant for a Roman pope. The city controls the bridges, the gates, and the wine cellar. The law requires a free election. The square requires the opposite.</p>"
-	+"<h4>The oral scrutiny</h4><p>There are no written cedulae here: each man gives one name aloud — and every man votes <i>having heard the votes before his</i>. Early voices carry weight beyond their number. You may also withhold your voice entirely, as Orsini did, and let the record show it.</p>"
+	return "<h4>The situation</h4><p>Gregory XI is dead and the papacy is back in Rome by a decade-old thread. Sixteen cardinals — eleven French (five of them the late pope's Limousin kin-bloc), four Italians, one Aragonese — must elect by <b>eleven voices</b>, spoken aloud in order of precedence, while a thousand armed Romans hold the palace doors and chant for a Roman pope. The city controls the bridges, the gates, and the wine cellar. Any evidence of coercion can be used to challenge the result.</p>"
+	+"<h4>The oral scrutiny</h4><p>Each cardinal speaks in turn. You’ll hear the votes before yours and see the running count. Name one man or withhold your voice as Orsini did. The notary records either choice.</p>"
 	+"<h4>The instruments</h4><p><b>Fury</b> is the crowd; at its worst the doors come down. <b>Dread</b> is the College's fear, and fear votes. <b>Integrity</b> is the election's honesty in law — the Anagni lawyers will read it back to you in August. <b>Standing</b> is your credit among your brethren. Two actions between scrutinies; spend them on colloquies, soundings, the Banderesi, the doors, a notarised protest, the Bari compromise, or a quiet plan of escape.</p>"
-	+"<h4>Winning</h4><p>Electing a pope is the beginning, not the end: the summer decides whether your April holds. Keep the election clean enough — or the winner acceptable enough — and Christendom keeps one head. Fail, and April becomes the disputed first election of a divided Church. The grade weighs the Church, your survival, your conscience, your faction and the city.</p>"
+	+"<h4>Winning</h4><p>In August the cardinals may challenge the April election on the grounds of coercion. The stronger the evidence that they voted freely, the less likely they are to elect a rival. The grade weighs the Church, your survival, your conscience, your faction and the city.</p>"
 	+"<h4>Modes</h4><p><b>The documented morning</b> replays the scrutiny of 8 April 1378 as sworn by its witnesses, with your voice in your man's place, then plays out the announcement, the break-in, the false enthronement and the summer of Anagni and Fondi. <b>The counterfactual conclave</b> frees all sixteen voices from the record.</p>";
 }
 function sourcesHtml(){
-	return "<p>Built on the testimony assembled in J.&nbsp;P. Adams' <a href='https://www.csun.edu/~hcfll004/SV1378.html' target='_blank' rel='noreferrer'><i>Sede Vacante 1378</i> dossier</a> (the depositions and instruments later gathered for the Castilian and Aragonese inquests, Baluzius' <i>Vitae paparum Avenionensium</i>, and Gayet's <i>Le grand schisme d'Occident</i>), with the scrutiny figures as reported by Thomas of Acerno. The modern framing also draws on Daniel Williman's <a href='https://www.cambridge.org/core/journals/journal-of-ecclesiastical-history/article/abs/schism-within-the-curia-the-twin-papal-elections-of-1378/2C24B6A444EFDFFFEFC3B4A0692BB772' target='_blank' rel='noreferrer'>study of the twin elections</a>; an English translation of the cardinals' case against Urban is available from the <a href='https://sourcebooks.web.fordham.edu/source/grtschism1.asp' target='_blank' rel='noreferrer'>Fordham Medieval Sourcebook</a>. The load-bearing facts are documentary:</p>"
+	return "<p>Built on the testimony assembled in J.&nbsp;P. Adams' <a href='https://www.csun.edu/~hcfll004/SV1378.html' target='_blank' rel='noreferrer'><i>Sede Vacante 1378</i> dossier</a> (the depositions and instruments later gathered for the Castilian and Aragonese inquests, Baluzius' <i>Vitae paparum Avenionensium</i>, and Gayet's <i>Le grand schisme d'Occident</i>), with the scrutiny figures as reported by Thomas of Acerno. The modern framing also draws on Daniel Williman's <a href='https://www.cambridge.org/core/journals/journal-of-ecclesiastical-history/article/abs/schism-within-the-curia-the-twin-papal-elections-of-1378/2C24B6A444EFDFFFEFC3B4A0692BB772' target='_blank' rel='noreferrer'>study of the twin elections</a>; an English translation of the cardinals' case against Urban is available from the <a href='https://sourcebooks.web.fordham.edu/source/grtschism1.asp' target='_blank' rel='noreferrer'>Fordham Medieval Sourcebook</a>. The following episodes are recorded in the sources.</p>"
 	+"<ul><li>The chant at the doors — <b>Romano lo volemo, o almanco italiano</b> — and the bells of St Peter's rung <b>ad martellum</b>, hammered as for the militia, on the morning of the scrutiny.</li>"
 	+"<li>The intrusion of the city's officials on the first night, <i>hora nimis tarda</i>; the custodian's dawn ultimatum; the plundered cellars.</li>"
 	+"<li>The scrutiny of 8 April as the witnesses swore it: fourteen voices for Bartolomeo Prignano, Archbishop of Bari; Florence — his address failing him, <b>Sermo fugit a me</b> — for the Cardinal of St Peter's; Orsini's voice withheld <i>until he should be at liberty</i>.</li>"
@@ -2371,15 +2462,13 @@ function continueGame(){
 	showScreen("screen-game");
 	renderAll();
 	moveToTop();
+	if(S.oral)openScrutinyCount1378(true);
 }
 function doScrutiny(){
-	if(!S||S.over||S.pending)return;
-	const pick=$("votePick");
-	const val=pick?pick.value:"";
-	let record;
-	try{record=beginScrutiny(S,val?[val]:[])}catch(e){toast(e.message);return}
-	saveState();renderAll();
-	openScrutinyCount1378(record);
+	if(!S||S.over||S.pending||S.oral)return;
+	try{callToPlayer(S)}catch(e){toast(e.message);return}
+	saveState();
+	openScrutinyCount1378(false);
 }
 
 /* ---------- wiring ---------- */
@@ -2442,6 +2531,7 @@ var APRIL_1378_ENGINE={
 	HIST_ROLL:HIST_ROLL,
 	threshold:threshold,
 	initState:initState,
+	callToPlayer:callToPlayer,
 	beginScrutiny:beginScrutiny,
 	performAction:performAction,
 	actionAvailable:actionAvailable,

@@ -393,14 +393,14 @@ window.onerror=function(m,s,l,c){var w=document.getElementById("jswarn");
     <a class="backlink" href="./index.html" aria-label="Back to the Extra Omnes election directory">← Election directory</a>
     <div class="over">VITERBO · SEDE VACANTE · MCCLXVIII – MCCLXXI</div>
     <h1>EXTRA <em>OMNES</em></h1>
-    <div class="sub">The words have not yet been spoken. This is the election that will invent them.<br>One thousand and six days · Nineteen electors · The roof comes off.</div>
+    <div class="sub">Viterbo, 1268–1271<br>Nineteen cardinals and 1,006 days without a pope</div>
   </div>
-  <p class="sel-intro">Clement IV is dead in the papal palace at Viterbo, and Christendom holds its breath — for three years. Charles of Anjou's French party and the party of the Empire each have the votes to deny the other a pope, and neither will blink. The city will lock you in, cut your bread, and take the tiles off over your heads. <b>Choose your cardinal</b> — one of the nineteen who were truly there — and outlast the deadlock, the weather and the kings; or add the absent and the doubtful for an alternate College.</p>
+  <p class="sel-intro">Clement IV has died at Viterbo. Charles of Anjou’s supporters and the imperial party can each prevent the other from electing a pope. Neither can get the two-thirds needed to elect one. The magistrates of Viterbo, who have to feed you in the meantime, are running out of patience.<br><b>Choose one of the nineteen cardinals.</b> You can also include men who were absent or whose attendance is disputed.</p>
   <div class="grid-cards" id="selgrid"></div>
   <div class="absent-row" id="absentlist"></div>
   <div class="startbar">
     <button id="startbtn" class="primary" disabled>Choose a cardinal</button>
-    <button id="briefbtn" style="margin-left:.5rem">New here? Start here</button>
+    <button id="briefbtn" style="margin-left:.5rem">How to play</button>
     <button id="helpbtn2" style="margin-left:.5rem">Full rules</button>
     <div class="seedrow"><label for="seedin">Seed</label> <input id="seedin" placeholder="providence" autocomplete="off" aria-describedby="seedhelp"> · <span id="seedhelp">optional electors can be added above</span></div>
     <div class="seedrow"><button id="resumebtn" disabled>Resume saved election</button><button id="compactbtn" hidden>Resume the Six</button></div>
@@ -1879,26 +1879,26 @@ function computeEnding(S){
 function roleVerdict(total, kind){
   function grade(bands, fb){ for(var i=0;i<bands.length;i++){ if(total>=bands[i][0]) return {grade:bands[i][1], line:bands[i][2]}; } return fb; }
   if(kind==="pope"||kind==="pope_scrut"){
-    return grade([[380,"MAGISTERIAL","A pontificate begun from overwhelming strength — and against the century's longest odds."],
-      [300,"COMMANDING","Elected with room to spare, in the election that famously elected nobody."],
-      [230,"SECURE","The keys are yours; guard them from three years of grudges."]],
-      {grade:"NARROW", line:"Pope by a whisker, of a College that remembers everything."});
+    return grade([[380,"MAGISTERIAL","You begin your pontificate with the College firmly behind you."],
+      [300,"COMMANDING","The cardinals who kept one another out for so long have agreed on you."],
+      [230,"SECURE","You have the keys. There are still a few old quarrels to settle."]],
+      {grade:"NARROW", line:"A close election. You’ll need the help of men who voted against you."});
   }
   if(kind==="architect"){
-    return grade([[210,"MASTERFUL","The conclave exists because you made it necessary — and then made it work."],
-      [155,"STRONG","The compromise bore your fingerprints, and history kept them."],
-      [110,"CAPABLE","A steady hand on the instrument that ended the vacancy."]],
-      {grade:"MODEST", line:"Present at the creation, if not quite its author."});
+    return grade([[210,"MASTERFUL","You persuaded the College to leave the election to six men."],
+      [155,"STRONG","You helped secure the terms of the compact."],
+      [110,"CAPABLE","You helped the Six reach agreement."]],
+      {grade:"MODEST", line:"You played a small part in the compromise."});
   }
   if(kind==="kingmaker"){
-    return grade([[185,"MASTERFUL","The pope wears the tiara; you wear the gratitude."],
-      [135,"STRONG","A pope-maker's hand, clearly seen and well rewarded."],
-      [90,"CAPABLE","You delivered, and it will be remembered."]],
-      {grade:"MODEST", line:"A hand in the making, lighter than it might have been."});
+    return grade([[185,"MASTERFUL","The new pope owes you his election."],
+      [135,"STRONG","Several of the new pope’s supporters came to him through you."],
+      [90,"CAPABLE","Your support helped elect the new pope."]],
+      {grade:"MODEST", line:"You had some say in the choice of pope."});
   }
   if(kind==="canonist"){
-    return grade([[190,"EXEMPLARY","The Summa's finest page was the one you lived."],
-      [140,"PRINCIPLED","The law kept, at the law's own price."],
+    return grade([[190,"EXEMPLARY","Your conduct gave the other canonists little to dispute."],
+      [140,"PRINCIPLED","You gave up your own claim to protect the election."],
       [100,"CREDITABLE","A dignified renunciation in an undignified year."]],
       {grade:"QUIET", line:"You did the right thing, mostly unwatched."});
   }
@@ -1910,7 +1910,7 @@ function roleVerdict(total, kind){
   }
   if(kind==="conscience"){
     return grade([[175,"EXEMPLARY","Defeated and unbought, and the whole College knows it."],
-      [130,"PRINCIPLED","Your name is on no ledger — a costly, durable victory."],
+      [130,"PRINCIPLED","Your vote cost the new pope nothing."],
       [90,"CREDITABLE","Clean hands, kept when it was expensive."]],
       {grade:"QUIET", line:"Unbought, if largely unremarked."});
   }
@@ -1921,11 +1921,11 @@ function roleVerdict(total, kind){
   }
   if(kind==="vaevictis"){
     return grade([[120,"DEFIANT","Routed, but only after making them work for it."],
-      [60,"STUBBORN","You opposed to the end; the end opposed you back."]],
+      [60,"STUBBORN","You held out long after your allies had given up."]],
       {grade:"ROUTED", line:"On the losing side, to the last scrutiny."});
   }
   if(kind==="perished"){
-    return grade([[120,"MARTYRED","The palace killed you; the College noticed."],
+    return grade([[120,"MARTYRED","Your death has alarmed even the magistrates of Viterbo."],
       [60,"SPENT","Burned down to the wick in the Church's service."]],
       {grade:"BROKEN", line:"The vacancy was longer than you were strong."});
   }
@@ -2335,13 +2335,13 @@ function renderAll(){
 /* ---------- coach ---------- */
 function coach(key){
   var TIPS={
-    welcome:["The shape of a turn","Spend your <b>three actions</b>, then <b>call the scrutiny</b>. After the count you get one <b>night errand</b>, and the weeks pass. Nobody will reach two-thirds for a long time — that is the point. Position yourself for the ending everyone is refusing to imagine."],
-    scrutiny1:["Reading the first count","Early ballots are courtesy — white heads and old friends. The real blocs surface within a few turns: the French around "+"Charles's men, the Italians around the Empire's. Watch who never crosses the line."],
-    sealed:["Cum clave","The city has locked the palace and the rations are thinning. From now on <b>vigour</b> matters: the old and the ill will start missing scrutinies. The ✚ Tend action is both mercy and mathematics."],
-    roofless:["The open sky","With the roof gone, the <b>weather</b> reaches the benches — check the Palace panel. Exhaustion is rising across the College; hard men soften when it rains on them."],
-    kings:["Royal patience","The kings are in Viterbo. Audiences are open under ♕ Treat with the powers, and the College's appetite for the <b>Via Compromissi</b> is growing. From now on you can move it yourself."],
-    compromise:["The Via Compromissi","The compact hands the choice to <b>six named men</b> under merciless rules: five of the six for one of themselves, all six as one for anyone outside — and a cardinal outside the six cannot be chosen at all. If you want the tiara, you want a seat."],
-    memento:["Scored on legacy","History has fixed the hour of your death. Your score is gratitude, service and dignity: tend, reconcile, keep the registers, be worth mourning."]
+    welcome:["Your first turn","You have <b>three actions</b> before the vote. Try sounding out a neighbour, then <b>call the scrutiny</b> when you’re ready. After the count you have time for one night errand."],
+    scrutiny1:["Reading the first count","In the early rounds a cardinal can spare a vote for an old friend. From the fourth round he can write only two names. See whose support survives the change."],
+    sealed:["Cum clave","The gates are locked and rations are short. A cardinal with less than <b>2 vigour</b> misses the vote. Use <b>✚ Tend</b> to get an ally back to the bench. Check whether that raises the majority you need."],
+    roofless:["The open sky","The roof is off. Check the <b>Palace</b> panel for the weather. Heat and rain will cost the cardinals vigour."],
+    kings:["Royal patience","The kings have arrived. Use <b>♕ Treat with the powers</b> to ask for an audience. You can now propose that six cardinals settle the election."],
+    compromise:["The Via Compromissi","Five of the Six can elect a fellow member. All six must agree to elect someone outside the College. If you’re a cardinal and you want to be pope, you’ll need a seat on the committee."],
+    memento:["Scored on legacy","Your cardinal dies before the end of the historical vacancy. You can still earn points by tending the sick, reconciling rivals and keeping the registers."]
   };
   if(!S || !TIPS[key]) return;
   S.coachSeen=S.coachSeen||{};
@@ -3489,17 +3489,17 @@ function endNarrative(E){
   p.push(winLine+" The see stood empty through "+months+" months and "+S.scrutinies.length+" represented scrutinies"+(S.flags.roofless?", most of them under an open or a patched sky":"")+".");
   if(E.kind==="pope"||E.kind==="pope_scrut"){
     p.push(E.kind==="pope_scrut"
-      ? "You did what the whole age said could not be done: two-thirds of a College built to deny two-thirds. The chroniclers will spend a century arguing about how."
-      : "The compact's narrow gate opened for you: five voices of the Six, as the instrument demands. You inherit a Church three years hungry for a head, a city owed apologies, and a law about locked doors you may now wish to write.");
+      ? "You won two-thirds of the votes in an ordinary scrutiny. In the actual election nobody managed it, despite nearly three years of trying."
+      : "Five votes were needed to elect a member of the committee. Your five colleagues gave you theirs.");
   }
-  if(E.kind==="architect") p.push("The pope is "+(S.electedOutsider?"an absent crusader":"another man")+"; the mechanism is yours. When Gregory writes the conclave into law at Lyon, it will be your improvisation he is copying.");
-  if(E.kind==="kingmaker") p.push("You read the ending early and sold your help at the top of the market."+(E.spoils?" The new reign owes you "+E.spoils+" — and new reigns, unlike old friends, keep accounts.":""));
-  if(E.kind==="canonist") p.push("You renounced when renouncing had no precedent, returned when returning had no obligation, and consented when consent was all you had left to give. The Summa's finest gloss was your own conduct; the Church noticed, and so will the manuals for seven centuries.");
-  if(E.kind==="memento") p.push("History fixed the hour of your death and you spent every hour before it deliberately. The College sang the Office over you and then — which is rarer — kept mentioning you afterwards.");
-  if(E.kind==="conscience") p.push("A thousand days of open ledgers around you, and your name on none of them. It bought you nothing, which was rather the point.");
-  if(E.kind==="survivor") p.push("You bent where bending was survivable and stood where standing was seen. Three years of weather, arithmetic and kings, and you walk out on your own feet. Do not let anyone tell you that is nothing.");
-  if(E.kind==="vaevictis") p.push("You backed your side past the point where sides mattered, and the ending was built without you. There is a dignity in it that the winners' chronicles will decline to record.");
-  if(E.kind==="perished") p.push("The enclosure was engineered to break resolve, and it broke bodies impartially along the way. Yours is now part of the argument Gregory X will make, in law, for never doing this again.");
+  if(E.kind==="architect") p.push("You helped persuade the cardinals to entrust the election to the Six. "+(S.electedOutsider?"They had to agree unanimously to go outside the College.":"Five of them agreed on one of their own."));
+  if(E.kind==="kingmaker") p.push("You backed the successful candidate while he still needed your help."+(E.spoils?" His first appointments will be of some interest to you. He promised you "+E.spoils+".":""));
+  if(E.kind==="canonist") p.push("You gave up your vote, but the College still needed your consent to the compact.");
+  if(E.kind==="memento") p.push("The College sang the Office for you. Your score reflects what you did for the others while the see was vacant.");
+  if(E.kind==="conscience") p.push("The new pope’s clerks can find no record of a bargain with you.");
+  if(E.kind==="survivor") p.push("At last you can leave Viterbo. After all that time in the palace, you’ll be glad of the walk.");
+  if(E.kind==="vaevictis") p.push("You stayed with your party. The new pope found the votes he needed elsewhere.");
+  if(E.kind==="perished") p.push("You died at Viterbo before the cardinals could agree on a pope.");
   return "<p>"+p.join("</p><p>")+"</p>";
 }
 function showEnd(){
@@ -3589,12 +3589,12 @@ function replaySeed(){
 /* ---------- manual & briefing ---------- */
 function openBriefing(){
   openModal(function(mo){
-    mo.appendChild(h("h3",null,"Start here — five minutes to Viterbo"));
+    mo.appendChild(h("h3",null,"How to play at Viterbo"));
     mo.appendChild(h("div",{class:"body manual",html:
-      "<p><b>1268.</b> Pope Clement IV is dead; nineteen cardinals must give the Church a head. Charles of Anjou's French party and the party of the Empire can each block the other forever — and will, for <b>a thousand days</b>.</p>"+
-      "<h4>Each turn (a month or two)</h4><p>Spend <b>3 actions</b> — talk, promise, tend, preach, treat with kings or the city. Then <b>call the scrutiny</b>: everyone names one or two men; two-thirds elects. Then one <b>night errand</b>, and the weeks pass.</p>"+
-      "<h4>What will actually happen</h4><p>Nobody reaches two-thirds. The city loses patience: doors locked, bread cut, <b>the roof removed</b>. Weather and vigour start to matter. Kings arrive. And at last the College hands everything to <b>six men</b> under merciless rules — five of the six for one of themselves, all six for an outsider. If you want the tiara, want a seat.</p>"+
-      "<h4>Winning</h4><p>Pope is only one victory. Architect of the compromise, kingmaker, unbought conscience, honoured survivor — each is graded on its own scale, plus your cardinal's private objective. The ending maps that role verdict to a comparable 0–100 Series score while retaining the edition-specific role points. And if you play a man history kills mid-vacancy, you are scored on <b>legacy</b>.</p>"}));
+      "<p><b>1268.</b> Clement IV has died. Nineteen cardinals have gathered in Viterbo. They need a two-thirds majority, which means that even a fairly small group can block an election.</p>"+
+      "<h4>Each turn (a month or two)</h4><p>Spend <b>three actions</b> and <b>call the scrutiny</b>. You can write up to three names in the first three rounds and two thereafter. After the count you have time for one <b>night errand</b>.</p>"+
+      "<h4>If nobody wins</h4><p>The city can lock the doors, cut your rations and even <b>remove the roof</b>. If the College hands the election to <b>six cardinals</b>, they can elect one of their own with five votes or someone outside the College with all six. The remaining cardinals become ineligible.</p>"+
+      "<h4>Winning</h4><p>You can do well by brokering a compromise, helping someone else win or keeping your vote free. Each role has its own scale, with a bonus for your private objective. Use the <b>Series score</b> (out of 100) to compare elections. If you play Pironti or Báncsa, your score reflects what you achieved before your death.</p>"}));
   });
 }
 function openManual(){
@@ -3605,7 +3605,7 @@ function openManual(){
       "<p>From Clement IV's death (29 November 1268) to the election of Gregory X (1 September 1271) the Church had no head for 1,006 days — the longest vacancy ever. The magistrates of Viterbo locked the cardinals in (<i>cum clave</i>: the word conclave is born here), cut their food towards bread and water, and stripped the roof of the palace hall. The deadlock finally broke by <i>compromissum</i>: six cardinals, sworn, chose an absent crusader. In 1274 the new pope wrote the whole ordeal into law as <i>Ubi periculum</i>.</p>"+
       "<h4>A turn</h4><p>Each turn covers one or two months and holds one <b>represented scrutiny</b> (the real College balloted far more often — at least 137 times; each turn's count stands for that stretch's decisive division). Order: 3 actions → scrutiny (with <b>accessus</b>: after the count, electors may publicly cross to a leader) → one night errand → the weeks pass.</p>"+
       "<h4>Votes</h4><p>Approval ballots of up to two names (three in the early courtesy rounds); two-thirds of those voting elects. The blocs are real: hard partisans of Charles and hard partisans of the Empire never cross to each other's extremes — that is the deadlock, and it is why no scrutiny elected anyone for three years.</p>"+
-      "<h4>Vigour, the palace, the weather</h4><p>Every cardinal has vigour. Enclosure, thin rations, age and weather drain it; below 2 a man is too ill to vote; at nothing, old men die. Once the roof is off, the <b>weather system</b> (seasonal, Viterbo climatology) reaches the benches — heat in the dog days, snow in January. Tend the sick: it is mercy, gratitude and arithmetic in one action. Two deaths are fixed by history — Pironti (October 1269) and Báncsa (July 1271) — and playing either man scores you on legacy, not survival.</p>"+
+      "<h4>Vigour, the palace, the weather</h4><p>Every cardinal has vigour. Enclosure, thin rations, age and weather drain it; below 2 a man is too ill to vote. At 0.4 or less, men aged 60 and over risk death. Once the roof is off, the summer heat and winter snow reach the benches. Tending a sick man can bring him back for the next vote. Two deaths are fixed by history — Pironti (October 1269) and Báncsa (July 1271) — and playing either man scores you on legacy, not survival.</p>"+
       "<h4>Promises & blame</h4><p>Offers are era-true: legations, rectorates, rich sees, red hats, the vacant Vice-Chancellorship — payable only if you are elected — plus small gifts in hand. Sealed words pull hardest and leak worst. <b>Blame</b> is the College's and the city's sense that <i>you</i> are the deadlock; the upright shun the blamed, and it is scored against you.</p>"+
       "<h4>The powers</h4><p>Charles works the French benches by envoy and arrives in person only in March 1271 — with the new French king, Philip. Castile's claimant flatters the imperial bench; Edward's letters from Acre slowly give the name <b>Visconti</b> substance; and the Commune of Viterbo has a patience meter with consequences.</p>"+
       "<h4>The Via Compromissi</h4><p>From the kings' visit onward the compromise can be moved — by you, by the elders, or (on 1 September 1271) by sheer force of circumstance. The compact seats <b>six named men</b> (history's six, unless death or your ambition intervenes) under exact terms: <b>five of the six</b> elect one of the six; <b>all six as one</b> elect anyone outside — even outside the College. A cardinal not of the six cannot be chosen at all. On the committee you get three rounds and two efforts per round: advocate, buy a voice, invoke Acre, or stand aside.</p>"+
