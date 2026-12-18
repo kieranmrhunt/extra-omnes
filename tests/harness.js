@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, "..");
 const BOOLEAN_ARGS = new Set(["full", "quick"]);
 const VALUE_ARGS = new Set(["seeds", "timeout-ms", "worker"]);
 const args = new Map();
-for (const raw of process.argv.slice(2)) {
+for (const raw of module.parent ? [] : process.argv.slice(2)) {
 	const match = raw.match(/^--([^=]+)(?:=(.*))?$/);
 	if (!match) throw new Error(`Invalid argument syntax: ${raw}`);
 	const [, name, value] = match;
@@ -96,7 +96,7 @@ function fakeElement() {
 	return element;
 }
 
-function loadVariant(file) {
+function loadVariant(file, probe) {
 	const abs = path.join(ROOT, file);
 	const html = fs.readFileSync(abs, "utf8");
 	const script = htmlScripts(html);
@@ -177,6 +177,9 @@ function loadVariant(file) {
 	const exported = Object.assign({}, context.__EO_TEST_EXPORTS__, moduleObject.exports || {}, context.__om1903 || {}, context.window.__om || {});
 	const fixedRoleBoot = exported.FIXED_ROLE && /Open the vacancy/.test((elements.get("#app") || {}).innerHTML || "");
 	if (!renderedCards && !fixedRoleBoot) throw new Error(`${file}: UI bootstrap rendered no selection cards or fixed-role opening`);
+	if (probe) {
+		return vm.runInContext("(" + probe.toString() + ")()", context, { filename: file + ".probe.js", timeout: 60000 });
+	}
 	return Object.assign({ __uiBooted: true, __uiCardsRendered: renderedCards || (fixedRoleBoot ? 1 : 0) }, exported);
 }
 
@@ -378,6 +381,11 @@ function runTargetedChecks(variant, api) {
 	}
 	if (variant.label === "carafa-winter-1559") {
 		assert(typeof api.initState === "function" && typeof api.beginScrutiny === "function" && typeof api.playerAccede === "function" && typeof api.getState === "function" && typeof api.makeSounding1559 === "function" && typeof api.refineSounding1559 === "function" && typeof api.moroneVindication1559 === "function" && typeof api.personalObligationStatus1559 === "function" && typeof api.personalUndertakingChance1559 === "function" && typeof api.recordPersonalUndertaking1559 === "function" && typeof api.incomingColloquyCandidate1559 === "function" && typeof api.tournonCrisis1559 === "function" && typeof api.objective1559 === "function" && typeof api.resolveCaucus1559 === "function" && typeof api.resolveSupportDirection1559 === "function" && typeof api.acclamationReadiness1559 === "function" && typeof api.nightDisparageRisk1559 === "function" && typeof api.resolveNightDisparage1559 === "function" && typeof api.settlementPlan1559 === "function" && typeof api.aiPolitics1559 === "function" && typeof api.headlessAdvance1559 === "function" && typeof api.ceremonyOrder1559 === "function" && typeof api.ceremonyTiming1559 === "function" && typeof api.feastDay1559 === "function" && typeof api.regnalOptions1559 === "function" && typeof api.endGame1559Regnal === "function" && typeof api.portraitFor1559 === "function", "Carafa Winter: targeted-test API is not exported");
+		const finalSeed = "carafa-winter-1559-medici-6";
+		const failedSettlement = api.runHeadless(finalSeed, "medici");
+		for (const ballot of historyOf(failedSettlement)) assertBallotIntegrity(variant, api, ballot);
+		checkUnresolvedCarafa(api, failedSettlement, finalSeed);
+		expectRejected("1559: missing settlement accepted", () => checkUnresolvedCarafa(api, {...failedSettlement, finalSettlement:null}, finalSeed));
 		const carafaSource = fs.readFileSync(path.join(ROOT, variant.file), "utf8");
 		assert(/id="a-security">☾ The night…<\/button>/.test(carafaSource) && /Disparage a rival/.test(carafaSource) && !/simulated adherents/i.test(carafaSource), "Carafa Winter: the explicit night action or corrected adherent copy is missing");
 		assert(/scrollbar-color:var\(--gold-dim\) var\(--ink\)/.test(carafaSource) && /\.modal::-webkit-scrollbar-thumb/.test(carafaSource), "Carafa Winter: modal scrollbars have reverted to browser-default styling");
@@ -626,8 +634,15 @@ function runTargetedChecks(variant, api) {
 		assert(selectionHooks.every((hook) => typeof hook === "string" && hook.length >= 100 && /[.!?] .+[.!?]$/.test(hook)), "October 1978: selection cards include terse or incomplete cardinal copy");
 		assert(!/^(Africa|Asia|Europe|Oceania|North America|South America)\.\s/i.test(api.selectionHook1978(api.ID.delargey)), "October 1978: a bare regional selection placeholder remains");
 		const portraits = api.ELECTORS.map((cardinal) => ({ cardinal, portrait: api.portraitFor(cardinal.id) }));
-		const missingPortraits = portraits.filter(({ cardinal, portrait }) => !portrait || portrait.src !== `assets/portraits/1978/${cardinal.id}.webp` || !/en\.wikipedia\.org/.test(portrait.wikipedia || "") || !fs.existsSync(path.join(ROOT, portrait.src)));
-		assert(missingPortraits.length === 0, `October 1978: missing or invalid portraits for ${missingPortraits.map(({ cardinal }) => cardinal.id).join(", ")}`);
+		const ledger = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "portraits", "attribution.json"), "utf8")).portraits;
+		const missingPortraits = portraits.filter(({ cardinal, portrait }) => {
+			const key = `1978/${cardinal.id}.webp`;
+			if (!portrait || !/en\.wikipedia\.org/.test(portrait.wikipedia || "")) return true;
+			if (!ledger[key]) return portrait.src !== null;
+			return portrait.src !== `assets/portraits/${key}` || !fs.existsSync(path.join(ROOT, portrait.src));
+		});
+		assert(!missingPortraits.length && portraits.filter(p => p.portrait?.src).length >= 75,
+			`October 1978: missing or uncredited portraits for ${missingPortraits.map(({cardinal}) => cardinal.id).join(", ")}`);
 		assert(portraits.every(({ portrait }) => !("source" in portrait)), "October 1978: visible portrait source labels have returned");
 		const octoberSource = fs.readFileSync(path.join(ROOT, variant.file), "utf8");
 		const startbarRule = octoberSource.match(/\.startbar\{([^}]*)\}/);
@@ -1245,6 +1260,24 @@ function runStrategyChecks(variant, api) {
 	};
 }
 
+// Carafa Winter permits a completed, failed final acclamation. It must
+// still have all twelve legal rolls and an actual, insufficient public vote.
+function checkUnresolvedCarafa(api, result, seed) {
+	const final = result.finalSettlement;
+	const ids = electorIds(api);
+	const history = historyOf(result);
+	assert(result.unresolved === true && !winnerOf(result) && history.length === 12 &&
+		history.every((b, i) => b.number === i + 1 && !b.elected && !b.confirmatory &&
+			Object.values(b.final).every(n => n < b.threshold)),
+		`1559: premature or inconsistent unresolved outcome for ${seed}`);
+	assert(final && final.stage === 12 && ids.has(final.candidateId) &&
+		Number.isInteger(final.electors) && final.electors > 0 && final.electors === result.finalElectors &&
+		final.threshold === Math.ceil(final.electors * 2 / 3) && final.threshold === result.finalThreshold &&
+		Array.isArray(final.supporters) && new Set(final.supporters).size === final.supporters.length &&
+		final.supporters.every(id => ids.has(id) && id !== final.candidateId) && final.supporters.length < final.threshold,
+		`1559: no valid failed final acclamation for ${seed}`);
+}
+
 function runHeadlessChecks(variant, api) {
 	if (variant.strategy) return runStrategyChecks(variant, api);
 	const runner = api.runHeadless || api.windowOm && api.windowOm.runHeadless;
@@ -1260,6 +1293,7 @@ function runHeadlessChecks(variant, api) {
 	const winners = new Map();
 	const winnersByPlayer = new Map(players.map((player) => [player, new Map()]));
 	const ballotCounts = [];
+	const unresolvedSeeds = [];
 	for (let seedIndex = 0; seedIndex < seedCount; seedIndex++) {
 		for (const player of players) {
 			const seed = `${variant.label}-${player}-${seedIndex}`;
@@ -1279,18 +1313,23 @@ function runHeadlessChecks(variant, api) {
 			if (variant.label === "viterbo-1268" && playerCard && playerCard.optional) {
 				assert(Array.isArray(first.ids) && first.ids.includes(player) && first.cards && first.cards[player], `${variant.label}: optional player ${player} was not added to the electorate`);
 			}
-			const winner = winnerOf(first);
-			assert(winner, `${variant.label}: unresolved run for seed=${seed}, player=${player}`);
-			assert(knownCandidateIds(api).has(winner), `${variant.label}: unknown winner ${winner}`);
 			const history = historyOf(first);
 			assert(Array.isArray(history) && history.length > 0, `${variant.label}: completed run has no ballot history`);
 			for (const ballot of history) assertBallotIntegrity(variant, api, ballot);
 			const reportedBallots = Number.isInteger(first.ballots) ? first.ballots : history.length;
 			assert(reportedBallots === history.length, `${variant.label}: reports ${reportedBallots} ballots but records ${history.length}`);
+			ballotCounts.push(reportedBallots);
+			const winner = winnerOf(first);
+			if (!winner && variant.label === "carafa-winter-1559") {
+				checkUnresolvedCarafa(api, first, seed);
+				unresolvedSeeds.push(seed);
+				continue;
+			}
+			assert(winner && !first.unresolved, `${variant.label}: inconsistent outcome for seed=${seed}, player=${player}`);
+			assert(knownCandidateIds(api).has(winner), `${variant.label}: unknown winner ${winner}`);
 			winners.set(winner, (winners.get(winner) || 0) + 1);
 			const playerWinners = winnersByPlayer.get(player);
 			playerWinners.set(winner, (playerWinners.get(winner) || 0) + 1);
-			ballotCounts.push(reportedBallots);
 		}
 	}
 	ballotCounts.sort((a, b) => a - b);
@@ -1298,6 +1337,7 @@ function runHeadlessChecks(variant, api) {
 	return {
 		mode: variant.modeLabel,
 		runs: ballotCounts.length,
+		unresolvedSeeds,
 		players: players.length,
 		playersTested: players,
 		medianBallots: ballotCounts[Math.floor(ballotCounts.length / 2)] || 0,
@@ -1311,7 +1351,7 @@ function runHeadlessChecks(variant, api) {
 function checkStaticFiles() {
 	const browserSmoke = fs.readFileSync(path.join(ROOT, "tests", "browser-smoke.js"), "utf8");
 	const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-	const workflow = fs.readFileSync(path.join(ROOT, ".github", "workflows", "regression.yml"), "utf8");
+	const workflow = fs.readFileSync(path.join(ROOT, ".github", "workflows", "conclave-checks.yml"), "utf8");
 	assert(packageJson.scripts && packageJson.scripts["test:browser"] === "node tests/browser-smoke.js", "project: browser regression script is not wired through package.json");
 	assert(/checkConstanceChooserReturn/.test(browserSmoke) && /checkStickyChooser/.test(browserSmoke) && /checkCarafaStart/.test(browserSmoke) && /all-card-selection-ages/.test(browserSmoke), "project: browser suite lacks chooser-return, portrait-stacking, mobile-start, or selection-age coverage");
 	assert(/browser-smoke:/.test(workflow) && /weekly-all-player:/.test(workflow) && /schedule:/.test(workflow), "project: CI lacks browser or scheduled all-player gates");

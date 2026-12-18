@@ -846,6 +846,18 @@ function initState(playerId,seed,mode){
 function queueDecision(S,key,extra){
 	S.pending=Object.assign({key:key},extra||{});
 }
+function anagniBrief(S){
+	const ballot=S.history[S.history.length-1];
+	const mine=ballot.votes.find(v=>v.voter===S.playerId);
+	const choice=mine&&mine.candidate[0];
+	const support=S.flags.electIntegrity;
+	const needed=mobTier(S.electedId)>0?55:70;
+	const evidence=S.conscience.protestatio?"You lodged a protest before the vote.":"No protest of yours survives.";
+	const record="You "+(choice?"named "+esc(displayName(choice)):"withheld your voice")+". "+evidence+
+		" At the election the crowd’s fury was "+S.flags.electFury+" and dread in the hall was "+S.flags.electDread+
+		". The election stands at "+support+" integrity and needs "+needed+" to hold.";
+	return {support:support,needed:needed,record:record,protest:!!S.conscience.protestatio};
+}
 function decisionSpec(S){
 	const p=S.pending;if(!p)return null;
 	if(p.key==="officiales"){
@@ -906,14 +918,20 @@ function decisionSpec(S){
 		};
 	}
 	if(p.key==="ep-anagni"){
+		const brief=anagniBrief(S);
+		const testimony=brief.protest?[{
+			id:"testify",label:"Sign and release your earlier protest to the envoys",
+			note:"Let the notary testify against the election. Its defence falls to "+Math.max(0,brief.support-12)+". You lose 4 standing. This is a modelled intervention."
+		}]:[];
 		return {
 			title:"Anagni, the second of August",
-			body:"Thirteen ultramontane cardinals sit in the summer palace of Boniface VIII with a document before them: a Declaration that the April election was made <i>under fear that would move even a steadfast man</i>, and is therefore null, and the Apostolic See vacant. Your name is wanted on it.",
+			body:"Thirteen ultramontane cardinals sit in the summer palace of Boniface VIII with a document before them: a Declaration that the April election was made <i>under fear that would move even a steadfast man</i>, and is therefore null, and the Apostolic See vacant. Your name is wanted on it."+
+				"<p><b>Your evidence.</b> "+brief.record+"</p><p>The <a href='https://sourcebooks.web.fordham.edu/source/grtschism1.asp' target='_blank' rel='noopener noreferrer'>cardinals’ account</a> makes fear the heart of their case. Later <a href='https://www.csun.edu/~hcfll004/SV1378.html' target='_blank' rel='noopener noreferrer'>inquests</a> sought witnesses to what the men in the chapel had experienced.</p>",
 			options:[
 				{id:"sign",label:"Sign the Declaratio",note:"Say in law what you knew in the chapel. It is honest; it is also the match to the fuse."},
 				{id:"refuse",label:"Refuse to sign",note:"Whatever April was, unmaking a crowned pope is worse than enduring one."},
 				{id:"delay",label:"Temporise — seek a council instead",note:"Neither obedience nor rebellion: appeal past both men to a general council. Forty years early."}
-			]
+			].concat(testimony)
 		};
 	}
 	if(p.key==="ep-fondi"){
@@ -1248,7 +1266,7 @@ function applyPostBallot(S,record){
 		addLog(S,"The great bell of the Capitol begins — the one that raises the <i>regioni</i> in arms. Through the windows: more steel on the piazza, not less.","mob");
 		adjustMetric(S,"dread",6);
 	}
-	if(!S.flags.breakInDone&&S.metrics.fury>=85){
+	if(!S.flags.breakInDone&&S.metrics.fury>=(S.playerStats.barred?95:85)){
 		S.flags.breakInDone=true;
 		queueDecision(S,"breakin");
 	}
@@ -1302,7 +1320,7 @@ function resolveAnnounce(S,choice){
 		if(S.electedId==="prignano"){
 			addLog(S,"The window opens; the name is cried: <i>Bartholomaeum, archiepiscopum Barensem!</i> For one terrible heartbeat the square hears only <b>Bari</b> — a Frenchman's see, a Limousin's man? — and someone bawls that they have elected <b>Jean de Bar</b>, a French clerk, and the roar goes the wrong way entirely.","mob");
 			adjustMetric(S,"fury",14);
-			if(S.metrics.fury>=70&&!S.flags.breakInDone){S.flags.breakInDone=true;queueDecision(S,"breakin");return}
+			if(S.metrics.fury>=(S.playerStats.barred?80:70)&&!S.flags.breakInDone){S.flags.breakInDone=true;queueDecision(S,"breakin");return}
 			addLog(S,"It takes shouting through cupped hands — <i>Italiano! Napoletano! l'arcivescovo di Bari!</i> — before the misunderstanding breaks and the crowd, half-satisfied, begins to argue with itself instead of with the College.","mob");
 			adjustMetric(S,"fury",-18);
 			enterEpilogue(S);return;
@@ -1318,7 +1336,7 @@ function resolveAnnounce(S,choice){
 	/* conceal */
 	addLog(S,"The election is locked behind the College's teeth. To fetch the man without naming him, a summons goes out for <b>six prelates</b> — the Archbishop of Bari among them, one name hidden in five — to attend the Sacred College on pretended business.","event");
 	adjustMetric(S,"integrity",-3);
-	if(S.mode==="historical"||S.metrics.fury>=70){
+	if(S.mode==="historical"||S.metrics.fury>=(S.playerStats.barred?80:70)){
 		addLog(S,"It is too slow. At the meal, with the doors half-kept, <b>three cardinals slip out of the palace</b> — Glandève, Marmoutier, Viviers — preferring the streets they know to the room they do not trust. The crowd reads the exits exactly as it should.","event");
 		if(!S.flags.breakInDone){S.flags.breakInDone=true;queueDecision(S,"breakin");return}
 	}
@@ -1413,7 +1431,12 @@ function resolveEpilogue(S,key,choice){
 		return;
 	}
 	if(key==="ep-anagni"){
-		if(choice==="sign"){
+		if(choice==="testify"){
+			S.conscience.signedDeclaratio=true;
+			S.flags.protestReleased=true;
+			adjustMetric(S,"standing",-4);
+			addLog(S,"Your notary breaks the seal. He reads your reservation aloud, dated before the count. The envoys ask for a copy, and the men defending April suddenly have another witness to answer.","event","2 August 1378");
+		}else if(choice==="sign"){
 			S.conscience.signedDeclaratio=true;
 			addLog(S,"Your name goes onto the <b>Declaratio</b>: that the April election was made under fear such as would move even a constant man, and is null, and the See vacant. It is the truth as you lived it, set down in the only instrument the age understands — and it is also a sword handed to every prince in Europe.","event","2 August 1378");
 		}else if(choice==="refuse"){
@@ -1428,7 +1451,10 @@ function resolveEpilogue(S,key,choice){
 		return;
 	}
 	if(key==="ep-fondi"){
-		if(choice==="geneva"&&S.playerId==="geneva"){
+		if(S.playerId==="geneva"&&choice!=="geneva"){
+			S.flags.playerAntipope=false;
+			addLog(S,choice==="abstain"?"You refuse the tiara. The College turns to another claimant.":"You return to Rome. The College at Fondi must choose another claimant.","event","20 September 1378");
+		}else if(choice==="geneva"&&S.playerId==="geneva"){
 			S.flags.playerAntipope=true;
 			addLog(S,"You say <i>accepto</i> in the hall at Fondi. Your regnal name remains yours to choose. Half of Europe will call you Holiness and half will call you the antipope, and both halves will be sincere. The wound now has two hands pulling it open, and one of them is yours.","event","20 September 1378");
 		}else if(choice==="geneva"&&S.playerId!=="geneva"){
@@ -1446,11 +1472,17 @@ function resolveEpilogue(S,key,choice){
 
 function computeSchism(S){
 	const iv=S.flags.electIntegrity==null?S.metrics.integrity:S.flags.electIntegrity;
-	if(iv>=70)return false;
-	if(iv>=55)return !(ID[S.electedId]&&mobTier(S.electedId)>0);
-	return true;
+	const defence=iv-(S.flags.protestReleased?12:0);
+	return defence<(ID[S.electedId]&&mobTier(S.electedId)>0?55:70);
 }
 
+function schismLine1378(state){
+	const geneva=state.playerId==="geneva";
+	const rival=geneva&&!state.flags.playerAntipope
+		?"Fondi chooses another claimant after Geneva declines."
+		:"Urban in Rome, "+(geneva?state.playerRegnalName:"Clement VII")+" at Avignon.";
+	return "Anagni declares, Fondi elects, and on the twentieth of September Christendom acquires a second head. "+rival+" Kingdoms choose by interest and call it conscience. The wound opened this April will outlive every man who was in the room.";
+}
 function computeFinale(S){
 	const schism=computeSchism(S);
 	const iv=S.flags.electIntegrity==null?S.metrics.integrity:S.flags.electIntegrity;
@@ -1468,7 +1500,7 @@ function computeFinale(S){
 	}else if(S.electedId==="prignano"){
 		key="schism";
 		title="The Great Schism";
-		line="Anagni declares, Fondi elects, and on the twentieth of September Christendom acquires a second head. Urban in Rome, Clement VII at Avignon; kingdoms choose by interest and call it conscience. The wound opened this April will outlive every man who was in the room.";
+		line=schismLine1378(S);
 	}else if(mobTier(S.electedId)>0){
 		key="schism-roman";
 		title="A Pope of the Piazza";
@@ -1478,6 +1510,9 @@ function computeFinale(S){
 		title="The Schism, Inverted";
 		line="An ultramontane pope made under Rome's windows cannot live in Rome. From "+(S.flags.stormRefuge==="castel"?"Castel Sant'Angelo":"Fondi")+" his writs run north of the Alps; in the empty Vatican the city finds itself an Italian intruder with a borrowed tiara. Two obediences again — only the geography has changed.";
 	}
+	if(S.flags.protestReleased)line+=schism
+		?" Your deposition joins the case against the April election."
+		:" Even your sworn protest could not overturn the election.";
 	if(S.playerId==="orsini"&&S.history.length&&S.history.every(function(r){
 		const e=r.votes.find(function(v){return v.voter==="orsini"});
 		return e&&e.candidate.length===0;
@@ -1552,6 +1587,12 @@ function papalNameForState(seed,electedId,ballotNumber){
 	const idx=Math.floor(pureRand(String(seed)+"|name|"+electedId)*options.length)%options.length;
 	return options[idx];
 }
+function refreshSchism1378(state){
+	if(state.finale&&state.playerId==="geneva"&&state.electedId==="prignano"&&(state.finale.key==="schism"||state.flags.playerAntipope)){
+		state.finale.line=schismLine1378(state)+(state.flags.protestReleased?" Your deposition joins the case against the April election.":"");
+		for(const entry of state.log||[])if(entry.kind==="finale")entry.html="<b>The Great Schism.</b> "+esc(state.finale.line);
+	}
+}
 function choosePlayerRegnalName(state,name){
 	if(!state||(state.electedId!==state.playerId&&!state.flags.playerAntipope))throw new Error("The player has not been elected");
 	const options=regnalOptionsFor(state.playerId);
@@ -1563,11 +1604,8 @@ function choosePlayerRegnalName(state,name){
 	}
 	if(state.finale){
 		state.finale.playerRegnalName=name;
-		if(state.flags.playerAntipope)state.finale.line=state.finale.line.replace(/(?:Clement(?: VII)?|Alexander V) at Avignon/,name+" at Avignon");
+		if(state.flags.playerAntipope)refreshSchism1378(state);
 	}
-	if(state.flags.playerAntipope&&Array.isArray(state.log))state.log.forEach(function(entry){
-		if(entry.kind==="finale")entry.html=entry.html.replace(/(?:Clement(?: VII)?|Alexander V) at Avignon/,name+" at Avignon");
-	});
 	return name;
 }
 
@@ -1686,8 +1724,8 @@ var ACTIONS=[
 	{id:"colloquy",label:"Hold a colloquy",cost:1,blurb:"Work the cells: warm your neighbours to your line, one whispered conversation at a time."},
 	{id:"rally",label:"Rally your bloc",cost:1,blurb:"Stiffen your own faction behind its candidate before the next voices are counted."},
 	{id:"parley",label:"Parley with the Banderesi",cost:1,blurb:"Send words and wine to the men who command the square. Fury can be rented down; it cannot be bought off."},
-	{id:"bar",label:"Bar the doors",cost:1,once:"barred",blurb:"Timber, benches, the altar rail: make the palace cost something to open."},
-	{id:"protest",label:"Notarised protestatio",cost:1,once:"protestatio",blurb:"Before witnesses and a notary: that you vote under fear, and reserve the law. Lagier's own instrument."},
+	{id:"bar",label:"Bar the doors",cost:1,once:"barred",blurb:"Raise the fury needed for a forced entry by 10, at the cost of 3 dread. The documented breach after concealment still occurs."},
+	{id:"protest",label:"Notarised protestatio",cost:1,once:"protestatio",blurb:"Lodge a reservation before the vote. At Anagni you may release it as evidence of coercion."},
 	{id:"sound",label:"Sound the college",cost:1,blurb:"Take the temperature cell by cell. Ranges, not promises."},
 	{id:"bari",label:"Float the Bari compromise",cost:1,once:"bariFloated",blurb:"Breathe the outsider's name into the right ears: an Italian for the crowd, a clerk for the College, nobody's master."},
 	{id:"escape",label:"Plan an escape",cost:1,once:"escapePlanned",blurb:"Mark the side window and the stair by the privy gate — insurance against the worst morning."}
@@ -1925,8 +1963,9 @@ function loadSaved(){
 		if(!raw)return null;
 		const data=JSON.parse(raw);
 		if(!data||(data.v!==1&&data.v!==SAVE_SCHEMA)||!validateSavedState(data.S))throw new Error("Invalid saved conclave");
+		refreshSchism1378(data.S);
 		return data.S;
-	}catch(e){UI.saveError=true;clearSave();return null}
+	}catch(e){UI.saveError=true;return null}
 }
 function clearSave(){
 	if(typeof localStorage==="undefined")return;
@@ -2354,7 +2393,7 @@ function wire(){
 		if(saved)cont.textContent="Continue as "+displayName(saved.playerId);
 		cont.addEventListener("click",continueGame);
 	}
-	if(UI.saveError)setTimeout(function(){toast("The saved conclave was unreadable and has been discarded.")},0);
+	if(UI.saveError)setTimeout(function(){toast("Could not read the save. It remains in storage until a new game replaces it.")},0);
 	const sb=$("startBtn");if(sb)sb.addEventListener("click",startGame);
 	const mh=$("modeHist");if(mh)mh.addEventListener("click",function(){UI.mode="historical";updateModeSeg()});
 	const mo=$("modeOpen");if(mo)mo.addEventListener("click",function(){UI.mode="open";updateModeSeg()});

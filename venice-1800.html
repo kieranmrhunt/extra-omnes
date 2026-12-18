@@ -341,7 +341,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<button id="actLeverage">Use your office<small id="leverageHint">A personal advantage · once per conclave</small></button>
 			<button id="actHerzan">Treat with Herzan</button>
 			<button id="actConsalvi">Consult Consalvi</button>
-			<button id="actSupplies">Petition the monastery</button>
+			<button id="actSupplies">Winter supplies…</button>
 			<button id="actPrayer">Prayer / silence</button>
 			<button id="ballotBtn" class="primary">Proceed to scrutiny</button>
 		</div>
@@ -1154,11 +1154,11 @@ function queueIncomingApproach(){
 	const seen=new Set(S.approachSeen);
 	let approach=null;
 	if(S.flags.imperialBloc&&!seen.has("bellisomi")){
-		approach={type:"bellisomi",visitorId:"caprara"};
+		approach={type:"bellisomi",visitorId:S.playerId==="caprara"?"braschi":"caprara"};
 	}else if(S.flags.spanishWarning&&!seen.has("mattei")){
-		approach={type:"mattei",visitorId:"antonelli"};
+		approach={type:"mattei",visitorId:S.playerId==="antonelli"?"archetti":"antonelli"};
 	}else if(S.flags.committeeTalk&&!seen.has("third-name")){
-		approach={type:"third-name",visitorId:"dugnani"};
+		approach={type:"third-name",visitorId:S.playerId==="dugnani"?"calcagnini":"dugnani"};
 	}else if(unitFrom(`${S.seed}|incoming|${S.ballotNo}`)<.7){
 		const candidates=activeElectors().filter(e=>e.id!==S.playerId).sort((a,b)=>{
 			const ar=S.relationships[S.playerId][a.id]+profileSimilarity(ID[S.playerId],a);
@@ -1181,15 +1181,15 @@ function resolveIncomingApproach(choice,candidateId=null){
 	const visitor=ID[approach.visitorId];
 	let result={...approach,choice,candidateId};
 	if(approach.type==="bellisomi"){
-		if(choice==="commit"){modSupport("bellisomi",.9);modMetric("adaptation",5);modRelationship(S.playerId,"caprara",.25);S.player.endorsedId="bellisomi"}
-		else if(choice==="succession"){S.flags.bellisomiSuccession=true;modSupport("chiaramonti",.55);modMetric("compromise",7);modRelationship(S.playerId,"caprara",.12)}
-		else{modMetric("secrecy",2);modRelationship(S.playerId,"caprara",-.08)}
+		if(choice==="commit"){modSupport("bellisomi",.9);modMetric("adaptation",5);modRelationship(S.playerId,visitor.id,.25);S.player.endorsedId="bellisomi"}
+		else if(choice==="succession"){S.flags.bellisomiSuccession=true;modSupport("chiaramonti",.55);modMetric("compromise",7);modRelationship(S.playerId,visitor.id,.12)}
+		else{modMetric("secrecy",2);modRelationship(S.playerId,visitor.id,-.08)}
 	}else if(approach.type==="mattei"){
-		if(choice==="commit"){modSupport("mattei",.9);modMetric("temporal",6);modRelationship(S.playerId,"antonelli",.22);S.player.endorsedId="mattei"}
-		else if(choice==="independence"){modMetric("austrianGrip",-7);modMetric("stature",4);modRelationship(S.playerId,"antonelli",-.12)}
+		if(choice==="commit"){modSupport("mattei",.9);modMetric("temporal",6);modRelationship(S.playerId,visitor.id,.22);S.player.endorsedId="mattei"}
+		else if(choice==="independence"){modMetric("austrianGrip",-7);modMetric("stature",4);modRelationship(S.playerId,visitor.id,-.12)}
 		else{modMetric("secrecy",2)}
 	}else if(approach.type==="third-name"){
-		if(candidateId&&ID[candidateId]){modSupport(candidateId,.8);modMetric("compromise",7);modRelationship(S.playerId,"dugnani",.2);S.player.endorsedId=candidateId}
+		if(candidateId&&ID[candidateId]){modSupport(candidateId,.8);modMetric("compromise",7);modRelationship(S.playerId,visitor.id,.2);S.player.endorsedId=candidateId}
 		else{modMetric("secrecy",3);modMetric("trust",2)}
 	}else if(approach.type==="personal"){
 		if(choice==="sound")result.colloquy=resolveColloquy(S,visitor.id,"sound");
@@ -1206,22 +1206,22 @@ function presentIncomingApproach(){
 	if(!approach){render();return}
 	const visitor=ID[approach.visitorId];
 	if(approach.type==="bellisomi"){
-		showModal(`${visitor.short} asks for an answer`,`<p>Caprara comes after compline without Bellisomi. The arithmetic is plain: Vienna is building a ceiling, and silence will soon count as a choice.</p>`,[
-			{label:"Stand by Bellisomi",small:"Carry his name and strengthen the accommodation cause.",fn:()=>{resolveIncomingApproach("commit");log(`You tell Caprara that Bellisomi may count on your name. The promise travels before breakfast.`,"deal");render()}},
-			{label:"Prepare an honourable succession",small:"If Bellisomi is blocked, turn his cause toward Chiaramonti.",fn:()=>{resolveIncomingApproach("succession");log(`You ask Caprara to think beyond Bellisomi without betraying him. Chiaramonti becomes a possible heir to the cause.`,"deal");render()}},
-			{label:"Give no undertaking",small:"Preserve freedom and secrecy; disappoint Bellisomi's room.",fn:()=>{resolveIncomingApproach("decline");log(`You give Caprara courtesy and no name. He leaves knowing exactly what that omission means.`,"event");render()}}
+		showModal(`${visitor.short} asks for an answer`,`<p>${esc(visitor.short)} comes after compline without Bellisomi. The arithmetic is plain: Vienna is building a ceiling, and silence will soon count as a choice.</p>`,[
+			{label:"Stand by Bellisomi",small:"Carry his name and strengthen the accommodation cause.",fn:()=>{resolveIncomingApproach("commit");log(`You tell ${esc(visitor.short)} that Bellisomi may count on your name. The promise travels before breakfast.`,"deal");render()}},
+			{label:"Prepare an honourable succession",small:"If Bellisomi is blocked, turn his cause toward Chiaramonti.",fn:()=>{resolveIncomingApproach("succession");log(`You ask ${esc(visitor.short)} to think beyond Bellisomi without betraying him. Chiaramonti becomes a possible heir to the cause.`,"deal");render()}},
+			{label:"Give no undertaking",small:"Preserve freedom and secrecy; disappoint Bellisomi's room.",fn:()=>{resolveIncomingApproach("decline");log(`You give ${esc(visitor.short)} courtesy and no name. He leaves knowing exactly what that omission means.`,"event");render()}}
 		],"",{mandatory:true});
 	}else if(approach.type==="mattei"){
-		showModal(`${visitor.short} brings the restoration case`,`<p>Antonelli does not mention a veto. He speaks of Rome, the humiliation of Valence, and the danger of electing a pope who has already learned to live with revolution.</p>`,[
-			{label:"Commit to Mattei",small:"Strengthen restoration and accept some imperial dependence.",fn:()=>{resolveIncomingApproach("commit");log(`You give Antonelli a private undertaking for Mattei. The restoration bench closes ranks.`,"deal");render()}},
-			{label:"Defend the College's liberty",small:"Resist the idea that Austrian hospitality purchases obedience.",fn:()=>{resolveIncomingApproach("independence");log(`You tell Antonelli that exile has not made the Sacred College an Austrian congregation. The rebuke is repeated.`,"event");render()}},
-			{label:"Hear him without answer",small:"Keep the conversation sealed and incur no commitment.",fn:()=>{resolveIncomingApproach("decline");log(`Antonelli leaves with neither a promise nor a public quarrel.`,"event");render()}}
+		showModal(`${visitor.short} brings the restoration case`,`<p>${esc(visitor.short)} does not mention a veto. He speaks of Rome, the humiliation of Valence, and the danger of electing a pope who has already learned to live with revolution.</p>`,[
+			{label:"Commit to Mattei",small:"Strengthen restoration and accept some imperial dependence.",fn:()=>{resolveIncomingApproach("commit");log(`You give ${esc(visitor.short)} a private undertaking for Mattei. The restoration bench closes ranks.`,"deal");render()}},
+			{label:"Defend the College's liberty",small:"Resist the idea that Austrian hospitality purchases obedience.",fn:()=>{resolveIncomingApproach("independence");log(`You tell ${esc(visitor.short)} that exile has not made the Sacred College an Austrian congregation. The rebuke is repeated.`,"event");render()}},
+			{label:"Hear him without answer",small:"Keep the conversation sealed and incur no commitment.",fn:()=>{resolveIncomingApproach("decline");log(`${esc(visitor.short)} leaves with neither a promise nor a public quarrel.`,"event");render()}}
 		],"",{mandatory:true});
 	}else if(approach.type==="third-name"){
-		showModal("Dugnani unfolds a small paper",`<p>It carries two names and no signatures. Dugnani asks which one could be offered as a settlement without looking like another factional manoeuvre.</p>`,[
-			{label:"Test Chiaramonti",small:"A monastic bishop formed by revolutionary Italy.",fn:()=>{resolveIncomingApproach("name","chiaramonti");log(`You circle <b>Chiaramonti</b>. Dugnani folds the paper smaller and takes it to Consalvi.`,"deal");render()}},
+		showModal(`${visitor.short} unfolds a small paper`,`<p>It carries two names and no signatures. ${esc(visitor.short)} asks which one could be offered as a settlement without looking like another factional manoeuvre.</p>`,[
+			{label:"Test Chiaramonti",small:"A monastic bishop formed by revolutionary Italy.",fn:()=>{resolveIncomingApproach("name","chiaramonti");log(`You circle <b>Chiaramonti</b>. ${esc(visitor.short)} folds the paper smaller and takes it to Consalvi.`,"deal");render()}},
 			{label:"Test Borgia",small:"A curial scholar with administrative breadth.",fn:()=>{resolveIncomingApproach("name","borgia");log(`You circle <b>Borgia</b>. The third-name committee gains a serious curial option.`,"deal");render()}},
-			{label:"Keep both names under cloth",small:"Gain trust and avoid creating another premature candidacy.",fn:()=>{resolveIncomingApproach("wait");log(`You return the paper unmarked. Dugnani seems almost pleased by the discipline.`,"holy");render()}}
+			{label:"Keep both names under cloth",small:"Gain trust and avoid creating another premature candidacy.",fn:()=>{resolveIncomingApproach("wait");log(`You return the paper unmarked. ${esc(visitor.short)} seems almost pleased by the discipline.`,"holy");render()}}
 		],"",{mandatory:true});
 	}else{
 		const intention=privateIntention(visitor.id);
@@ -1240,6 +1240,14 @@ function afterScrutinyUI(){
 function updateAfterFailedBallot(leader,second){
 	const gap=leader.n-second.n;
 	modMetric("fatigue",4+Math.max(0,S.ballotNo-3));
+	const fund=S.flags.winterFund;
+	if(fund?.remaining>0){
+		fund.remaining--;
+		modMetric("fatigue",-7);
+		modMetric("austrianGrip",-2);
+		log("The lamps stay lit and the physicians stay on the island. Lorenzana’s reserve reduces fatigue by up to 7 and Austrian grip by 2. "+
+			(fund.remaining?"Payments left · "+fund.remaining:"The last instalment has been paid."),"holy");
+	}
 	modMetric("deadlock",gap<=4?8:5);
 	modMetric("compromise",leader.id==="bellisomi"||leader.id==="mattei"?5:3);
 	modMetric("exposure",-3);
@@ -1482,13 +1490,45 @@ function resolveConsalviAdvice(mode,candidateId=null){
 	}
 	render();
 }
+function resolveWinterSupplies(choice){
+	if(!["abbey","fires","reserve"].includes(choice)||(choice!=="abbey"&&S.flags.winterFund)||!spendAP())return false;
+	if(choice==="abbey"){
+		modMetric("fatigue",-12);
+		modMetric("austrianGrip",3);
+		modMetric("trust",2);
+		log("The Benedictines and the Austrian officers provide heat and bread. Fatigue −12 · Austrian grip +3 · trust +2.","holy");
+	}else{
+		S.flags.winterFund={choice,remaining:choice==="reserve"?3:0};
+		if(choice==="fires"){
+			modMetric("fatigue",-16);
+			modMetric("austrianGrip",-10);
+			modMetric("frenchAlarm",10);
+			modMetric("exposure",4);
+			log("You make a public show of Toledo paying for the fires. Vienna loses influence. The Bourbon courts see a chance to oppose Mattei. Fatigue −16 · Austrian grip −10 · French alarm +10 · exposure +4.","event");
+		}else{
+			log("You put Lorenzana’s money aside for the physicians and lamps. The reserve will cover the next three inconclusive scrutinies.","holy");
+		}
+	}
+	return true;
+}
 function actionSupplies(){
-	if(!spendAP())return;
-	modMetric("fatigue",-12);
-	modMetric("austrianGrip",3);
-	modMetric("trust",2);
-	log(`You petition the Benedictines and the Austrian officers for better heat, bread and quiet. Bodies recover; dependence remains.`,"holy");
-	render();
+	const m=S.metrics, fund=S.flags.winterFund;
+	const pick=choice=>()=>{if(resolveWinterSupplies(choice))render()};
+	const choices=[{label:"Petition the monastery",small:"Fatigue −12 · Austrian grip +3 · trust +2",fn:pick("abbey")}];
+	if(!fund){
+		choices.push({label:"Pay for the fires in Toledo’s name",small:"Now · fatigue −16 · Austrian grip −10 · French alarm +10 · exposure +4",fn:pick("fires")},
+			{label:"Keep a quiet reserve for lamps and doctors",small:"After each of the next three failed ballots · fatigue −7 · Austrian grip −2",fn:pick("reserve")});
+	}
+	const status=!fund?"You can direct Lorenzana’s contribution once. Each choice costs one action.":
+		fund.remaining?"The reserve covers "+fund.remaining+" more failed "+(fund.remaining===1?"ballot":"ballots")+". An extra petition costs one action.":
+		"Toledo’s contribution is spent. A new petition costs one action.";
+	const warning=S.flags.herzanForbearance?"Herzan has agreed to stand aside.":
+		"Above 58 Austrian grip, Vienna can block Bellisomi. Above 65 it can block Gerdil too.";
+	showModal("Who pays for the winter?",
+		'<div class="callout">Fatigue '+m.fatigue+' · Austrian grip '+m.austrianGrip+' · French alarm '+m.frenchAlarm+'. '+warning+'</div>'+
+		'<p>'+status+'</p>'+
+		'<p class="dim"><a href="https://www.csun.edu/~hcfll004/1800_Hrzan_Thugut-03.html" target="_blank" rel="noopener noreferrer">Herzan reported on 8 January</a> that Lorenzana gave 16,000 scudi for common expenses, including the doctors, corridor fires and lamps. The choice of payments and political costs is imagined for play.</p>',
+		choices);
 }
 function actionPrayer(){
 	if(!spendAP())return;
@@ -1536,6 +1576,8 @@ function render(){
 	renderPressures();
 	const canAct=!S.over&&hasArrived(S.playerId)&&S.ap>0;
 	["actSound","actColloquy","actNetwork","actCompromise","actConsalvi","actSupplies","actPrayer"].forEach(id=>$("#"+id).disabled=!canAct);
+	const fund=S.flags.winterFund;
+	$("#actSupplies").textContent=fund?.remaining?"Winter supplies · "+fund.remaining+" payment"+(fund.remaining===1?"":"s")+" left":fund?"Petition the monastery…":"Winter supplies…";
 	const leverage=leverageFor();
 	$("#actLeverage").disabled=!canAct||S.leverageUsed;
 	$("#actLeverage").firstChild.textContent=S.leverageUsed?"Personal leverage spent":leverage.label;
@@ -1711,6 +1753,7 @@ function showRules(){
 			<p><b>Your office gives you one special advantage.</b> A dean, camerlengo, crown cardinal, monk, diplomat and diocesan pastor do not enter Venice with the same instrument. You can spend that leverage once. Other cardinals may also come to your cell after a scrutiny; these encounters cost no action, because refusing to receive a prince of the Church would itself be an answer.</p>
 			<p>The conclave opened on 30 November; the first represented scrutiny is dated 2 December and needs <b>23</b> votes from 34 active electors. Herzan reached Venice on 10 December and was admitted on 12 December; later rounds need <b>24</b> from 35. If you play Herzan, you observe the opening round while travelling and begin acting after arrival.</p>
 		<h4>Venice's pressures</h4>
+		<p><b>Winter supplies.</b> A petition eases fatigue while increasing dependence on Vienna. Lorenzana’s contribution gives you one chance to pay publicly and weaken Austrian control, or quietly fund the College through three more failed ballots.</p>
 		<p><b>Austrian grip</b> can create a virtual veto against Bellisomi or Gerdil. It can strengthen Mattei, but makes the College look dependent on its host.</p>
 		<p><b>French alarm</b> makes a restoration-only pope dangerous and can trigger Spanish/Bourbon counter-pressure against Mattei. <b>Deadlock</b> and <b>compromise pressure</b> first test alternative names, then make Chiaramonti's governing compromise plausible.</p>
 		<p><b>Consalvi</b> is not a playable elector here; he is the secretary whose arithmetic can turn failed factions into a settlement. Portraits link to the subject's biography where a usable historical image survives.</p>
@@ -1767,6 +1810,8 @@ function validateVeniceSave(data){
 	if(!finiteMap(data.metrics,metricKeys,[0,100])||!finiteMap(data.support,ids)||!finiteMap(data.momentum,ids))return false;
 	if(!isRecord(data.relationships)||!isRecord(data.destiny)||!finiteMap(data.contingencies,ids,[-1.2,1.2])||!ids.every(id=>finiteMap(data.relationships[id],ids)&&finiteMap(data.destiny[id],ids,[-.5,.5])))return false;
 	if(!isRecord(data.flags)||typeof data.flags.herzanArrived!=="boolean"||!isRecord(data.player)||!isRecord(data.player.objective)||typeof data.player.objective.title!=="string"||typeof data.player.objective.text!=="string"||typeof data.player.objective.kind!=="string")return false;
+	const fund=data.flags.winterFund;
+	if(fund!==undefined&&(!isRecord(fund)||!["reserve","fires"].includes(fund.choice)||!Number.isInteger(fund.remaining)||fund.remaining<0||fund.remaining>(fund.choice==="reserve"?3:0)))return false;
 	if(data.player.endorsedId!==null&&!ID[data.player.endorsedId])return false;
 	if(typeof data.soundingStale!=="boolean"||typeof data.leverageUsed!=="boolean"||!Array.isArray(data.networkActions)||data.networkActions.length>(data.ballotNo+1)*3)return false;
 	if(!data.networkActions.every(action=>isRecord(action)&&WORKABLE_NETWORKS.includes(action.network)&&ID[action.candidateId]&&typeof action.success==="boolean"&&["access","fit","gain","roll"].every(k=>typeof action[k]==="number"&&Number.isFinite(action[k]))))return false;
@@ -1804,13 +1849,14 @@ function hasSave(){try{return !!localStorage.getItem(SAVE_KEY)}catch(_){return f
 function readSavedGame(){
 	let raw;try{raw=localStorage.getItem(SAVE_KEY)}catch(_){return null}
 	if(!raw)return null;
-	let data;try{data=JSON.parse(raw)}catch(_){try{localStorage.removeItem(SAVE_KEY)}catch(__){}return null}
-	if(!validateVeniceSave(data)){try{localStorage.removeItem(SAVE_KEY)}catch(_){}return null}
-	return data;
+	try{
+		const data=JSON.parse(raw);
+		return validateVeniceSave(data)?data:null;
+	}catch(_){return null}
 }
 function resumeGame(){
 	const data=readSavedGame();
-	if(!data){toast("The sealed conclave was unreadable and has been discarded.");$("#resumeBtn").classList.add("hidden");return}
+	if(!data){toast("The sealed conclave could not be read. It remains in this browser.");$("#resumeBtn").classList.add("hidden");return}
 	S=data;
 	S.rng=mulberry32(hashSeed(S.seed));S.rng.set(S.rngState);
 	$("#screen-select").classList.add("hidden");
@@ -1849,7 +1895,7 @@ function endGame(){
 	if(objective.achieved)ach.push("Private objective");
 	$("#achievements").innerHTML=ach.map(a=>`<span>${esc(a)}</span>`).join("");
 }
-const SERIES_SCORE_1800={Pontiff:94,Kingmaker:84,Broker:70,Elector:54,Participant:38,Unfinished:0};
+const SERIES_SCORE_1800={Pontiff:94,Statesman:94,Kingmaker:84,Broker:70,Elector:54,Participant:38,Unfinished:0};
 function seriesScoreForVerdict(verdict){return SERIES_SCORE_1800[verdict&&verdict.grade]??0}
 function scoreGame(state=S){
 	if(state!==S||!state.over)return {total:0,seriesScore:0,parts:[],verdict:{grade:"Unfinished",line:"The conclave remains open."}};
@@ -1868,7 +1914,9 @@ function scoreGame(state=S){
 	].filter(part=>part.points!==0);
 	const total=parts.reduce((sum,part)=>sum+part.points,0);
 	let verdict={grade:"Participant",line:"You were present, but Venice moved mostly around you."};
-	if(total>=260)verdict={grade:"Pontiff",line:"You mastered both the arithmetic and the burden of the election."};
+	if(total>=260)verdict=state.playerId===state.electedId
+		?{grade:"Pontiff",line:"You mastered both the arithmetic and the burden of the election."}
+		:{grade:"Statesman",line:"Your influence shaped the election even as another took the tiara."};
 	else if(total>=170)verdict={grade:"Kingmaker",line:"The final settlement bears your political and spiritual judgement."};
 	else if(total>=105)verdict={grade:"Broker",line:"You helped make an impossible name acceptable."};
 	else if(total>=55)verdict={grade:"Elector",line:"Your choices mattered, even when the College resisted them."};
@@ -1931,6 +1979,9 @@ function endBody1800(winner,player,papalName){
 	else body += `<p>This is an alternate Venice. The historical Chiaramonti settlement has been displaced by a College willing to gamble on ${esc(winner.short)}.</p>`;
 	if(S.metrics.austrianGrip>=68)body+=`<p>Vienna's protection has become part of the new pontificate's debt. Every promise of restored territory will be heard against the conditions of the conclave's Austrian refuge.</p>`;
 	else if(S.metrics.austrianGrip<38)body+=`<p>The College leaves San Giorgio with unusual independence from its host. That freedom may cost territory, but it gives the election a legitimacy no court can easily claim as its own.</p>`;
+	const fund=S.flags.winterFund;
+	if(fund?.choice==="fires")body+="<p>Word has reached the courts that Toledo paid for the winter fires. The new pope must reckon with Spain’s claim on his gratitude.</p>";
+	if(fund?.choice==="reserve")body+="<p>Antonelli closes the account for doctors and lamps. Payments made from Lorenzana’s reserve · "+(3-fund.remaining)+" of 3.</p>";
 	if(S.metrics.adaptation>S.metrics.temporal+12)body+=`<p>The prevailing mandate is accommodation: govern the Church in the Europe that survived the Revolution, not the Europe that preceded it.</p>`;
 	else if(S.metrics.temporal>S.metrics.adaptation+12)body+=`<p>The prevailing mandate is restoration. Rome, territory and public authority will press upon the new pope before reform can begin.</p>`;
 	else body+=`<p>The mandate is deliberately unresolved, balancing temporal restoration with the practical accommodations demanded by revolutionary Europe.</p>`;
@@ -2026,7 +2077,7 @@ function wire(){
 	$("#actSupplies").addEventListener("click",actionSupplies);
 	$("#actPrayer").addEventListener("click",actionPrayer);
 	$("#ballotBtn").addEventListener("click",openPlayerBallot);
-	$("#again").addEventListener("click",()=>{try{localStorage.removeItem(SAVE_KEY)}catch(_){}location.reload()});
+	$("#again").addEventListener("click",()=>location.reload());
 	$("#endRolls").addEventListener("click",showExactRoll);
 	$("#exportLog").addEventListener("click",exportChronicle);
 	if(hasSave())$("#resumeBtn").classList.remove("hidden");
@@ -2067,7 +2118,7 @@ function runHeadless(seed,playerId,maxBallots=20){
 	}
 	return {seed:S.seed,playerId:S.playerId,winner:S.electedId,papalName:S.papalName,ballots:S.ballotNo,history:S.history.map(h=>({ballot:h.ballot,date:h.date,threshold:h.threshold,electors:h.electors,counts:{...h.counts},roll:h.roll.map(v=>({...v}))})),over:S.over,score:S.over?scoreGame().total:0};
 }
-const VENICE_1800_ENGINE={ELECTORS,ID,initState,conductBallot,runHeadless,activeElectors,threshold,legalCandidateFor,validateBallotRoll,validateVeniceSave,forecastCounts,makeSounding,phaseForState,playerNetworks,networkAccess,networkFit,resolveNetworkAction,privateIntention,resolveColloquy,leverageFor,resolveLeverage,resolveHerzanTreatment,alignmentWithPlayer,supportBriefCandidates,positionMetricDetail,portraitFor,axisPosition,choosePapalName,feastName1800,papalNameOptions1800,evaluateObjective,scoreGame,seriesScoreForVerdict,getState:()=>S};
+const VENICE_1800_ENGINE={ELECTORS,ID,initState,conductBallot,runHeadless,activeElectors,threshold,legalCandidateFor,validateBallotRoll,validateVeniceSave,forecastCounts,makeSounding,phaseForState,playerNetworks,networkAccess,networkFit,resolveNetworkAction,resolveWinterSupplies,privateIntention,resolveColloquy,leverageFor,resolveLeverage,resolveHerzanTreatment,alignmentWithPlayer,supportBriefCandidates,positionMetricDetail,portraitFor,axisPosition,choosePapalName,feastName1800,papalNameOptions1800,evaluateObjective,scoreGame,seriesScoreForVerdict,getState:()=>S};
 if(typeof module!=="undefined")module.exports=VENICE_1800_ENGINE;
 if(typeof window!=="undefined")window.__om=VENICE_1800_ENGINE;
 if(typeof document!=="undefined")wire();

@@ -834,7 +834,10 @@ const ENGINE = (() => {
   let S = null;          // state
   let rnd = () => 0.5;   // rng
   let replaying = false;
-  const SAVE_VERSION = 2;
+  const SAVE_VERSION = 3;
+  // Replay the original prefix of an existing v2 campaign under its old cost
+  // and field-victory rules. New decisions always use the current rules.
+  let legacyReplay = false;
 
   const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
   const d100 = ()=>1+Math.floor(rnd()*100);
@@ -925,7 +928,7 @@ const ENGINE = (() => {
       record:[], obedience:{}, chronicle:[], lastChecks:[],
       intelligence:{ turn:-1, candidate:null, rows:{} }, met:{},
       pending:[], ended:false, ending:null, endingText:"",
-      stats:{ turnsPlayed:0 }, replay:[]
+      stats:{ turnsPlayed:0 }, replay:[], legacyCount:0
     };
     DATA.obediences.forEach(o=> S.obedience[o.id]=o.start);
     log("Nicholas II died at Florence on 27 July 1061. His decree In nomine Domini now faces its first contested vacancy: the cardinal-bishops are to confer first, call in the cardinal clerics, and seek the assent of the remaining clergy and Roman people. You are Hildebrand, archdeacon of the Roman Church, charged here with holding that process together.", "D");
@@ -1003,7 +1006,7 @@ const ENGINE = (() => {
       push({ id:"tostigEcho", title:"The English bill", tag:"D",
         body:"The camera is still paying for the spring. Earl Tostig and Archbishop Ealdred, robbed on the road home by Count Gerard of Galeria, marched back and asked the late pope who would fear excommunication in England if papal writ stopped at Rome's own gates. Nicholas gave the pallium, excommunicated Gerard — and quietly opened the treasury to send the English away soothed. The bills arrive now, in the vacancy.",
         choices:[
-          { id:"pay", label:"Honour the debts (12 lb)", detail:"The Church pays what an embarrassed pope promised.", fx(){ pay(12); S.integrity=clamp(S.integrity+3,0,100); log("The English debts are honoured from a thin treasury. Word of it travels further than the silver.","M"); } },
+          { id:"pay", price:12, label:"Honour the debts (12 lb)", detail:"The Church pays what an embarrassed pope promised.", fx(){ pay(12); S.integrity=clamp(S.integrity+3,0,100); log("The English debts are honoured from a thin treasury. Word of it travels further than the silver.","M"); } },
           { id:"defer", label:"Let the vacancy defer them", detail:"No pope, no promises.", fx(){ pillar("rome",-3); log("The English bills wait for a pope. The money-changers of the Borgo take note of what a Roman promise weighs.","M"); } }
         ]});
     }},
@@ -1014,7 +1017,7 @@ const ENGINE = (() => {
         choices: blocked ? [
           { id:"wait", label:"He must wait", detail:"Tusculum stays home this week.", fx(){ const p=S.electors.find(e=>e.id==="pietro"); if(p) p.present=false; log("Tusculum's bishop keeps his gate barred and his candle lit. The Cassia belongs to Gerard tonight.","M"); } }
         ] : [
-          { id:"escort", label:"Send an escort (8 lb)", detail:"Norman lances bring him in.", fx(){ pay(8); const p=S.electors.find(e=>e.id==="pietro"); if(p){p.present=true; p.resolve=clamp(p.resolve+8,0,100);} pillar("sword",2); log("A Norman escort accompanies the bishop of Tusculum along the Cassia. Gerard's riders observe it but do not intervene.","M"); } },
+          { id:"escort", price:8, label:"Send an escort (8 lb)", detail:"Norman lances bring him in.", fx(){ pay(8); const p=S.electors.find(e=>e.id==="pietro"); if(p){p.present=true; p.resolve=clamp(p.resolve+8,0,100);} pillar("sword",2); log("A Norman escort accompanies the bishop of Tusculum along the Cassia. Gerard's riders observe it but do not intervene.","M"); } },
           { id:"wait", label:"Let him wait", detail:"Save the silver.", fx(){ const p=S.electors.find(e=>e.id==="pietro"); if(p) p.present=false; log("Tusculum waits. The road is cheaper than the escort, and costs more.","M"); } }
         ]});
     }},
@@ -1040,7 +1043,7 @@ const ENGINE = (() => {
         push({ id:"agnesDoubt", title:"A crack at court", tag:"M",
           body:"Word from beyond the Alps: the empress hesitates. The Roman counts' crown sits unworn; Agnes asks her chaplains whether a child may make a pope. A gift and the right letter might widen the doubt — or be pocketed by the men around her.",
           choices:[
-            { id:"gift", label:"Send silver and a letter (20 lb)", detail:"Try to reach Agnes through Godfrey's channels.", fx(){ pay(20); const c=check(30,[{l:"Godfrey's channel",v:Math.round(S.npc.godfrey/4)}],"Approach to Agnes"); if(c.tier!=="fail"){ npc("agnes",14); pillar("crown",4); log("The letter reaches Agnes without passing through hostile officials. She asks her chaplains to examine its canonical argument.","M"); } else { log("The payment arrives, but court officials delay the letter and report no answer from Agnes.","M"); } } },
+            { id:"gift", price:20, label:"Send silver and a letter (20 lb)", detail:"Try to reach Agnes through Godfrey's channels.", fx(){ pay(20); const c=check(30,[{l:"Godfrey's channel",v:Math.round(S.npc.godfrey/4)}],"Approach to Agnes"); if(c.tier!=="fail"){ npc("agnes",14); pillar("crown",4); log("The letter reaches Agnes without passing through hostile officials. She asks her chaplains to examine its canonical argument.","M"); } else { log("The payment arrives, but court officials delay the letter and report no answer from Agnes.","M"); } } },
             { id:"no", label:"Save the silver", detail:"The court is a well.", fx(){ log("You keep your silver. The court's doubt keeps itself.","M"); } }
           ]});
       } else {
@@ -1051,7 +1054,7 @@ const ENGINE = (() => {
       push({ id:"florenceBody", title:"The body at Florence", tag:"M",
         body:"Nicholas II lies buried at Florence, whose bishop he never ceased to be; the Florentines will not give him up, and some in Rome mutter that a pope interred abroad leaves his decree orphaned. A memorial mass at the Lateran, sung properly, would answer them.",
         choices:[
-          { id:"mass", label:"Sing the memorial (6 lb)", detail:"The city sees the succession honoured.", fx(){ pay(6); pillar("rome",5); S.integrity=clamp(S.integrity+2,0,100); log("The Lateran sings for Nicholas. Rome likes a funeral almost as much as a coronation, and behaves accordingly.","M"); } },
+          { id:"mass", price:6, label:"Sing the memorial (6 lb)", detail:"The city sees the succession honoured.", fx(){ pay(6); pillar("rome",5); S.integrity=clamp(S.integrity+2,0,100); log("The Lateran sings for Nicholas. Rome likes a funeral almost as much as a coronation, and behaves accordingly.","M"); } },
           { id:"skip", label:"The living need the silver", detail:"", fx(){ log("No mass. The dead pope has Florence; the living Church has bills.","M"); } }
         ]});
     }},
@@ -1076,7 +1079,7 @@ const ENGINE = (() => {
       push({ id:"byzantines", title:"Purple at the gates", tag:"R", quote:"benzo_byzantines",
         body:"Envoys of Constantine X Doukas are in the city — so Benzo will write, and he is our only witness, resplendent with self-regard: three letter-bearers in purple and pearls, red hats like coals, come to recognise Cadalus and sound out a grand alliance against the Normans, with Jerusalem glinting in the letter's margins. Whatever the truth's exact cut, Byzantium's interest is real: Calabria is being eaten.",
         choices:[
-          { id:"intercept", label:"Reach them first (18 lb)", detail:"A quiet supper; Rome has older manners than Parma.", fx(){ pay(18); const c=check(35,[{l:"Desiderius's Greek",v:12},{l:"Norman alliance is the sticking point",v:-15}],"The Byzantine supper"); if(c.tier!=="fail"){ shiftOb("byzantium",1); log("Supper, psalms in two languages, and no promises — but the envoys leave knowing there are two Romes to talk to, and that one of them did not ask for money.","M"); } else { shiftOb("byzantium",-1); log("The envoys sup politely and depart for Benzo's lodgings, where the flattery has an imperial seal on it. You cannot out-purple purple.","M"); } } },
+          { id:"intercept", price:18, label:"Reach them first (18 lb)", detail:"A quiet supper; Rome has older manners than Parma.", fx(){ pay(18); const c=check(35,[{l:"Desiderius's Greek",v:12},{l:"Norman alliance is the sticking point",v:-15}],"The Byzantine supper"); if(c.tier!=="fail"){ shiftOb("byzantium",1); log("Supper, psalms in two languages, and no promises — but the envoys leave knowing there are two Romes to talk to, and that one of them did not ask for money.","M"); } else { shiftOb("byzantium",-1); log("The envoys sup politely and depart for Benzo's lodgings, where the flattery has an imperial seal on it. You cannot out-purple purple.","M"); } } },
           { id:"ignore", label:"Let Benzo have them", detail:"Their alliance is paper against Norman steel.", fx(){ shiftOb("byzantium",-2); log("You let the East embrace the antipope. Somewhere Robert Guiscard hears of the grand alliance against him and sharpens, unhurried.","D"); } }
         ]});
     }},
@@ -1088,7 +1091,7 @@ const ENGINE = (() => {
       push({ id:"winterWant", title:"A hard winter", tag:"M",
         body:"Grain is dear, the Tiber is sullen, and the regions remember that popes used to pay for things. The city's love can be bought or borrowed; it cannot be assumed.",
         choices:[
-          { id:"alms", label:"Open the alms (14 lb)", detail:"Bread now, loyalty at the bridges later.", fx(){ pay(14); pillar("rome",7); S.integrity=clamp(S.integrity+2,0,100); log("The tituli distribute bread with the pope's blessing attached. In February that is statecraft.","M"); } },
+          { id:"alms", price:14, label:"Open the alms (14 lb)", detail:"Bread now, loyalty at the bridges later.", fx(){ pay(14); pillar("rome",7); S.integrity=clamp(S.integrity+2,0,100); log("The tituli distribute bread with the pope's blessing attached. In February that is statecraft.","M"); } },
           { id:"tighten", label:"Tighten the belt", detail:"The war chest matters more.", fx(){ pillar("rome",-4); log("The Church fasts with the city, less convincingly.","M"); } }
         ]});
     }},
@@ -1097,7 +1100,7 @@ const ENGINE = (() => {
       push({ id:"cenciusToll", title:"The toll at the bridge", tag:"R",
         body:"Cencius has a tower at the bridgehead below Sant'Angelo and levies toll on pilgrims to St Peter's — a footpad's income with a nobleman's seal. Gregorovius will marvel at it eight centuries hence. Today it is your pilgrims paying.",
         choices:[
-          { id:"payoff", label:"Buy the pilgrims' passage (10 lb)", detail:"Cheaper than a siege of a bridge.", fx(){ pay(10); npc("cencius",6); pillar("rome",3); log("The Church quietly pays Cencius so that pilgrims need not. Rome's oldest tax: extortion, with receipts.","M"); } },
+          { id:"payoff", price:10, label:"Buy the pilgrims' passage (10 lb)", detail:"Cheaper than a siege of a bridge.", fx(){ pay(10); npc("cencius",6); pillar("rome",3); log("The Church quietly pays Cencius so that pilgrims need not. Rome's oldest tax: extortion, with receipts.","M"); } },
           { id:"denounce", label:"Denounce him from the Lateran", detail:"Name the robbery. Cost him shame, if he owns any.", fx(){ npc("cencius",-8); pillar("rome",-2); S.integrity=clamp(S.integrity+2,0,100); log("The denunciation is thorough and accurate and changes nothing at the bridge. Cencius adds it to his grievances, which he keeps like plate.","M"); } }
         ]});
     }},
@@ -1164,7 +1167,7 @@ const ENGINE = (() => {
         shiftOb("court",2); shiftOb("germany",1); pillar("crown",18);
         push({ id:"baselA", title:"Basel: the assembly that blinked", tag:"M",
           body:"The assembly meets, but Agnes declines to authorise a rival election against a completed Roman process. Henry is acclaimed patricius Romanorum and the meeting disperses without choosing Cadalus. This is an explicitly modelled departure from the historical course.",
-          choices:[{ id:"ok", label:"So be it", detail:"", fx(){ S.flags.noSchism=true; } }]});
+          choices:[{ id:"ok", label:"So be it", detail:"", fx(){ S.flags.noSchism=true; finale(88); } }]});
         return;
       }
       const str = S.baselStrength + (outcome==="blunted" ? -14 : 0);
@@ -1185,7 +1188,7 @@ const ENGINE = (() => {
         choices:[
           { id:"attend", label:"Send your best voices", detail:"Contest the assembly floor.", fx(){ const c=check(S.pillars.rome,[{l:"Leo's districts",v:Math.round(S.npc.leo/5)},{l:"Parma's silver",v:-12}],"The assembly"); if(c.tier!=="fail"){ pillar("rome",7); log("Your archpriests answer the royal letters clause by clause. Benzo's later account naturally presents the meeting very differently.","M"); } else { pillar("rome",-5); log("Benzo controls the meeting with royal letters, money and sharper popular rhetoric. Your canonical answer makes little impression on the crowd.","M"); } } },
           { id:"boycott", label:"Boycott the theatre", detail:"Lend it no legitimacy.", fx(){ pillar("rome",-3); pillar("decree",2); log("The Lateran declines the invitation with one cold sentence. Benzo reads the sentence aloud to the crowd, twice, in a donkey's voice.","M"); } },
-          { id:"pack", label:"Pack the crowd (15 lb)", detail:"Leo's men, strategically distributed.", fx(){ pay(15); pillar("rome",6); addRec("Hired voices at the assembly","stain",1); log("The assembly develops an unaccountable cough whenever Benzo reaches a peroration. He blames Prandellus. He is, for once, correct.","M"); } }
+          { id:"pack", price:15, label:"Pack the crowd (15 lb)", detail:"Leo's men, strategically distributed.", fx(){ pay(15); pillar("rome",6); addRec("Hired voices at the assembly","stain",1); log("The assembly develops an unaccountable cough whenever Benzo reaches a peroration. He blames Prandellus. He is, for once, correct.","M"); } }
         ]});
     },
     sutri(){
@@ -1291,9 +1294,38 @@ const ENGINE = (() => {
         push({ id:"richardPrice", title:"The prince names terms", tag:"M",
           body:"Richard receives your envoys at Capua. He acknowledges the oath made at Melfi to protect the Roman Church and its free election, but asks what the new pope will confirm in return for armed assistance.",
           choices:[
-            { id:"silver", label:"Silver (30 lb)", detail:"A direct military payment.", fx(){ pay(30); pillar("sword",14); npc("richard",10); S.flags.richardTreated=true; S.flags.richardPrice="silver"; addRec("Norman lances hired with church silver","stain",1); log("Thirty pounds of church silver are sent to Capua. Richard orders a body of lances north and leaves the political debt unstated.","M"); } },
+            { id:"silver", price:30, label:"Silver (30 lb)", detail:"A direct military payment.", fx(){ pay(30); pillar("sword",14); npc("richard",10); S.flags.richardTreated=true; S.flags.richardPrice="silver"; addRec("Norman lances hired with church silver","stain",1); log("Thirty pounds of church silver are sent to Capua. Richard orders a body of lances north and leaves the political debt unstated.","M"); } },
             { id:"invest", label:"Promise Capua's confirmation", detail:"The future pope will confirm his conquest. The German court will object.", fx(){ pillar("sword",18); npc("richard",16); pillar("crown",-8); S.flags.richardTreated=true; S.flags.richardPrice="invest"; log("You undertake to recommend papal confirmation of Richard's conquest once a pope is elected. Richard accepts the terms and commits more men.","M"); } },
             { id:"banner", label:"A blessed banner and the oath renewed", detail:"Honour, cheaply. Lances, fewer.", fx(){ pillar("sword",9); npc("richard",6); S.integrity=clamp(S.integrity+2,0,100); S.flags.richardTreated=true; S.flags.richardPrice="banner"; log("A banner blessed at the Confession of St Peter goes south. Richard hangs it somewhere prominent and sends somewhat fewer lances than you hoped, beautifully equipped.","M"); } }
+          ]});
+      }},
+    approachAgnes:{ act:1, label:"Petition the Empress Agnes", cost:"1 action",
+      detail:"Up to four letters before the election. Decide how much say the regent should have in the choice of a pope.",
+      can:()=> S.mode==="open" && !S.elected && (S.flags.petitionsToAgnes||0)<4,
+      run(){
+        S.flags.petitionsToAgnes=(S.flags.petitionsToAgnes||0)+1;
+        const support=S.npc.agnes;
+        const projection=gain=>{
+          const next=clamp(support+gain,0,100);
+          return "Agnes "+support+" → "+next+". "+(next>=75?"The rival election can be averted.":next>=55?"Basel will be weaker.":"Basel still has her backing.");
+        };
+        function sendLetter(gain,terms){
+          npc("agnes",gain);
+          log(terms+" The regent’s support stands at "+S.npc.agnes+" of 100.","M");
+        }
+        push({ id:"petitionAgnes",title:"A letter to the regent · "+S.flags.petitionsToAgnes+" of 4",tag:"M",
+          body:"The <a href='https://sourcebooks.fordham.edu/source/papal-elect1059.asp' target='_blank' rel='noopener noreferrer'>1059 decree</a> reserves honour for the young Henry. The imperial version gives him a hand in choosing the pope. In this imagined correspondence, how far will you go to win over his mother?",
+          choices:[
+            {id:"notify",label:"Promise notice of the election",detail:projection(16)+" Rome keeps the choice.",
+              fx(){ sendLetter(16,"You offer Henry formal notice once the Romans have consented."); }},
+            {id:"consult",label:"Ask the court to review the name first",detail:projection(23)+" Decree −9, integrity −4.",
+              fx(){
+                pillar("decree",-9); S.integrity=clamp(S.integrity-4,0,100);
+                addRec("A promise of prior consultation with the crown","stain",1);
+                sendLetter(23,"You offer the court a hearing before the Roman election. Damian enters his objection.");
+              }},
+            {id:"reserve",label:"Insist that the bishops confer first",detail:projection(10)+" Decree +5.",
+              fx(){ pillar("decree",5); sendLetter(10,"The letter begins with the bishops’ right of conference. A sealed copy stays in Rome."); }}
           ]});
       }},
     sendStephen:{ act:1, label:"Send Cardinal Stephen to the court", cost:"1 action",
@@ -1400,15 +1432,17 @@ const ENGINE = (() => {
         log("Through Godfrey, quietly: renounce the claim, keep Parma, all censures reviewed. The answer comes back in a hand shaking with fury or age: he is Apostolicus electus and will die so. Good. You wrote the offer for the tribunal that will read it, and now the record shows a hand extended and bitten.","M"); }}
   };
 
+  function actionAllowed(x){
+    return !!x && (x.act===cal().act || x.act===0) && x.can();
+  }
   function actionList(){
-    const a = cal().act;
     return Object.entries(ACTIONS)
-      .filter(([id,x])=> (x.act===a || x.act===0) && x.can())
+      .filter(([id,x])=>actionAllowed(x))
       .map(([id,x])=>({ id, label:x.label, cost:x.cost, detail:x.detail }));
   }
   function act(id){
     if(S.ended || pending() || S.actionsLeft<=0) return view();
-    const x = ACTIONS[id]; if(!x || !x.can()) return view();
+    const x = ACTIONS[id]; if(!actionAllowed(x)) return view();
     recordCommand("act",id);
     S.actionsLeft--;
     x.run();
@@ -1530,6 +1564,7 @@ const ENGINE = (() => {
             if(won && S.mode==="open"){
               S.cadalusWar=10; pillar("rome",8); pillar("sword",4); S.flags.fieldWon=true;
               log("In this counterfactual, the Norman flank breaks the Cadalan centre on the second charge. Cadalus withdraws towards Tusculum with his chancery and the remains of his force.","M");
+              if(!legacyReplay){ S.flags.noSchism=true; S.flags.cadalusGone=true; finale(88); }
             } else {
               afterFieldLost(true);
             }
@@ -1678,7 +1713,7 @@ const ENGINE = (() => {
           fx(){ S.flags.santangelo="wait"; log("You block the bridge approaches and wait. Cadalus must continue paying his garrison and Cencius, while trade around the crossing suffers. The policy is slow but avoids a costly assault.","M"); } },
         { id:"besiege", label:"Press the siege", detail:"Faster, bloodier, dearer. End it before Mantua.",
           fx(){ S.flags.santangelo="besiege"; addRec("Siege pressed against Hadrian's tomb","stain",1); log("Mangonels are brought against the ancient mausoleum and pressure on the garrison increases. The operation is expensive and causes further fighting around the river.","M"); } },
-        { id:"outbid", label:"Outbid him at the gate (60 lb)", detail: S.treasury>=60 ? "Cencius sells refuge. Buy the door shut before Parma's silver arrives in full." : "You lack the sixty pounds Cencius's arithmetic would require.",
+        { id:"outbid", price:60, label:"Outbid him at the gate (60 lb)", detail: S.treasury>=60 ? "Cencius sells refuge. Buy the door shut before Parma's silver arrives in full." : "You lack the sixty pounds Cencius's arithmetic would require.",
           fx(){ if(S.treasury<60){ log("The ledgers are consulted and the ledgers decline. Cencius's price is beyond a treasury at war; the gate opens to Parma.","M"); S.flags.santangelo="wait"; return; }
             pay(60); S.flags.santangelo="outbribed"; S.flags.cadalusRepelled=true; S.flags.cadalusGone=true; npc("cencius",10); addRec("Silver against silver at Hadrian's tomb","stain",1);
             log("You pay Cencius before Cadalus is fully established. The gates remain closed to the rival claimant, who withdraws north. Rome avoids the long occupation, but the reform party has used the same kind of purchase it condemns.","M"); } },
@@ -1787,13 +1822,15 @@ const ENGINE = (() => {
     let coda="";
     if(S.candidate==="anselm" && key!=="perdita"){
       coda = S.flags.noSchism
-        ? " This counterfactual removes the schism but leaves Alexander II's later pontificate open. In recorded history he died in 1073 and Hildebrand succeeded him as Gregory VII."
+        ? " This outcome leaves Alexander II's later pontificate open. In recorded history he died in 1073 and Hildebrand succeeded him as Gregory VII."
         : " Cadalus returned to Parma and maintained his claim until his death in 1071 or 1072. Alexander II died in 1073 and Hildebrand succeeded him as Gregory VII.";
     }else if(S.candidate!=="anselm"){
       coda = " Because the elected pope is counterfactual, the later careers of Hildebrand, Henry IV and the reform movement cannot simply follow their recorded course.";
     }
     const T = {
-      sine: "Basel does not produce a rival claimant. "+nm+" governs an undivided obedience, and the decree survives its first vacancy without civil war. This is a modelled counterfactual, not the recorded outcome."+coda,
+      sine: S.flags.fieldWon
+        ? "Defeat on the meadow ends the rival obedience. Cadalus relinquishes his claim, and "+nm+" governs the reunited Church."+coda
+        : "Basel does not produce a rival claimant. "+nm+" governs an undivided obedience, and the decree survives its first vacancy without civil war. This is a modelled counterfactual, not the recorded outcome."+coda,
       una: "Mantua accepts the oath, confirms "+nm+" and secures broad agreement among German and Italian bishops. Cadalus loses organised support more completely than he did in recorded history."+coda,
       recog: "Mantua recognises "+nm+" as the lawful pope and condemns Cadalus. The decision ends the effective schism without erasing all opposition. This is closest to the recorded settlement of 1064."+coda,
       duae: "Mantua fails to settle the case. Two obediences and two chanceries continue, while the election decree remains a disputed claim rather than an accepted settlement."+coda,
@@ -1810,9 +1847,13 @@ const ENGINE = (() => {
   /* ============================================================
      CHOICE RESOLUTION / VIEW / SAVE
      ============================================================ */
+  function availableChoice(choiceId){
+    const p=pending();
+    return p && p.choices.find(c=>c.id===choiceId && (legacyReplay || (c.price||0)<=S.treasury));
+  }
   function choose(choiceId){
-    const p = pending(); if(!p) return view();
-    const ch = p.choices.find(c=>c.id===choiceId); if(!ch) return view();
+    const ch=availableChoice(choiceId);
+    if(!ch || S.ended) return view();
     recordCommand("choose",choiceId);
     S.pending.shift();
     ch.fx();
@@ -1842,9 +1883,10 @@ const ENGINE = (() => {
   }
 
   function validateSavedGame(o){
-    if(!o || o.v!==SAVE_VERSION || typeof o.seed!=="string" || !o.seed.length || o.seed.length>200) return false;
+    if(!o || (o.v!==2 && o.v!==SAVE_VERSION) || typeof o.seed!=="string" || !o.seed.trim()) return false;
     if(o.mode!=="historical" && o.mode!=="open") return false;
     if(!Array.isArray(o.commands) || o.commands.length>2000) return false;
+    if(o.v===SAVE_VERSION && (!Number.isInteger(o.legacyCount) || o.legacyCount<0 || o.legacyCount>o.commands.length)) return false;
     return o.commands.every(cmd=>{
       if(!cmd || typeof cmd!=="object" || !["act","choose","candidate","endTurn"].includes(cmd.type)) return false;
       if(cmd.type==="endTurn") return cmd.value===undefined;
@@ -1853,16 +1895,15 @@ const ENGINE = (() => {
   }
   function serialise(){
     if(!S) return "";
-    return JSON.stringify({v:SAVE_VERSION,seed:S.seed,mode:S.mode,commands:S.replay});
+    return JSON.stringify({v:SAVE_VERSION,seed:S.seed,mode:S.mode,legacyCount:S.legacyCount,commands:S.replay});
   }
   function applyReplayCommand(cmd){
     if(cmd.type==="act"){
       const x=ACTIONS[cmd.value];
-      if(S.ended || pending() || S.actionsLeft<=0 || !x || !x.can()) throw new Error("Invalid saved action");
+      if(S.ended || pending() || S.actionsLeft<=0 || !actionAllowed(x)) throw new Error("Invalid saved action");
       act(cmd.value);
     } else if(cmd.type==="choose"){
-      const p=pending();
-      if(!p || !p.choices.some(c=>c.id===cmd.value)) throw new Error("Invalid saved choice");
+      if(S.ended || !availableChoice(cmd.value)) throw new Error("Invalid saved choice");
       choose(cmd.value);
     } else if(cmd.type==="candidate"){
       if(!S.tractatioOpen || S.elected || !DATA.candidates[cmd.value]) throw new Error("Invalid saved candidate");
@@ -1873,20 +1914,26 @@ const ENGINE = (() => {
     }
   }
   function restore(json){
+    const previous=S, previousRng=rnd;
     try{
       const o=typeof json==="string"?JSON.parse(json):json;
       if(!validateSavedGame(o)) return false;
       replaying=true;
       newGame({seed:o.seed,mode:o.mode});
-      o.commands.forEach(applyReplayCommand);
+      S.legacyCount=o.v===2?o.commands.length:o.legacyCount;
+      o.commands.forEach((cmd,index)=>{
+        legacyReplay=index<S.legacyCount;
+        applyReplayCommand(cmd);
+      });
       S.replay=o.commands.map(cmd=>({...cmd}));
-      replaying=false;
       return true;
     }catch(e){
-      replaying=false;
-      S=null;
-      rnd=()=>0.5;
+      S=previous;
+      rnd=previousRng;
       return false;
+    }finally{
+      replaying=false;
+      legacyReplay=false;
     }
   }
 
@@ -1899,7 +1946,7 @@ const IN_NOMINE_OUTSIDERS = Object.fromEntries(Object.values(DATA.candidates).ma
   candidate.id,{id:candidate.id,name:candidate.name}
 ]));
 const AUTO_CHOICES_1061 = {
-  opening:"begin", richardPrice:"banner", stephenBack:"ok", tostigEcho:"pay",
+  opening:"begin", petitionAgnes:"notify", richardPrice:"banner", stephenBack:"ok", tostigEcho:"pay",
   gerardRiders:"escort", lombardLetters:"answer", agnesDoubt:"no", florenceBody:"mass",
   soundingsRead:"close", patariaRiot:"bank", benzoNames:"dignity", byzantines:"ignore",
   winterWant:"alms", baselF:"ok", baselA:"ok", contio:"attend", sutri:"ok",
@@ -1920,7 +1967,8 @@ function autoChoice1061(view){
   if(pending.id==="electorColloquy") return pending.choices[0]?.id;
   if(pending.id.startsWith("lit_")) return "go";
   const preferred=AUTO_CHOICES_1061[pending.id];
-  return pending.choices.some(choice=>choice.id===preferred)?preferred:pending.choices[0]?.id;
+  const available=pending.choices.filter(choice=>(choice.price||0)<=view.treasury);
+  return available.some(choice=>choice.id===preferred)?preferred:available[0]?.id;
 }
 function runHeadless1061(seed,playerId,mode){
   if(playerId && playerId!=="hildebrand") throw new Error("The 1061 role is Hildebrand");
@@ -2031,7 +2079,7 @@ const UI = (() => {
         </div>
         <div class="ctl">
           <label for="seedIn">Seed</label>
-          <input id="seedIn" type="text" placeholder="leave blank for chance" spellcheck="false"/>
+          <input id="seedIn" type="text" maxlength="200" placeholder="leave blank for chance" spellcheck="false"/>
         </div>
       </div>
       <div class="title-links">
@@ -2065,7 +2113,7 @@ const UI = (() => {
     });
     if(saved) $("#contBtn").addEventListener("click", ()=>{
       if(ENGINE.restore(saved)){ render(); if(window.scrollTo) window.scrollTo({top:0,left:0,behavior:"instant"}); }
-      else { clearSave(); title("The saved game could not be read and has been discarded."); }
+      else { title("Could not read the save. It remains in storage until you start a new game."); }
     });
     $("#rulesBtn").addEventListener("click", showRules);
     $("#srcBtn").addEventListener("click", showSources);
@@ -2221,12 +2269,15 @@ const UI = (() => {
     const warPanel = (c.act===1 ? `
       <div class="panel"><div class="panel-h">The other election</div>
         ${bar("Basel gathers", v.baselStrength, 100, "f-bad")}
-        <p class="panel-foot">The imperial assembly is due to meet at Basel on 28 October. In historical mode it will choose Cadalus; your earlier work can still weaken the coalition behind him.</p></div>`
+        ${v.mode==="open"?bar("Agnes’s support",v.npc.agnes,100,"f-good"):""}
+        <p class="panel-foot">${v.mode==="open"
+          ? (v.elected?"The letters are sealed.":(4-(v.flags.petitionsToAgnes||0))+" petitions remain before the election.")+" At 55 support Basel weakens. At 60 Stephen can see Agnes. At 75 she prevents a rival election."
+          : "The assembly at Basel on 28 October will choose Cadalus. Earlier work can weaken his coalition."}</p></div>`
       : c.act===2 && !v.flags.meadowsDone ? `
       <div class="panel"><div class="panel-h">The muster</div>
         ${bar("Cadalan lances", v.cadalusWar, 100, "f-bad")}
         ${bar("Your preparations", v.warPrep, 60, "f-good")}
-        <p class="panel-foot">He comes in spring. The field will be his; the river need not be.</p></div>` : "");
+        <p class="panel-foot">He comes in spring. ${v.mode==="open"?"A decisive victory on the meadow ends the schism. Fortify the bridges or hire lances now.":"The field will be his. Hold the river."}</p></div>` : "");
 
     const inkPanel = (c.act>=2 && v.ink>0) ? `<div class="panel"><div class="panel-h">Damian's ink</div>
       <p class="ink mono">${"&#10005; ".repeat(v.ink)}</p>
@@ -2250,8 +2301,9 @@ const UI = (() => {
         <p class="card-body">${p.body}</p>
         ${q? `<blockquote class="q"><p>&ldquo;${esc(q.text)}&rdquo;</p><cite>${esc(q.who)}</cite></blockquote>`:""}
         <div class="choices">${p.choices.map(ch=>`
-          <button class="choice" data-choice="${ch.id}">
+          <button class="choice" data-choice="${ch.id}" ${ch.price>v.treasury?"disabled":""}>
             <span class="ch-l">${esc(ch.label)}</span>
+            ${ch.price>v.treasury?'<span class="ch-d">Insufficient silver.</span>':""}
             ${ch.detail?`<span class="ch-d">${esc(ch.detail)}</span>`:""}
           </button>`).join("")}</div>
       </div>`;
@@ -2370,7 +2422,7 @@ const UI = (() => {
   /* ---------- ending ---------- */
   function ending(v){
     const bannerCls = {sine:"end-una", una:"end-una", recog:"end-recog", duae:"end-duae", perdita:"end-bad", fall:"end-bad", cityLost:"end-bad"}[v.ending]||"end-recog";
-    const heads = { sine:"SINE SCHISMATE", una:"SEDES UNA", recog:"RECOGNITVS", duae:"DVAE OBEDIENTIAE", perdita:"CATHEDRA PERDITA", fall:"THE ARCHDEACON'S FALL", cityLost:"THE CITY LOST" };
+    const heads = { sine:v.flags.fieldWon?"SEDES UNA":"SINE SCHISMATE", una:"SEDES UNA", recog:"RECOGNITVS", duae:"DVAE OBEDIENTIAE", perdita:"CATHEDRA PERDITA", fall:"THE ARCHDEACON'S FALL", cityLost:"THE CITY LOST" };
     const q = DATA.quotes.epitaph;
     app().innerHTML = `
       <div class="end-wrap">

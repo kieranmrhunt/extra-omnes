@@ -2,6 +2,8 @@
 
 Single-file browser simulations of historical papal conclaves. Each variant is playable as a standalone HTML page and can also expose a small headless API for regression testing.
 
+[Play the series](https://kieranmrhunt.github.io/extra-omnes/) · [Eleven decisions to replay, with sources and save notes](UPDATES.md)
+
 ## Variant Status
 
 - `1492.html` — complete/stable baseline.
@@ -26,10 +28,10 @@ The games need no build step or runtime package. Their typography requests Googl
 
 The project-level harness is in `tests/harness.js`. It loads the same embedded engines used by the browser, exercises each page's UI bootstrap against a minimal DOM, and runs every variant in an isolated, time-limited worker. Use Node 22 to match CI.
 
-Run the quick release gate from this directory with Node:
+Run the quick checks with Node 22. These include the two-seed engine pass, the separate 1458 suite, saved-game and decision tests, and a two-way check of the portrait ledger.
 
 ```bash
-node tests/harness.js
+npm test
 ```
 
 Run representative-player soak tests before publishing engine or balance changes:
@@ -63,12 +65,16 @@ The report also prints winner distributions and ballot-count summaries. Threshol
 The Chromium smoke suite covers every selection screen at a 390-pixel mobile viewport, checks horizontal geometry and runtime errors, exercises dialog focus trapping and restoration, verifies the 1458 faction strip, and guards the Carafa game's mobile start position:
 
 ```bash
-npm install
+npm ci
 npx playwright install chromium
 npm run test:browser
 ```
 
-CI runs the quick engine gate and browser suite for each change. A scheduled and manually dispatchable job also exercises every playable character once, so newly added or rarely selected electors cannot be silently skipped.
+The regression workflow defines quick and Chromium checks for pushes and pull requests. Weekly and manual runs also exercise every playable character and run the twenty-seed sample. Check [GitHub Actions](https://github.com/kieranmrhunt/extra-omnes/actions) for the status of a particular revision.
+
+Carafa Winter can end without a pope. The harness reports those seeds separately. It requires all twelve valid rolls and a recorded final acclamation below the majority. An early stop still fails.
+
+For targeted tests of one edition, run a command such as `node tests/regressions.js 1417`. The test callbacks use the real game scripts and a simulated DOM. Run the Chromium suite separately to check layout and keyboard behaviour.
 
 ## Seed and Replay Semantics
 

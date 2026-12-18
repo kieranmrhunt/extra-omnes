@@ -216,7 +216,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<div class="overline">Extra Omnes · Anno Domini MCDLVIII</div>
 			<h1>The <em>Accession</em></h1>
 			<div class="scenario">Rome · 16–19 August 1458 · eighteen cardinals · twelve elect</div>
-			<p class="sub">Calixtus III is dead and his Catalans are hunted through the Banchi. Capranica, the man this conclave was meant to crown, died four days before it opened, of the fever that has not left the city. Eighteen men are walled into two chapels in the Roman August; the French party has a fortune, a candidate and, by Friday night, a written pact sworn in the latrines — eleven voices, one short of a pope. What stands against it is a poor, gouty poet from Siena, a counter-meeting at dawn in the Dean's cell, and the newest, strangest instrument in the Church's electoral law: the <i>accessio</i>, by which a man may rise after the count and carry his voice, out loud, with everyone watching, to another's total.</p>
+			<p class="sub">Calixtus III is dead and his Catalans are hunted through the Banchi. Capranica, the man this conclave was meant to crown, died four days before it opened, of the fever that has not left the city. Eighteen men are walled into two chapels in the Roman August; the French party has a fortune, a candidate and, by Friday night, a written pact sworn in the latrines. Rouen counts eleven likely voices, one short of a pope. What stands against it is a poor, gouty poet from Siena, a counter-meeting at dawn in the Dean's cell, and the newest, strangest instrument in the Church's electoral law: the <i>accessio</i>, by which a man may rise after the count and carry his voice, out loud, with everyone watching, to another's total.</p>
 			<div class="chantband">«Et ego Senensi Cardinali accedo, eumque Papam facio.»<small>And I accede to the Cardinal of Siena — and make him Pope. · Prospero Colonna, 19 August 1458, shaking two cardinals off his arms</small></div>
 			<div class="title-actions"><a class="btn primary hero-choose" href="#conclave-setup">Choose a cardinal</a><a class="directory-link" href="./index.html">← Conclave directory</a></div>
 		</div>
@@ -730,6 +730,9 @@ function officeAvailableTo(S,officeId,promiser){
 	if(!o)return false;
 	if(o.ownerOnly&&o.ownerOnly!==promiser)return false;
 	return true;
+}
+function officeConflict(S,promiser,officeId,target){
+	return S.promises.filter(p=>p.office===officeId&&p.by===promiser&&p.to!==target);
 }
 function promiseOffice(S,promiser,officeId,target){
 	if(!officeAvailableTo(S,officeId,promiser))throw new Error("That office is not yours to promise");
@@ -1314,7 +1317,7 @@ function doAccede(S,id,isPlayer,forcedTarget,afterScuffle){
 	const toCount=rec.counts[to];
 	rec.elected=toCount>=THRESHOLD;
 	let line;
-	if(id==="borgia"&&A.scripted)line="Then the silence breaks from the last place anyone was watching: the youngest man in the room, the hunted pope's nephew, the Vice-Chancellor. <b>Borgia</b> rises. <i>“Ego Senensi Cardinali accedo.”</i> His oath to Rouen is discharged and dead; the count stands at <b>"+toCount+"</b>, and it went through the room, Pius writes, like a knife.";
+	if(id==="borgia"&&A.scripted&&S.oath[id]==="rouen")line="Then the silence breaks from the last place anyone was watching: the youngest man in the room, the hunted pope's nephew, the Vice-Chancellor. <b>Borgia</b> rises. <i>“Ego Senensi Cardinali accedo.”</i> His oath to Rouen is discharged and dead; the count stands at <b>"+toCount+"</b>, and it went through the room, Pius writes, like a knife.";
 	else if(id==="tebaldi"&&A.scripted)line="<b>Tebaldi</b> rises, the quiet Roman both parties had pencilled into their sums. <i>“Et ego Senensi accedo.”</i> <b>"+toCount+"</b>.";
 	else if(id==="colonna"&&afterScuffle!==undefined&&A.scripted)line="<i>“Et ego Senensi Cardinali accedo — eumque Papam facio.”</i> The Protodeacon's voice fills the chapel like a bell. <b>Twelve.</b> Quo audito, Pius writes, the spirit went out of the adversaries, and the whole machination broke.";
 	else line="<b>"+esc(shortName(id))+"</b> rises. <i>“I accede to "+esc(shortName(to))+".”</i> "+esc(shortName(to))+" stands at <b>"+toCount+"</b> of "+THRESHOLD+".";
@@ -1410,7 +1413,7 @@ function computeElectionIntegrity(S,record,winner){
 	let iv=78;
 	const bought=S.promises.filter(function(p){return p.to&&p.by&&(p.by===winner||p.to===winner)});
 	iv-=Math.min(24,bought.length*6);
-	if(S.flags.pactHeld&&winner==="estouteville")iv-=14;
+	if(S.flags.pactWritten&&winner==="estouteville")iv-=14;
 	if(PACT_CORE.includes(winner)&&S.oath[winner]==="rouen")iv-=6;
 	iv-=Math.min(16,S.exposures.length*4);
 	iv-=Math.round(Math.min(12,feverUrgency(S)*0.35));
@@ -1541,8 +1544,13 @@ function performAction(S,id,extra){
 	const act=ACTIONS.find(function(a){return a.id===id});
 	if(!act)throw new Error("Unknown action");
 	if(S.ap<act.cost)throw new Error("You have spent this interval");
-	S.ap-=act.cost;S.actionSerial++;
 	extra=extra||{};
+	if(id==="promise"){
+		if(!OFFICE[extra.office])throw new Error("Choose an office to promise");
+		if(!IDS.includes(extra.target)||extra.target===S.playerId)throw new Error("Choose a beneficiary");
+		if(!officeAvailableTo(S,extra.office,S.playerId))throw new Error("That office is not yours to promise");
+	}
+	S.ap-=act.cost;S.actionSerial++;
 	const me=ID[S.playerId];
 	switch(id){
 		case "colloquy":{
@@ -1578,9 +1586,6 @@ function performAction(S,id,extra){
 		}
 		case "promise":{
 			const office=extra.office,target=extra.target;
-			if(!office||!OFFICE[office])throw new Error("Choose an office to promise");
-			if(!target||!ID[target]||target===S.playerId)throw new Error("Choose a beneficiary");
-			if(!officeAvailableTo(S,office,S.playerId))throw new Error("That office is not yours to promise");
 			const res=promiseOffice(S,S.playerId,office,target);
 			adjustMetric(S,"secrecy",-2);
 			addLog(S,"In the half-dark by the latrine lamps you pledge <b>"+esc(OFFICE[office].label)+"</b> to <b>"+esc(displayName(target))+"</b>"+(res.double?" — an office your own ledger says is already spoken for. Two promises, one seal: pray they never dine together":"")+". He presses your hand. The Curia's future is being written tonight in whispers, and you have just added a line.","action");
@@ -1642,6 +1647,15 @@ function performAction(S,id,extra){
 }
 
 /* ---------- decisions ---------- */
+function chanceryChoices(S){
+	if(S.playerId!=="estouteville"||!S.flags.pactWritten)return [];
+	return ["borgia","coetivy"].map(id=>{
+		const other=id==="borgia"?"coetivy":"borgia";
+		const conflict=officeConflict(S,S.playerId,"vicechancery",id);
+		return {id:"seal-"+id,label:"Give "+shortName(id)+" the Vice-Chancellery · lose "+shortName(other)+"’s oath"+
+			(conflict.length?" · conflicts with a prior pledge":"")+(scriptedRollFor(S)?" · leave the record":"")};
+	});
+}
 function decisionSpec(S){
 	const p=S.pending;if(!p)return null;
 	if(p.accSpec)return p.accSpec;
@@ -1692,12 +1706,18 @@ function decisionSpec(S){
 		}
 		case "midnight":{
 			if(S.playerId==="estouteville"){
-				if(S.flags.pactHeld)return {key:"midnight",title:"Eleven names, one missing",
-					body:"The paper lies folded in Avignon's hand: eleven names, eleven oaths, one voice short. Signatures are not votes, and the Italian doors have begun closing. You can spend the last dark hours making every promise personal, or trust the men who have already put their honour on the page.",
+				if(S.flags.pactHeld&&!S.flags.pactWritten)return {key:"midnight",title:"A canvass by word of mouth",
+					body:"Avignon brings encouraging words from the cells, but no one has signed or sworn. The Italians have begun closing their doors. Should he go back?",
+					options:[
+						{id:"press",label:"Send Avignon to renew the promises in private"},
+						{id:"trust",label:"Take the men at their word and keep your purse closed"}
+					]};
+				if(S.flags.pactWritten)return {key:"midnight",title:"Eleven names, one missing",
+					body:"You count eleven likely voices, one short. Avignon holds the signatures of the "+IDS.filter(id=>S.oath[id]==="rouen").length+" men who have sworn. Signatures are not votes, and the Italian doors have begun closing. <p><a href='https://www.csun.edu/~hcfll004/SV1458.html' target='_blank' rel='noopener noreferrer'>Piccolomini’s account</a> names eight sworn men. Orsini and Tebaldi were uncertain. Borgia expected to keep the Vice-Chancellery and Avignon wanted it. In this imagined bargain you can settle the office now. The man passed over will abandon you.</p>",
 					options:[
 						{id:"press",label:"Send Avignon back through the cells — witness every oath twice"},
-						{id:"trust",label:"Trust the signatures; keep your purse for daylight"}
-					]};
+						{id:"trust",label:"Trust the signatures and keep your purse for daylight"}
+					].concat(chanceryChoices(S))};
 				return {key:"midnight",title:"The night you left open",
 					body:"There is no paper to enforce and no eleven to trust. Avignon reports the Italians closing their doors while Siena's friends move freely between them. You can begin the canvass you declined after dinner, late and expensively, or let the scrutiny decide what your restraint was worth.",
 					options:[
@@ -1728,13 +1748,13 @@ function decisionSpec(S){
 					{id:"bologna",label:"Bologna — Calandrini. Mild, liked, and nobody's enemy"}
 				].concat(me.faction==="italian"&&S.playerId!=="piccolomini"&&S.playerId!=="calandrini"?[{id:"self",label:"Your own name. Someone must say it; why not you"}]:[])};
 			if(me.faction==="french"||S.oath[S.playerId]==="rouen")return {key:"counterplot",title:"They are meeting in the Dean's cell",
-				body:"Your conclavist has counted the slippers outside Fieschi's door: seven pairs, all Italian. The night's eleven is being unpicked while you stand here. There are perhaps two hours before Mass in which to answer.",
+				body:"Your conclavist has counted the slippers outside Fieschi's door: seven pairs, all Italian. Your support is being unpicked while you stand here. There are perhaps two hours before Mass in which to answer.",
 				options:[
 					{id:"break",label:"Go door to door now with better offers — outbid the dawn"},
-					{id:"hold",label:"Trust the oaths and the arithmetic; let them talk"}
+					{id:"hold",label:"Trust your supporters and let them talk"}
 				]};
 			return {key:"counterplot",title:"Two meetings, one morning",
-				body:"The palace holds two conspiracies before Mass: the French counting their sworn eleven, and the Italians in the Dean's cell building a wall of nine. You belong wholly to neither, which this morning makes you interesting to both.",
+				body:"The palace holds two conspiracies before Mass: the French counting eleven likely voices, and the Italians in the Dean's cell building a wall of nine. You belong wholly to neither, which this morning makes you interesting to both.",
 				options:[
 					{id:"italians",label:"Slip into the Dean's cell and stand with the Italians"},
 					{id:"french",label:"Send Rouen word that you hold firm"},
@@ -1792,6 +1812,7 @@ function decisionSpec(S){
 function resolveDecision(S,choiceId){
 	const p=S.pending;if(!p)throw new Error("Nothing is pending");
 	const key=p.key,extra=p.extra||{};
+	if(!decisionSpec(S).options.some(o=>o.id===choiceId))throw new Error("That choice is unavailable");
 	S.pending=null;
 	switch(key){
 		case "capitulation":{
@@ -1933,7 +1954,7 @@ function resolveCanvass(S,choiceId){
 		else addLog(S,"You sleep, on the theory that tomorrow's judgement will be worth more than tonight's gossip. Around you, the palace disagrees all night.","action");
 	}
 	/* the watched corridor sees the pact happen */
-	if(S.flags.vigilTonight&&S.flags.pactHeld){
+	if(S.flags.vigilTonight&&S.flags.pactWritten){
 		S.flags.pactWitnessed=true;
 		addLog(S,"Past midnight your patience is paid: file after file of red past the lamp at the turn — Rouen, Avignon, and one by one the men you can now name — into the latrines, where paper rustles and voices swear. You have seen the thing itself. Proof, in this palace, is power.","event");
 	}
@@ -1946,7 +1967,7 @@ function holdPact(S,written,exceptId){
 	PACT_CORE.forEach(function(id){
 		if(id===S.playerId)return;
 		if(id===exceptId)return;
-		S.oath[id]="rouen";
+		if(written)S.oath[id]="rouen";
 		S.lean[id].estouteville=(S.lean[id].estouteville||0)+(written?2.6:1.6);
 	});
 	S.momentum.estouteville=(S.momentum.estouteville||0)+(written?2.2:1.2);
@@ -1958,13 +1979,23 @@ function holdPact(S,written,exceptId){
 
 function resolveMidnight(S,choiceId){
 	if(S.playerId==="estouteville"){
-		if(choiceId==="press"||choiceId==="late"){
+		if(choiceId==="seal-borgia"||choiceId==="seal-coetivy"){
+			const favoured=choiceId.slice(5),rival=favoured==="borgia"?"coetivy":"borgia";
+			const pledge=promiseOffice(S,S.playerId,"vicechancery",favoured);
+			S.flags.divergedFromRecord=true;
+			S.oath[rival]="broken";
+			S.lean[rival].estouteville=(S.lean[rival].estouteville||0)-3;
+			S.lean[rival].piccolomini=(S.lean[rival].piccolomini||0)+2;
+			S.trust[rival]=clamp(S.trust[rival]-10,0,100);
+			adjustMetric(S,"secrecy",-4);
+			addLog(S,"You put the Vice-Chancellery under seal for <b>"+shortName(favoured)+"</b>. "+shortName(rival)+" repudiates the pact and seeks out Siena."+(pledge.double?" An earlier promise of the office is still in circulation.":"")+" Tomorrow’s paper is now an open contest.","action");
+		}else if(choiceId==="press"||choiceId==="late"){
 			if(!S.flags.pactHeld)holdPact(S,false);
 			S.momentum.estouteville=(S.momentum.estouteville||0)+1.1;
 			adjustMetric(S,"secrecy",-3);
 			addLog(S,"You send Avignon back through the cells and follow by another corridor, turning a collective promise into a succession of private debts. The arithmetic firms, and the whole palace hears the price being revised.","action");
 		}else{
-			addLog(S,S.flags.pactHeld?"You trust the signatures. Eleven men have sworn; if an oath needs buying twice, it was never an oath. The purse closes and the lamps burn down.":"You let the night go. No paper changes hands, no oath is demanded, and the morning will put an exact price on restraint.","action");
+			addLog(S,S.flags.pactWritten?"You trust the signatures. If an oath needs buying twice, it was never an oath. The purse closes and the lamps burn down.":"You let the night go. No paper changes hands, no oath is demanded, and the morning will put an exact price on restraint.","action");
 		}
 	}else if(S.playerId==="piccolomini"){
 		if(choiceId==="refuse"){S.conscience.refusedPact=true;adjustMetric(S,"standing",3);addLog(S,"<i>“Fefellisti me — no: you have deceived yourself, and Italy your fatherland with you, unless you come to your senses.”</i> You send Calandrini back into the dark with his kindness refused, and go, in your nightgown and your gout, to wake the Italians. If Rouen is to be beaten, it will be by men roused before Terce.","action");}
@@ -2013,10 +2044,10 @@ function resolveCounterplot(S,choiceId){
 		addLog(S,"You send Rouen word that you hold firm, and are answered with a list of what firmness pays. The wall across the chapel goes up without you.","action");
 	}else{
 		S.flags.italianBloc=S.flags.italianBloc||"piccolomini";
-		addLog(S,"You stand apart and let the morning happen: the Italians build their wall in the Dean's cell — Siena's name upon it — and the French count their oaths, and Mass finds the chapel divided into two silences.","event");
+		addLog(S,"You stand apart and let the morning happen: the Italians build their wall in the Dean's cell — Siena's name upon it — and the French count their supporters, and Mass finds the chapel divided into two silences.","event");
 	}
-	if(S.mode==="historical"&&!S.flags.divergedFromRecord){
-		addLog(S,"The morning arithmetic, for those keeping it: Rouen's sworn eleven against the Dean's cell's nine — and the nine hold the pen-and-paper advantage, because a scrutiny is written and an oath is only sworn.","note");
+	if(S.mode==="historical"&&!S.flags.divergedFromRecord&&S.flags.pactWritten){
+		addLog(S,"Rouen claims eleven voices against the nine in the Dean's cell. The morning paper will tell how many pledges held.","note");
 	}
 	if(S.playerId==="piccolomini"&&S.mode==="historical"&&!S.flags.divergedFromRecord){
 		queueDecision(S,"whisper");
@@ -2198,12 +2229,16 @@ function validateSavedState(S){
 	arrays.forEach(function(key){if(!Array.isArray(S[key]))throw new Error("Invalid saved-game "+key)});
 	if(!Number.isInteger(S.ballotNo)||S.ballotNo<0||S.ballotNo>MAX_SCRUTINIES)throw new Error("Invalid saved-game ballot");
 	if(S.electedId!==null&&!ID[S.electedId])throw new Error("Invalid saved-game winner");
+	// Older saves assigned the written pact's oaths even to an informal canvass.
+	if(S.playerId==="estouteville"&&S.flags.pactWritten===false){
+		PACT_CORE.forEach(id=>{if(S.oath[id]==="rouen"||S.oath[id]==="broken")S.oath[id]=null});
+	}
 	normaliseState(S);
 	return S;
 }
 function loadGame(){
 	if(!hasDOM())return null;
-	try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;return validateSavedState(JSON.parse(raw))}catch(e){try{localStorage.removeItem(SAVE_KEY)}catch(ignore){}return null}
+	try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;return validateSavedState(JSON.parse(raw))}catch(e){return null}
 }
 function clearSave(){if(hasDOM()){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}}
 
@@ -2554,8 +2589,20 @@ function promisePicker(S){
 		UI.promiseOpen=false;renderAll();
 	};
 	const note=el("div","subnote","");
-	os.onchange=function(){note.textContent=(OFFICE[os.value]||{}).line||""};
-	note.textContent=(OFFICE[os.value]||{}).line||"";
+	note.setAttribute("aria-live","polite");
+	function describePromise(){
+		const conflicts=officeConflict(S,S.playerId,os.value,ts.value);
+		const already=S.promises.some(p=>p.by===S.playerId&&p.office===os.value&&p.to===ts.value);
+		note.textContent=(OFFICE[os.value]||{}).line||"";
+		if(already)note.textContent+=" You have already promised him this office.";
+		if(conflicts.length){
+			const names=[...new Set(conflicts.map(p=>shortName(p.to)))].join(", ");
+			const chance=Math.round(100*exposureRisk({metrics:{secrecy:Math.max(0,S.metrics.secrecy-2)}}));
+			note.textContent+=" Also promised to "+names+"."+(already?"":" After this pledge, the chance of discovery is "+chance+"% per interval at this level of secrecy.");
+		}
+	}
+	os.onchange=ts.onchange=describePromise;
+	describePromise();
 	box.appendChild(os);box.appendChild(ts);box.appendChild(go);box.appendChild(note);
 	return box;
 }
@@ -2593,6 +2640,18 @@ function renderAccession(S,c){
 		controls.appendChild(targetSelect);
 	}
 	const chosen=function(){return targetSelect?targetSelect.value:targets[0]};
+	const projection=el("div","acc-note");
+	projection.setAttribute("aria-live","polite");
+	function updateProjection(){
+		const target=chosen();
+		if(!target)return;
+		const before=S.history[S.history.length-1].counts[target],after=before+1;
+		projection.textContent=shortName(target)+" · "+before+" → "+after+
+			(after===THRESHOLD?" if you cross the floor. Your voice would elect him.":" if you cross the floor. Still needed after you rise — "+(THRESHOLD-after)+".")+
+			(A.scripted?" Acting before the recorded speakers opens the simulation.":"");
+	}
+	if(targetSelect)targetSelect.onchange=updateProjection;
+	updateProjection();
 	const acc=el("button","btn primary"+(targets.length?"":" off"),targets.length?("Rise: accede"+(targets.length===1?" to "+shortName(targets[0]):"")):"No lawful transfer remains");
 	acc.onclick=function(){
 		const target=chosen();
@@ -2603,7 +2662,9 @@ function renderAccession(S,c){
 	hold.onclick=function(){stepAccession(S);renderAll()};
 	const walk=el("button","btn ghost","Rise as if to leave");
 	walk.onclick=function(){stageAccessionChoice(S,{act:"walk"});stepAccession(S);renderAll()};
+	acc.disabled=!targets.length;
 	controls.appendChild(acc);controls.appendChild(hold);controls.appendChild(walk);
+	if(targets.length)d.appendChild(projection);
 	d.appendChild(controls);
 	d.appendChild(el("div","acc-note","Choose any name that received a scrutiny vote, except your own name and the name already on your paper. Twelve elects on the floor, in the open, with everyone watching everyone."));
 	c.appendChild(d);
@@ -2654,7 +2715,7 @@ function rulesHtml(){
 }
 function sourcesHtml(){
 	return "<p><b>Primary.</b> The inside of this conclave is documented as no earlier one is, because the winner wrote it up: <i>Pius II, Commentarii rerum memorabilium</i>, Book I — the source of the latrine pact and its eleven, Calandrini's midnight visit (<i>nescis quia iam papam habemus?</i>), the vilification of Siena, the dawn encounters with Borgia and Castiglione, the whisper at the chalice and the worm, the nine-and-six of the second scrutiny, Borgia rising first, the walk-out attempt, Tebaldi's voice, the seizing of Colonna's arms and his <i>Et ego Senensi Cardinali accedo, eumque Papam facio</i>, Bessarion's concession, and the sack of the new pope's house <i>even to the marbles</i>. A first-person source written by the beneficiary: gripping, partisan, and used here with that health warning attached.</p>"+
-	"<p><b>Assembled and checked against</b> J.&nbsp;P. Adams' <a href='https://www.csun.edu/~hcfll004/SV1458.html' target='_blank' rel='noopener'>Sede Vacante 1458</a> dossier and its companion page on the <a href='https://www.csun.edu/~hcfll004/1458_Electoral_Capitulations.html' target='_blank' rel='noopener'>electoral capitulations</a>, which print the sources at length — the eighteen articles, the ambassadors' letters, Ottone de Carretto's pivot to Piccolomini on the day Capranica died, and the biographical record of all twenty-six cardinals, present and absent.</p>"+
+	"<p><b>Assembled and checked against</b> J.&nbsp;P. Adams' <a href='https://www.csun.edu/~hcfll004/SV1458.html' target='_blank' rel='noopener'>Sede Vacante 1458</a> dossier and its companion page on the <a href='https://www.csun.edu/~hcfll004/1458_Electoral_Capitulations.html' target='_blank' rel='noopener'>electoral capitulations</a>, which print the sources at length — the seventeen articles, the ambassadors' letters, Ottone de Carretto's pivot to Piccolomini on the day Capranica died, and the biographical record of all twenty-six cardinals, present and absent.</p>"+
 	"<p><b>A named dispute.</b> The Commentarii's arithmetic for the second scrutiny (nine for Siena, six for Rouen, as followed here) is not the only reading: Burkle-Young reconstructs Rouen's six differently — Coëtivy, Colonna, Bessarion, Fieschi, Torquemada, Castiglione — with Isidore and even Rouen himself among Siena's nine. Where the accounts part, this game follows the Commentarii as read by Adams, and says so.</p>"+
 	"<p><b>Liberties, honestly listed.</b> The per-voter papers inside the documented totals of the first scrutiny (5 Siena, 5 Bologna, none of the rest above three) are modelled, as are the three scattered voices of the second, the exact beat-order of silences, Rouen's precise promises beyond the documented three to Avignon, all conversations you have that Pius did not record, every counterfactual after a divergence, and the regnal names of the seventeen men who never chose one. The dials, the acts, the ledger's exposure arithmetic and the accession urges are game mechanics wearing period dress. The capitulation articles are abridged from the Latin text; translations from the Commentarii are fresh ones made for this game.</p>"+
 	"<p><b>Also consulted:</b> the standard modern accounts of the conclave and of Pius II's election, the Vespasiano da Bisticci life of Jaime of Portugal, and the documentary record of the 31 July consistory of three cardinals. Anything that reads like a novel is the fifteenth century's fault: most of the best lines are theirs.</p>";

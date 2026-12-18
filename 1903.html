@@ -291,6 +291,10 @@ input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 
 .decision .kicker{font-family:var(--cond);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
 .decision b{display:block;font-family:var(--display);font-weight:400;color:var(--gold-pale);margin:.08rem 0 .16rem}
 .decision p{font-family:var(--serif);font-size:.96rem;color:var(--paper-dim);margin:0;line-height:1.32}
+.decision button{margin-top:.5rem;width:100%}
+.historical-comparison table{width:100%;font-variant-numeric:tabular-nums}
+.historical-comparison th,.historical-comparison td{text-align:right;padding:.25rem}
+.historical-comparison th:first-child{text-align:left}
 #log{max-height:43vh;overflow:auto;padding-right:.4rem}
 .log-entry{border-left:3px solid var(--line-strong);padding:.42rem .6rem;margin-bottom:.45rem;background:rgba(242,234,216,.03);font-family:var(--serif);font-size:1.01rem;line-height:1.4}
 .log-entry .stamp{display:block;font-family:var(--cond);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--paper-faint);margin-bottom:.14rem}
@@ -441,7 +445,7 @@ button.sounding-row:active{transform:none}
 .manual h3{font-family:var(--display);font-weight:400;text-transform:none;letter-spacing:0;font-size:1.12rem;color:var(--gold-pale);margin:1rem 0 .22rem}
 .manual p,.manual li{font-family:var(--serif);font-size:1.02rem;line-height:1.45;color:var(--paper)}
 .manual ul{padding-left:1.2rem}
-.manual a{color:var(--blue-pale)}
+.modal a{color:var(--blue-pale)}
 
 #screen-end{max-width:900px;margin:0 auto;padding:2.6rem 1rem 5rem}
 .end-over{text-align:center;font-family:var(--cond);font-size:.75rem;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
@@ -1080,11 +1084,13 @@ function forecastWeights(S){
 	if(base._blank)weights._blank=base._blank;
 	return weights;
 }
-function capCandidateQuota(quotas,total){
+function capCandidateQuota(quotas,total,alreadyVoted){
 	IDS.forEach(function(id){
-		if((quotas[id]||0)>total-1){
-			const excess=quotas[id]-(total-1);
-			quotas[id]=total-1;
+		// Only an elector who has already voted can receive all remaining papers.
+		const capacity=id===alreadyVoted ? total : total-1;
+		if((quotas[id]||0)>capacity){
+			const excess=quotas[id]-capacity;
+			quotas[id]=capacity;
 			const alternatives=IDS.filter(function(other){return other!==id}).sort(function(a,b){
 				return (quotas[b]||0)-(quotas[a]||0);
 			});
@@ -1326,6 +1332,7 @@ function assignVotes(S,quotas,playerVote,ballotNumber){
 	if(playerVote===S.playerId)throw new Error("Self-voting is forbidden");
 	const remaining=Object.assign({},quotas);
 	adjustQuotaForPlayerVote(remaining,playerVote);
+	capCandidateQuota(remaining,ELECTORS.length-1,S.playerId);
 	const votes=[{voter:S.playerId,candidate:playerVote,player:true}];
 	const unassigned=new Set(IDS.filter(function(id){return id!==S.playerId}));
 	const candidateIds=IDS.filter(function(id){return (remaining[id]||0)>0});
@@ -1377,7 +1384,8 @@ function assignVotes(S,quotas,playerVote,ballotNumber){
 		votes.push({voter:voterId,candidate:candidateId,player:false});
 		if((remaining[candidateId]||0)>0)remaining[candidateId]--;
 	});
-	if(votes.length!==ELECTORS.length)throw new Error("Scrutiny produced "+votes.length+" ballots");
+	if(votes.length!==ELECTORS.length||new Set(votes.map(v=>v.voter)).size!==ELECTORS.length)throw new Error("Invalid electorate in scrutiny");
+	if(!votes.some(v=>v.voter===S.playerId && v.candidate===playerVote))throw new Error("Player ballot changed");
 	votes.forEach(function(vote){
 		if(vote.voter===vote.candidate)throw new Error("Illegal self-vote by "+vote.voter);
 	});
@@ -1413,12 +1421,12 @@ function applyPostBallot(S,record){
 		}
 	}
 	if(number===2 && !S.flags.vetoResolved){
-		addLog(S,"Twenty-nine votes place Rampolla close enough to alarm Vienna. Puzyna’s folded instruction can no longer remain merely a rumour.","event",ballotDate(2));
+		addLog(S,"Rampolla has "+(record.counts.rampolla||0)+" votes. Puzyna’s folded instruction can no longer remain merely a rumour.","event",ballotDate(2));
 	}
 	if(number===4 && S.flags.vetoDelivered){
-		addLog(S,"Rampolla’s support has not vanished. Defiance of the Emperor and fear of the diplomatic consequences now pull the same electors in opposite directions.","event",ballotDate(4));
+		addLog(S,"Sunday evening. Perraud of Autun protests the Emperor’s intervention. The French have spoken. Who will stand with them?","event",ballotDate(4));
 	}
-	if(number===5 && !S.flags.sartoConsent){
+	if(number===5 && record.leaderId==="sarto" && !S.flags.sartoConsent){
 		S.flags.sartoCrisis=true;
 		addLog(S,"Now leading, Sarto protests that he is unfit and cannot accept. His reluctance arrests the room: ambition would ruin him, but refusal may leave only the old deadlock.","holy",ballotDate(5));
 	}
@@ -1458,12 +1466,19 @@ function simulateBallot(S,playerVote){
 		votes,
 		leaderId:leader.id,
 		leaderCount:leader.count,
-		historical:HISTORICAL_NOTES[Math.min(number,7)] || ""
+		historical:HISTORICAL_NOTES[number] || ""
 	};
 	S.ballotNo=number;
 	S.lastCounts=counts;
 	S.lastVotes=votes;
 	S.history.push(record);
+	if(number===5 && S.flags.protest==="rally"){
+		const before=S.history[3].counts.rampolla||0, after=counts.rampolla||0;
+		const held=after>=Math.max(1,before);
+		adjustMetric(S,"freedom",held?10:-4,held?"Rampolla holds his ground after the protest":"Rampolla loses ground after the public challenge");
+		adjustMetric(S,held?"stature":"exposure",held?5:7);
+		addLog(S,"Your public test of the veto. Rampolla goes from "+before+" to "+after+". "+(held?"The College has resisted Vienna. You gain standing.":"The challenge has made Vienna look stronger. You are exposed."),held?"deal":"event",record.date);
+	}
 	addLog(S,"Scrutiny "+roman(number)+": "+ordered.slice(0,5).map(function(row){return "<b>"+row.elector.short+"</b> "+row.count}).join(" · ")+(counts._blank ? " · blank "+counts._blank : "")+".","scrutiny",record.date);
 	if(leader.count>=THRESHOLD){
 		S.over=true;
@@ -2050,7 +2065,10 @@ function renderSelect(){
 			pickedId=electorRecord.id;
 			$("#startbtn").disabled=false;
 			$("#startbtn").textContent="Choose "+electorRecord.short;
-			renderSelect();
+			for(const item of grid.children){
+				item.classList.toggle("selected",item===card);
+				item.setAttribute("aria-pressed",String(item===card));
+			}
 		}},
 			el("div",{class:"meta"},el("span",null,ORDER_NAME[electorRecord.order]+" · age "+electorRecord.age),el("span",{title:"Player difficulty"},stars(electorRecord.difficulty))),
 			el("div",{class:"selection-identity",html:portraitMarkup(electorRecord.id,"selection")+"<div><div class='name'>"+esc(electorRecord.name)+"</div><div class='office'>"+esc(electorRecord.office)+"</div></div>"}),
@@ -2143,14 +2161,67 @@ function decisionCopy(){
 	if(S.ballotNo===0)return {title:"Establish a credible lane",body:"Rampolla owns continuity; Gotti owns organised opposition. You can strengthen a candidacy, build a bridge, or learn where the room actually stands."};
 	if(S.ballotNo===1)return {title:"The opposition is not yet a settlement",body:"Gotti has weight but a ceiling. Agliardi and Kopp are testing whether Sarto can unite German-speaking and north-Italian electors."};
 	if(S.ballotNo===2 && !S.flags.vetoResolved)return {title:"An emperor’s paper",body:"Puzyna’s instruction can no longer remain hidden. The legal freedom of the College and the diplomatic cost of defiance are about to collide."};
+	if(S.ballotNo===4 && S.flags.vetoDelivered){
+		const votes=S.lastCounts.rampolla||0;
+		if(S.flags.protest==="rally")return {title:"Your public test",body:"Rampolla needs "+Math.max(1,votes)+" on scrutiny V to vindicate your challenge. Promotion and court diplomacy are still open."};
+		if(!S.flags.protest)return {title:"Sunday evening · Perraud’s protest",body:"Rampolla has "+votes+" of 42 needed. The French reject the veto. You have until scrutiny V to decide whether to join them."};
+	}
 	if(S.flags.vetoDelivered && S.ballotNo<=4)return {title:"Reject a right; reckon with a fact",body:"The veto does not disqualify Rampolla. Public outrage helps him first; fear of beginning a pontificate against Vienna may help a third name later."};
 	if(S.flags.sartoCrisis && !S.flags.sartoConsent)return {title:"Will Sarto accept?",body:"A campaign would destroy the reason electors trust him. A respected intermediary may turn refusal into submission without turning humility into theatre."};
-	if(S.ballotNo<=6)return {title:"Consent without ambition",body:"The Sarto coalition needs assurance that he will accept. Rampolla still has loyal votes, and Gotti retains an ascetic remnant."};
+	if(S.ballotNo<=6){
+		const leader=sortedCounts(S.lastCounts)[0];
+		if(leader)return {title:leader.elector.short+" needs "+(THRESHOLD-leader.count)+" more",body:"Work the transfer to move Gotti’s supporters, or take soundings before you commit another name."};
+	}
 	return {title:"Beyond the documented seven",body:"The historical script has ended. Tired electors will hear new names, but every fresh candidacy still needs a coalition rather than a miracle."};
 }
 function renderDecision(){
 	const copy=decisionCopy();
 	$("#decision").innerHTML="<span class='kicker'>Current decision</span><b>"+esc(copy.title)+"</b><p>"+esc(copy.body)+"</p>";
+	if(protestOpen(S)){
+		const button=el("button",{type:"button",onclick:showProtest},"Answer the protest · 1 conversation");
+		button.disabled=!S.ap;
+		$("#decision").appendChild(button);
+	}
+}
+const MATHIEU_1903="https://fr.wikisource.org/wiki/Les_Derniers_jours_de_L%C3%A9on_XIII_et_le_Conclave_de_1903";
+function protestOpen(state){
+	return !state.over && state.ballotNo===4 && state.flags.vetoDelivered && !state.flags.protest;
+}
+function answerProtest(state,choice){
+	if(!protestOpen(state)||!["witness","iberia","rally"].includes(choice)||!spendAP(state))return false;
+	state.flags.protest=choice;
+	let line;
+	if(choice==="witness"){
+		adjustMetric(state,"freedom",5,"The French objection gains an independent voice");
+		adjustMetric(state,"trust",2);
+		line="You defend the freedom of the election without naming a candidate. Men on both sides acknowledge the distinction.";
+	}else if(choice==="iberia"){
+		const joined=randomFor(state,"iberian-second")<networkAccess(state,"Iberian");
+		adjustMetric(state,"freedom",joined?12:0,"You seek an Iberian voice for the protest");
+		adjustMetric(state,"courtPressure",joined?-4:4,"The Iberian benches "+(joined?"join the protest":"remain silent"));
+		if(!joined)adjustMetric(state,"exposure",5);
+		line=joined?"A second voice rises from the Iberian benches. Vienna is facing opposition in more than one language.":"The Iberian benches fall silent. Your approach has reached the court party first.";
+	}else{
+		addMomentum(state,"rampolla",2.6);
+		adjustMetric(state,"courtPressure",4,"You publicly tie the protest to Rampolla’s candidacy");
+		line="You invite the College to answer Vienna on the next ballot. Rampolla must reach "+Math.max(1,state.lastCounts.rampolla||0)+" to make good your challenge.";
+	}
+	addLog(state,line,"deal","Sunday evening · your answer");
+	return true;
+}
+function showProtest(){
+	if(!protestOpen(S)||!requireAP())return;
+	const answer=choice=>()=>{
+		if(answerProtest(S,choice)){render();$("#ballotBtn").focus()}
+	};
+	const chance=Math.round(networkAccess(S,"Iberian")*100);
+	showModal("Who will second Perraud?",
+		"<p>On Sunday evening Perraud invoked Pius IX and spoke for the French against secular interference. The <a href='"+MATHIEU_1903+"' target='_blank' rel='noopener'>1904 account attributed to Cardinal Mathieu</a> records surprise at the silence from across the Pyrenees.</p>"+
+		"<div class='callout'>Your alternatives are simulated. Each costs one conversation. Close to keep silent and spend it elsewhere.</div>",[
+		{label:"Defend the right to choose",small:"Freedom +5 · trust +2 · keep your preferred candidate private",fn:answer("witness")},
+		{label:"Seek a second from the Iberian benches",small:chance+"% chance of freedom +12 and court pressure −4. A refusal costs exposure +5 and court pressure +4.",fn:answer("iberia")},
+		{label:"Make Rampolla the test",small:"Rally support at the cost of court pressure +4. Reach "+Math.max(1,S.lastCounts.rampolla||0)+" votes on V for freedom +10 and stature +5. Fall short and lose 4 freedom, gaining 7 exposure.",fn:answer("rally")}
+	]);
 }
 function renderObjective(){
 	const player=ID[S.playerId];
@@ -2177,7 +2248,8 @@ function renderMeters(){
 	});
 }
 function renderRace(host,counts,limit){
-	const rows=sortedCounts(counts).slice(0,limit||8);
+	const ranked=sortedCounts(counts);
+	const rows=ranked.slice(0,limit||8);
 	const race=el("div",{class:"race"});
 	rows.forEach(function(row,index){
 		race.appendChild(el("div",{class:"race-row"+(index===0 ? " lead" : "")},
@@ -2187,6 +2259,8 @@ function renderRace(host,counts,limit){
 		));
 	});
 	host.appendChild(race);
+	const other=ranked.slice(rows.length).reduce((sum,row)=>sum+row.count,0);
+	if(other||counts._blank)host.appendChild(el("div",{class:"board-note"},"Other candidates "+other+" · Blank "+(counts._blank||0)));
 }
 function renderSounding(host,sounding){
 	const box=el("div",{class:"sounding"});
@@ -2511,7 +2585,7 @@ function showSartoCrisis(continuation){
 		if(continuation)continuation();
 	};
 	if(S.playerId==="sarto"){
-		showModal("The burden reaches you","<p>Twenty-seven names have been written for you. A candidacy you solicited would look false; an absolute refusal may prolong the vacancy.</p>",[
+		showModal("The burden reaches you","<p>You have "+(S.lastCounts.sarto||0)+" votes. A candidacy you solicited would look false. An absolute refusal may prolong the vacancy.</p>",[
 			{label:"Submit if the College insists",small:"Accept only as a cross; preserve reluctance and allow the coalition to grow.",fn:function(){after("submit")}},
 			{label:"Ask Satolli to speak for your consent",small:"A trusted intermediary makes acceptance credible without a personal campaign.",fn:function(){after("press")}},
 			{label:"Refuse without qualification",small:"Protect humility at the cost of your candidacy and perhaps the settlement.",fn:function(){after("refuse")}}
@@ -2638,7 +2712,7 @@ function performBallot(candidateId){
 function scrutinyRows(record,counts,showDelta){
 	const previous=S.history.find(function(entry){return entry.ballot===record.ballot-1});
 	const values=counts||record.counts;
-	return sortedCounts(values).slice(0,12).map(function(row){
+	return sortedCounts(values).filter(row=>row.count>0).map(function(row){
 		const old=previous ? (previous.counts[row.id]||0) : 0;
 		const delta=row.count-old;
 		const deltaText=showDelta ? (previous ? (delta>0?"+":"")+delta : "—") : "";
@@ -2661,7 +2735,15 @@ function smokeMarkup(record){
 function showScrutiny(record,advance){
 	const gap=Math.max(0,THRESHOLD-record.leaderCount);
 	let comparison="";
-	if(record.historical)comparison="<details class='historical-comparison'><summary>Historical comparison: documented aggregate totals</summary><p>These are the published candidate totals for the historical scrutiny, not a recovered identity-level roll and not the count generated in this playthrough.</p><p><b>Record:</b> "+esc(record.historical)+"</p></details>";
+	if(HISTORICAL_COUNTS[record.ballot]){
+		const rows=["rampolla","gotti","sarto"].map(id=>{
+			const actual=record.counts[id]||0, recorded=HISTORICAL_COUNTS[record.ballot][id];
+			return "<tr><th scope='row'>"+esc(ID[id].short)+"</th><td>"+actual+"</td><td>"+recorded+"</td><td>"+signedMetric(actual-recorded)+"</td></tr>";
+		}).join("");
+		comparison="<details class='historical-comparison'><summary>Compare this scrutiny with 1903</summary>"+
+			"<table><thead><tr><th>Candidate</th><th>Game</th><th>1903</th><th>Gap</th></tr></thead><tbody>"+rows+"</tbody></table>"+
+			"<p>Published aggregate counts for the three leading candidacies. Accounts differ over some scattered and blank papers. <a href='"+MATHIEU_1903+"' target='_blank' rel='noopener'>Read the 1904 account</a>.</p></details>";
+	}
 	const html="<div class='scrutiny-count-host'><div class='callout'>The scrutators unfold anonymous papers. The public aggregate builds below; voter identities remain sealed until the conclave ends.</div><div class='count-progress' role='status' aria-live='polite'>The first paper is brought to the table.</div><div class='count-tools'><button type='button' class='count-skip'>Show full count</button></div><div class='race-head'><span>Candidate</span><span></span><span>Votes</span><span>Change</span></div><div class='race'></div></div>";
 	const overlay=showModal("Scrutiny "+roman(record.ballot),html,[],"wide",{mandatory:true});
 	const host=overlay.querySelector(".scrutiny-count-host");
@@ -2672,7 +2754,7 @@ function showScrutiny(record,advance){
 		return hash32(S.seed+"|scrutiny-order|"+record.ballot+"|"+a.voter)-hash32(S.seed+"|scrutiny-order|"+record.ballot+"|"+b.voter);
 	});
 	const running={};
-	let index=0,blank=0,finished=false,timer=null;
+	let index=0,finished=false,timer=null;
 	function paint(){
 		race.innerHTML=scrutinyRows(record,running,false);
 	}
@@ -2680,6 +2762,7 @@ function showScrutiny(record,advance){
 		if(finished)return;
 		finished=true;
 		if(timer)clearTimeout(timer);
+		const blank=record.counts._blank||0;
 		host.innerHTML="<div class='scrutiny-grid'><div><div class='threshold'>"+esc(record.date)+" · "+(gap ? gap+" short of election" : "election reached")+"</div><div class='race-head'><span>Candidate</span><span></span><span>Votes</span><span>Change</span></div><div class='race'>"+scrutinyRows(record,record.counts,true)+"</div><div class='count-progress'>Count complete · "+record.votes.length+" papers"+(blank?" · "+blank+" blank":"")+"</div></div>"+
 			"<div>"+smokeMarkup(record)+"<p class='dim'>The modelled aggregate count is public. Every individual simulated ballot remains under seal until the conclave ends; the historical individual votes are largely unknown.</p></div></div>"+comparison;
 		const actions=el("div",{class:"choices"});
@@ -2697,8 +2780,7 @@ function showScrutiny(record,advance){
 	function reveal(){
 		if(finished)return;
 		const vote=ordered[index];
-		if(vote.candidate==="_blank")blank++;
-		else running[vote.candidate]=(running[vote.candidate]||0)+1;
+		if(vote.candidate!=="_blank")running[vote.candidate]=(running[vote.candidate]||0)+1;
 		index++;
 		progress.textContent="Paper "+index+" of "+ordered.length+(vote.candidate==="_blank" ? " · blank" : " · "+ID[vote.candidate].short);
 		paint();
@@ -2777,6 +2859,7 @@ function validateSavedState1903(data){
 	if(!savedRecord1903(data.momentum)||!IDS.every(function(id){return Number.isFinite(data.momentum[id])}))return false;
 	if(!savedRecord1903(data.profileMods)||!IDS.every(function(id){return savedRecord1903(data.profileMods[id])&&Object.values(data.profileMods[id]).every(Number.isFinite)}))return false;
 	if(!savedRecord1903(data.flags)||!savedRecord1903(data.player)||!Array.isArray(data.history)||data.history.length!==data.ballotNo||!data.history.every(savedBallot1903)||!Array.isArray(data.log)||data.log.length>1500)return false;
+	if(data.flags.protest!==undefined&&(!["witness","iberia","rally"].includes(data.flags.protest)||!data.flags.vetoDelivered||data.ballotNo<4))return false;
 	if(!savedRecord1903(data.colloquies)||!savedRecord1903(data.personalPersuasion))return false;
 	for(const voterId of Object.keys(data.colloquies)){
 		const entry=data.colloquies[voterId];
@@ -2824,7 +2907,6 @@ function loadSavedState(){
 		return data;
 	}catch(error){
 		SAVE_READ_ERROR=true;
-		try{localStorage.removeItem(SAVE_KEY)}catch(ignore){}
 		return null;
 	}
 }
@@ -2874,8 +2956,8 @@ function startPicked(){
 }
 function endBody1903(winner,player,papalName){
 	let body="<p>The sealed identity flaps are not needed: no decisive self-vote exists. <b>"+esc(winner.name)+"</b> accepts and takes the name <b>"+esc(papalName)+"</b>.</p>";
-	if(winner.id==="sarto")body+="<p>This is the historical outcome: the diocesan outsider overtakes both the Secretary of State and the organised curial alternative. As Pius X, Sarto will abolish the claimed right of exclusion in <i>Commissum nobis</i>.</p>";
-	else if(winner.id==="rampolla")body+="<p>This is the great 1903 counterfactual: the College has answered Franz Joseph by electing the excluded man. The Leonian course survives, but the new pontificate begins inside a European diplomatic storm.</p>";
+	if(winner.id==="sarto")body+="<p>"+(papalName==="Pius X"?"The College chooses the historical pope and name.":"The College chooses Sarto, who takes a different name in your conclave.")+" In 1904, as Pius X, Sarto forbade cardinals to convey a secular veto in <i>Commissum nobis</i>.</p>";
+	else if(winner.id==="rampolla")body+="<p>"+(S.flags.vetoDelivered?"The College has answered Franz Joseph by electing the very man he tried to exclude.":"The Secretary of State has secured the tiara without facing a public veto.")+" The Leonian course survives.</p>";
 	else body+="<p>This is an alternate 1903. The historical Sarto transfer has been displaced by a College willing to entrust the post-Leonian Church to "+esc(winner.short)+".</p>";
 	if(winner.id===player.id)body+="<p>You have won the tiara yourself. Your public programme and the debts of interpretation around it now become government.</p>";
 	else body+="<p>You played as <b>"+esc(player.name)+"</b>. Your private objective was <i>"+esc(S.player.objective.title)+"</i>.</p>";
@@ -3016,7 +3098,7 @@ function wire(){
 	$("#exportLog").addEventListener("click",exportChronicle);
 	$("#allYears").addEventListener("click",function(){location.href="./index.html"});
 	if(loadSavedState())$("#resumeBtn").classList.remove("hidden");
-	if(SAVE_READ_ERROR)setTimeout(function(){toast("The saved conclave was unreadable and has been discarded.")},0);
+	if(SAVE_READ_ERROR)setTimeout(function(){toast("The saved conclave was unreadable. It remains in this browser until you save another game.")},0);
 	renderModeExplanation();
 	renderSelect();
 }

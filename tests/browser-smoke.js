@@ -477,7 +477,11 @@ async function checkStickyChooser(browser, baseUrl, file) {
 	const { context, page, pageErrors } = await preparePage(browser, { width: 390, height: 844 });
 	try {
 		await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
-		await page.locator("#selgrid > *").first().click();
+		const card = page.locator("#selgrid > *").first();
+		if (file === "october-1978.html") {
+			await card.press("Enter");
+			assert(await card.evaluate(el => el === document.activeElement && el.getAttribute("aria-pressed") === "true"), file + " lost focus on keyboard selection");
+		} else await card.click();
 		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 		const hit = await page.evaluate(() => {
 			const button = document.getElementById("startbtn");
@@ -498,6 +502,19 @@ async function checkMay2025Start(browser, baseUrl) {
 	try {
 		await page.goto(`${baseUrl}/${file}`, { waitUntil: "domcontentloaded" });
 		await page.locator("#selgrid .pick").first().waitFor();
+		await page.locator("#btnRules0").click();
+		for (const key of ["Tab", "Shift+Tab", "Shift+Tab", "Tab"]) {
+			await page.keyboard.press(key);
+			assert(await page.evaluate(() => document.querySelector("#modalbox").contains(document.activeElement)), "Rules lost focus");
+		}
+		await page.keyboard.press("Escape");
+		await page.locator("#btnResume0").click();
+		assert(await page.locator("#codein:focus").count(), "Resume opened outside its text area");
+		await page.locator("#codein").fill("incomplete");
+		await page.locator("#codego").click();
+		await page.locator("#modalcontent [role=alert]").waitFor();
+		assert(await page.locator("#codein:focus").inputValue() === "incomplete", "Invalid code was lost");
+		await page.keyboard.press("Escape");
 		assert(await page.locator("#selgrid .pick").count() === 133 && await page.locator("#selgrid .selection-portrait img").count() === 133, `${file}: chooser does not render all 133 portraits`);
 		await page.locator("#selgrid .selection-portrait img").first().waitFor({ state: "visible" });
 		assert(await page.locator("#selgrid .selection-portrait img").first().evaluate((image) => image.complete && image.naturalWidth > 0), `${file}: first chooser portrait failed to load`);
@@ -522,6 +539,15 @@ async function checkMay2025Start(browser, baseUrl) {
 		assert(await dossierButton.evaluate((element) => document.activeElement === element), `${file}: dossier focus was not restored`);
 		const duplicateIds = await page.evaluate(() => [...document.querySelectorAll("[id]")].map((element) => element.id).filter((id, index, ids) => ids.indexOf(id) !== index));
 		assert(duplicateIds.length === 0, `${file}: duplicate DOM IDs: ${[...new Set(duplicateIds)].join(", ")}`);
+		await page.locator("#btnCode").click();
+		const code = await page.locator("#saveout:focus").inputValue();
+		await page.reload({waitUntil:"domcontentloaded"});
+		await page.locator("#btnResume0").click();
+		await page.locator("#codein").fill(code);
+		await page.locator("#codego").click();
+		await page.locator("#tab-stage:focus").waitFor();
+		await page.locator("#btnCode").click();
+		assert(await page.locator("#saveout").inputValue() === code, "Resuming changed the game");
 		assert(pageErrors.length === 0, `${file}: browser error after starting: ${pageErrors.join("; ")}`);
 	} finally {
 		await context.close();

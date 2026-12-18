@@ -168,6 +168,9 @@ input,select{font-family:var(--serif);font-size:.95rem;color:var(--paper);backgr
 .lock.turned .key{opacity:1;transform:rotate(0)}
 #lockCandidate{font-family:var(--display);font-weight:500;font-size:1.06rem;color:var(--paper);margin:0 0 .35rem}
 #lockCandidate b{color:var(--gold-bright)}
+.coalition-plan{font-size:.9rem;border-bottom:1px solid var(--line);padding:.3rem 0}
+.coalition-plan summary{color:var(--gold-bright);cursor:pointer}
+.coalition-plan button{display:block;width:100%;margin:.3rem 0;text-align:left}
 #board{overflow:auto;max-height:200px;display:flex;flex-direction:column;gap:.28rem}
 .brow{display:grid;grid-template-columns:1fr repeat(6,2rem);gap:.15rem;align-items:center;font-size:.85rem}
 .brow .bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1251,6 +1254,14 @@ function beginScrutiny(S,rawPlayerPicks){
 	if(S.pending)throw new Error("A matter is still before you");
 	const playerPicks=validatePlayerPicks(S,rawPlayerPicks||[]);
 	const ballotNumber=S.ballotNo+1;
+	const joint=S.flags.jointAccession;
+	if(joint){
+		delete S.flags.jointAccession;
+		if(!playerPicks.includes(joint.target)){
+			adjustMetric(S,"trust",-6);
+			addLog(S,"Your paper omits <b>"+ID[joint.target].short+"</b>. The waiting bench folds its instrument away. Trust falls by six.","warn");
+		}
+	}
 	const votes=[];
 	COLLEGES.forEach(function(college){
 		const quotas=forecastCollegeQuotas(S,college.key,ballotNumber);
@@ -1295,6 +1306,17 @@ function beginScrutiny(S,rawPlayerPicks){
 	if(ballotNumber===1){
 		addLog(S,"No accession is permitted at the first scrutiny; the cedulae are carried to the stove and burnt. The afternoon is left to talk.","","Wednesday 10 November · after the scrutiny");
 		return finalizeScrutiny(S,record,null,null);
+	}
+	if(joint&&playerPicks.includes(joint.target)){
+		const supporter=collegeMembers(joint.college)
+			.filter(m=>m.id!==S.playerId&&accessionLegal(S,record,m.id,joint.target))
+			.sort((a,b)=>utility(S,b.id,joint.target)-utility(S,a.id,joint.target))[0];
+		if(supporter&&addAccession(S,record,supporter.id,joint.target)){
+			addLog(S,"As your name is read, <b>"+supporter.short+"</b> rises for <b>"+ID[joint.target].short+"</b>. The bench honours its undertaking.","deal",record.date);
+			S.playerStats.deals++;
+			const winner=electedNow(S,collegeTallies(record.votes,record.accessions));
+			if(winner)return finalizeScrutiny(S,record,winner,"accessio");
+		}else addLog(S,"Every eligible colleague on the promised bench already named your man. No further voice can be added.","event",record.date);
 	}
 	return accessionPhase(S,record);
 }
@@ -1434,7 +1456,6 @@ function unanimitySweep(S,record,target){
 		if(member.id===S.playerId&&!S.playerAcceded&&!alreadyNamesTarget(record,S.playerId,target))return;
 		if(accessionLegal(S,record,member.id,target))addAccession(S,record,member.id,target);
 	});
-	S.flags.unanimous=true;
 }
 function openAccessions(S,record){
 	const perCollege=collegeTallies(record.votes,record.accessions);
@@ -1534,6 +1555,11 @@ function continueAfterCascadeChoice(S,choice){
 }
 
 /* ---------- finalization ---------- */
+function unanimousSupport1417(record,winnerId){
+	const supporters=new Set(record.votes.filter(v=>v.candidate.includes(winnerId)).map(v=>v.voter));
+	for(const a of record.accessions)if(a.to===winnerId)supporters.add(a.from);
+	return IDS.every(id=>id===winnerId||supporters.has(id));
+}
 function finalizeScrutiny(S,record,winnerId,via){
 	S.pendingBallot=null;
 	record.counts=countVotes(record.votes,record.accessions);
@@ -1555,6 +1581,7 @@ function finalizeScrutiny(S,record,winnerId,via){
 	if(winnerId){
 		S.over=true;
 		S.electedId=winnerId;
+		S.flags.unanimous=unanimousSupport1417(record,winnerId);
 		S.electedVia=via||"scrutiny";
 		if(!S.flags.finalLockCollege){
 			/* The lock that turned last: the college with the thinnest margin over its threshold. */
@@ -1617,6 +1644,7 @@ function resolveDecision(S,choice){
 	if(!S.pending)return false;
 	const key=S.pending.key;
 	if(key==="holdout"||key==="cascade"){
+		if(choice!=="accede"&&choice!==(key==="holdout"?"refuse":"hold"))return false;
 		continueAfterCascadeChoice(S,choice);
 		return true;
 	}
@@ -1880,6 +1908,16 @@ function actionEmbassy(S,collegeKey,targetId){
 	adjustMetric(S,"trust",-1);
 	addLog(S,"The "+COLLEGE_KEY[collegeKey].label+" receives your embassy with perfect courtesy and perfect deafness.","");
 	return {ok:false};
+}
+function arrangeJointAccession(S,college,target){
+	if(S.mode!=="open"||S.ap<2||S.flags.jointAccession||S.ballotNo<1||S.playerId===target)return false;
+	const route=coalitionRoutes(S).find(r=>r.id===target);
+	if(!route||!route.needs.some(n=>n.college===college)||!spendAP(S))return false;
+	spendAP(S);
+	S.flags.jointAccession={college:college,target:target};
+	adjustMetric(S,"exposure",4);
+	addLog(S,"The "+COLLEGE_KEY[college].label+" will send one free voice to <b>"+ID[target].short+"</b> at the next accession, provided your paper names him.","deal");
+	return true;
 }
 function actionProgramme(S,programmeKey){
 	const programme=PROGRAMMES.filter(function(entry){return entry.key===programmeKey})[0];
@@ -2163,7 +2201,7 @@ function sameCountMap1417(a,b){
 	for(const id of keys)if(Number(a[id]||0)!==Number(b[id]||0))return false;
 	return true;
 }
-function savedBallot1417(record,index){
+function savedBallot1417(record,index,pending=false){
 	if(!savedRecord1417(record)||record.ballot!==index+1||record.electors!==ELECTORS.length||!Array.isArray(record.votes)||record.votes.length!==ELECTORS.length||!Array.isArray(record.accessions))return false;
 	const voters=new Set();
 	for(const entry of record.votes){
@@ -2178,7 +2216,9 @@ function savedBallot1417(record,index){
 		if(direct.candidate.includes(accession.to))return false;
 		accessionVoters.add(accession.from);
 	}
-	return sameCountMap1417(record.counts,countVotes(record.votes,record.accessions))&&savedRecord1417(record.colleges)&&savedRecord1417(record.locks)&&(record.leaderId===null||ID[record.leaderId]);
+	// Before the floor closes the roll is complete, but the tally has not been published.
+	const unpublished=pending&&savedRecord1417(record.counts)&&!Object.keys(record.counts).length;
+	return (unpublished||sameCountMap1417(record.counts,countVotes(record.votes,record.accessions)))&&savedRecord1417(record.colleges)&&savedRecord1417(record.locks)&&(record.leaderId===null||ID[record.leaderId]);
 }
 function validateSavedState(data){
 	if(!savedRecord1417(data)||data.version!==1||typeof data.seed!=="string"||!data.seed||!ID[data.playerId]||!["historical","open"].includes(data.mode))return false;
@@ -2192,10 +2232,16 @@ function validateSavedState(data){
 	}))return false;
 	if(!savedRecord1417(data.intel)||!Object.entries(data.intel).every(function(entry){return ID[entry[0]]&&Number.isInteger(entry[1])&&entry[1]>=1&&entry[1]<=3}))return false;
 	if(!savedRecord1417(data.personalPressure)||!savedRecord1417(data.flags)||!savedRecord1417(data.playerStats)||!savedRecord1417(data.player))return false;
-	if(!Array.isArray(data.history)||data.history.length!==data.ballotNo||!data.history.every(savedBallot1417)||!Array.isArray(data.log)||data.log.length>1500||!Array.isArray(data.intelLedger))return false;
+	const joint=data.flags.jointAccession;
+	if(joint&&(data.mode!=="open"||data.over||data.ballotNo<1||data.pendingBallot||data.playerId===joint.target||!IDS.includes(joint.target)||!COLLEGES.some(c=>c.key===joint.college)))return false;
+	if(!Array.isArray(data.history)||data.history.length!==data.ballotNo||!data.history.every((record,index)=>savedBallot1417(record,index))||!Array.isArray(data.log)||data.log.length>1500||!Array.isArray(data.intelLedger))return false;
 	if(data.history.length&&!sameCountMap1417(data.lastCounts,data.history[data.history.length-1].counts))return false;
 	if(data.pending!==null&&data.pending!==undefined&&!savedRecord1417(data.pending))return false;
-	if(data.pendingBallot!==null&&data.pendingBallot!==undefined&&!savedBallot1417(data.pendingBallot,data.ballotNo))return false;
+	const awaitingAccession=!!data.pending&&["holdout","cascade"].includes(data.pending.key);
+	if(awaitingAccession){
+		if(data.over||data.electedId||!IDS.includes(data.pending.target)||!savedBallot1417(data.pendingBallot,data.ballotNo,true))return false;
+		if(!accessionLegal(data,data.pendingBallot,data.playerId,data.pending.target))return false;
+	}else if(data.pendingBallot!=null)return false;
 	if(data.electedId!==null&&!ID[data.electedId])return false;
 	if(data.over&&!data.electedId)return false;
 	return true;
@@ -2213,8 +2259,9 @@ function loadSaved(){
 		if(!raw)return null;
 		const parsed=JSON.parse(raw);
 		if(!validateSavedState(parsed))throw new Error("Invalid saved conclave");
+		if(parsed.over&&parsed.history.length)parsed.flags.unanimous=unanimousSupport1417(parsed.history.at(-1),parsed.electedId);
 		return parsed;
-	}catch(_){UI.saveError=true;clearSave();return null}
+	}catch(_){UI.saveError=true;return null}
 }
 
 /* ---------- selection screen ---------- */
@@ -2496,6 +2543,7 @@ function renderMeters(){
 	});
 }
 function lockSubject(){
+	if(S.pendingBallot&&S.pending)return S.pending.target;
 	if(S.history.length)return S.history[S.history.length-1].leaderId;
 	return null;
 }
@@ -2503,14 +2551,17 @@ function renderLocks(){
 	const locksBox=$("locks");
 	locksBox.innerHTML="";
 	const subject=lockSubject();
-	$("lockLabel").textContent=S.history.length ? "after scrutiny "+roman(S.ballotNo) : "before the first scrutiny";
+	const live=S.pendingBallot;
+	const tallies=live?collegeTallies(live.votes,live.accessions):S.lastColleges;
+	const counts=live?countVotes(live.votes,live.accessions):S.lastCounts;
+	$("lockLabel").textContent=live?"accession · scrutiny "+roman(live.ballot):S.history.length ? "after scrutiny "+roman(S.ballotNo) : "before the first scrutiny";
 	$("lockCandidate").innerHTML=subject
-		? "Front-runner: <b>"+escapeHtml(ID[subject].short)+"</b> — "+(S.lastCounts[subject]||0)+" of "+ELECTORS.length+" cedulae"
+		? (live?"On the floor":"Front-runner")+" · <b>"+escapeHtml(ID[subject].short)+"</b> — "+(counts[subject]||0)+" supporters"
 		: "No scrutiny has yet been read. Six locks wait: 16 cardinals, and 4 of each nation's 6.";
 	COLLEGES.forEach(function(college){
 		const need=thresholdFor(S,college.key);
 		const size=college.size;
-		const have=subject&&S.lastColleges[college.key] ? (S.lastColleges[college.key][subject]||0) : 0;
+		const have=subject&&tallies[college.key] ? (tallies[college.key][subject]||0) : 0;
 		const turned=have>=need;
 		const lock=el("div","lock"+(turned ? " turned" : ""));
 		lock.setAttribute("title",college.label+": "+have+" of "+need+" needed (bench of "+size+")");
@@ -2527,10 +2578,57 @@ function renderLocks(){
 		locksBox.appendChild(lock);
 	});
 }
+// Use only names read aloud and published accessions. A low total can
+// conceal a candidate with a much shorter route through the six colleges.
+function coalitionRoutes(S){
+	return sortedCounts(S.lastCounts).map(row=>{
+		const needs=COLLEGES.map(c=>{
+			const have=(S.lastColleges[c.key]||{})[row.id]||0;
+			const missing=Math.max(0,thresholdFor(S,c.key)-have);
+			const local=collegeOf(S.playerId)===c.key;
+			return {college:c.key,missing:missing,local:local,chance:accessChance(S,c.key)*(local?1:.92)};
+		}).filter(n=>n.missing).sort((a,b)=>a.missing-b.missing||b.chance-a.chance);
+		return {id:row.id,count:row.count,missing:needs.reduce((sum,n)=>sum+n.missing,0),needs:needs};
+	}).sort((a,b)=>a.missing-b.missing||b.count-a.count);
+}
+function renderCoalitionPlan(board){
+	if(S.pending||S.over||!S.history.length)return;
+	const routes=coalitionRoutes(S).filter(r=>r.id!==S.playerId&&r.needs.length).slice(0,3);
+	if(!routes.length)return;
+	const plan=el("details","coalition-plan");
+	plan.appendChild(el("summary","","Whose six majorities are closest?"));
+	plan.appendChild(elHTML("p","hint","The <a href='https://www.csun.edu/~hcfll004/SV1417.html' target='_blank' rel='noopener noreferrer'>Constance record</a> describes a separate count for each bench. These gaps use the last reading. Spend one action to ask the nearest uncommitted bench for support. The odds measure a successful hearing."));
+	const offer=S.mode==="open"&&!S.flags.jointAccession;
+	if(offer)plan.appendChild(el("p","hint","Adimari spoke for twenty at the historical accession. In this model, spend two actions and gain 4 exposure for a joint undertaking. Name the man next time and one eligible colleague will accede if needed. Break your word and lose 6 trust."));
+	for(const r of routes){
+		const n=r.needs[0];
+		const option=el("button","",ID[r.id].short+" · "+r.missing+" short across "+r.needs.length+" "+(r.needs.length===1?"bench":"benches")+" · "+(n.local?"Caucus ":"Visit ")+COLLEGE_KEY[n.college].label+" ("+Math.round(n.chance*100)+"%)");
+		option.type="button";option.disabled=S.ap<=0;
+		option.addEventListener("click",function(){
+			const result=actionEmbassy(S,n.college,r.id);
+			if(!result)return;
+			saveState();renderAll();
+			toast(result.ok?"Your case for "+ID[r.id].short+" gained ground.":"The bench declined your approach.");
+		});
+		plan.appendChild(option);
+		if(offer){
+			const joint=el("button","gold","Arrange joint accession for "+ID[r.id].short+" · 2 actions");
+			joint.type="button";joint.disabled=S.ap<2;
+			joint.addEventListener("click",function(){
+				if(!arrangeJointAccession(S,n.college,r.id))return;
+				saveState();renderAll();
+				toast("Remember "+ID[r.id].short+" on your next paper.");
+			});
+			plan.appendChild(joint);
+		}
+	}
+	board.appendChild(plan);
+}
 function renderBoard(){
 	const board=$("board");
 	board.innerHTML="";
-	$("boardLabel").textContent=S.history.length ? "cedulae by bench" : "";
+	$("boardLabel").textContent=S.history.length ? (S.pendingBallot?"previous scrutiny":"cedulae by bench") : "";
+	renderCoalitionPlan(board);
 	if(!S.history.length){
 		board.appendChild(el("div","hint","The contest board fills once the first cedulae are read aloud."));
 		return;
@@ -2557,6 +2655,7 @@ function renderPressure(){
 	lines.push(["English bloc",S.flags.blocBroken ? "broken — six consciences" : "holding for "+ID[blocTargetNow(S)].short]);
 	lines.push(["Your programme",S.flags.playerProgramme ? PROGRAMMES.filter(function(p){return p.key===S.flags.playerProgramme})[0].label : "none published"]);
 	if(S.flags.endorsedId)lines.push(["Your promoted name",ID[S.flags.endorsedId].short]);
+	if(S.flags.jointAccession)lines.push(["Joint accession",COLLEGE_KEY[S.flags.jointAccession.college].label+" · "+ID[S.flags.jointAccession.target].short]);
 	lines.push(["Scrutinies held",String(S.ballotNo)+" of "+MAX_SCRUTINIES]);
 	lines.forEach(function(pair){
 		const line=el("div","pline");
@@ -2594,6 +2693,17 @@ const DECISION_COPY={
 		options:[["fast","Invoke the fast","Embrace the rigour unasked: hunger, offered to God, is also an argument."],["refuse","Resist it","Starved men choose badly. Keep the kitchens open and the tempers even."]]
 	}
 };
+function accessionBrief(S){
+	const r=S.pendingBallot,target=S.pending.target,own=collegeOf(S.playerId);
+	const counts=collegeTallies(r.votes,r.accessions);
+	const have=counts[own][target]||0,need=thresholdFor(S,own);
+	const gaps=COLLEGES.map(c=>{
+		const missing=thresholdFor(S,c.key)-(counts[c.key][target]||0)-(c.key===own?1:0);
+		return missing>0?c.label+" "+missing:null;
+	}).filter(Boolean);
+	return COLLEGE_KEY[own].label+" · Your voice moves "+ID[target].short+" from "+have+" to "+(have+1)+" here ("+need+" needed). "+
+		(gaps.length?"Still short before anyone else rises — "+gaps.join(", ")+".":"Your voice completes the six majorities.");
+}
 function renderDecision(){
 	const box=$("decision");
 	box.innerHTML="";
@@ -2603,6 +2713,7 @@ function renderDecision(){
 		const target=ID[S.pending.target];
 		box.appendChild(el("h3","","The sixth lock — one cardinal short"));
 		box.appendChild(elHTML("p","","Fifteen cardinals and every nation stand for <b>"+escapeHtml(target.short)+"</b>. Sixteen are needed. Of the whole hall only you and "+escapeHtml(S.playerId==="fillastre" ? "de Foix" : "Fillastre")+" have acceded to no one — and the other man is looking at you. Fillastre's own daybook will record what you say next."));
+		box.appendChild(el("p","hint",accessionBrief(S)));
 		box.appendChild(decisionOptions([["accede","Accedimus nos duo","\u201cFor the consummation of this work and the union of the Church, we two accede.\u201d End the Schism."],["refuse","Refuse","The College is not a battering-ram for the nations. Let the moment pass — and bear what follows."]]));
 		return;
 	}
@@ -2610,6 +2721,7 @@ function renderDecision(){
 		const target=ID[S.pending.target];
 		box.appendChild(el("h3","","The accession is running"));
 		box.appendChild(elHTML("p","","Cedula by cedula the hall is passing to <b>"+escapeHtml(target.short)+"</b>. Your own vote stands as written; you may rise and accede to him, once, or hold your peace and let the scrutiny close over your silence."));
+		box.appendChild(el("p","hint",accessionBrief(S)));
 		box.appendChild(decisionOptions([["accede","Accede to "+target.short,"Rise, be counted, and share whatever this morning becomes."],["hold","Hold your peace","Your cedula stays as written. Let others make this pope."]]));
 		return;
 	}
@@ -2828,6 +2940,11 @@ function doScrutiny(){
 			limitCount.textContent=UI.picks.length+" of 3 names selected";
 			if(!UI.picks.length)chosen.appendChild(el("span","hint","Blank cedula"));
 			UI.picks.forEach(function(id){chosen.appendChild(el("span","pickchip",ID[id].short))});
+			if(S.flags.jointAccession){
+				const joint=S.flags.jointAccession;
+				chosen.appendChild(el("p","hint",COLLEGE_KEY[joint.college].label+" expects "+ID[joint.target].short+" on this paper. "+
+					(UI.picks.includes(joint.target)?"You have included him.":"Omitting him costs 6 trust.")));
+			}
 		}
 		chooser=appendFilterableChooser(body,{excludeSelf:true,isSelected:function(id){return UI.picks.indexOf(id)>=0},onPick:function(id){
 			const index=UI.picks.indexOf(id);
@@ -3211,7 +3328,7 @@ function wire(){
 	$("startbtn").addEventListener("click",startGame);
 	$("resumeBtn").addEventListener("click",resumeGame);
 	if(loadSaved())$("resumeBtn").classList.remove("hidden");
-	if(UI.saveError)setTimeout(function(){toast("The saved conclave was unreadable and has been discarded.")},0);
+	if(UI.saveError)setTimeout(function(){toast("Could not read the save. It remains in storage until a new game replaces it.")},0);
 	$("rosterSearch").addEventListener("input",function(){UI.rosterSearch=$("rosterSearch").value||"";renderRoster()});
 	$("manualBtn").addEventListener("click",openRules);
 	$("saveBtn").addEventListener("click",function(){saveState();toast("Sealed. You may close the shutters; the conclave keeps.")});

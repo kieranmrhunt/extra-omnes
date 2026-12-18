@@ -293,7 +293,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
   <div class="coverbar">
     <button class="btn" id="btnRules0">Rules &amp; sources</button>
     <label class="mono small" for="seed">seed</label>
-    <input type="text" id="seed" size="10" value="" placeholder="habemus">
+    <input type="text" id="seed" size="10" maxlength="4096" value="" placeholder="habemus">
     <button class="btn" id="btnResume0">Resume from code</button>
   </div>
   <hr class="rule">
@@ -339,6 +339,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
     <div class="view on" id="v-stage" role="tabpanel" aria-labelledby="tab-stage">
       <div class="scenehead"><h2 id="sceneTitle"></h2><span class="slotchip" id="slotchip"></span></div>
       <p class="scenedesc" id="sceneDesc"></p>
+      <div id="notebook" aria-live="polite" tabindex="-1"></div>
       <div class="actions" id="actionsBox"></div>
       <div class="feed" id="feed"></div>
     </div>
@@ -791,14 +792,25 @@ function keyedUnit(seed,label){return hashSeed(String(seed)+"|"+String(label))/4
 let G = null;
 
 function newGame(playerKey, seedStr){
+  G=createGame(playerKey,seedStr);
+  return G;
+}
+function createGame(playerKey,seedStr){
   const electors = buildElectors();
   const byKey = {}; electors.forEach(e=>byKey[e.key]=e);
   if(!byKey[playerKey]) throw new Error("Unknown elector: "+playerKey);
-  const rng0 = mulberry32(hashSeed(seedStr||"habemus"));
+  const initialSeed=hashSeed(seedStr||"habemus");
+  let rng0 = mulberry32(initialSeed);
   let rngN = 0;
   const rng = ()=>{ rngN++; return rng0(); };
   rng.count = ()=>rngN;
-  rng.burn = (n)=>{ while(rngN<n) rng(); };
+  // Mulberry32 adds the same 32-bit increment on each draw. Seek directly
+  // so an imported draw count can never trigger a long replay loop.
+  rng.restore = n=>{
+    if(!Number.isSafeInteger(n)||n<rngN||n>0xffffffff)throw new Error("Invalid random position");
+    rng0=mulberry32((initialSeed+Math.imul(n,0x6D2B79F5))>>>0);
+    rngN=n;
+  };
   const st = {
     seed: seedStr||"habemus",
     rng,
@@ -823,6 +835,7 @@ function newGame(playerKey, seedStr){
     sal: {mig:.30,soc:.34,lit:.22,gov:.40,fin:.30,abu:.30,syn:.34,eva:.40,dip:.36,int:.24,cli:.20,fam:.26},
     energy:8, ambition:0, communion:70, impact:0, gravBonus:0, papBonus:0,
     marks:{}, log:[], ticker:[], chron:[], knownVotes:{},
+    choices:{}, advocacy:{}, interventions:{},
     smoke:{state:"cold", label:"The chimney is cold.", sub:"Installed by the Vatican fire brigade, 2 May.", crowd:"—"},
     pope:null, popeName:null, electedIx:null, electedBallot:null, awaitAccept:false, over:false, ended:null,
     consBloc:null, prevoIdent:null,
@@ -859,7 +872,6 @@ function newGame(playerKey, seedStr){
     if(me.syn&&e.syn&&rng()<0.4)k=1;
     if(k){st.met[e.ix]=1; if(rng()<0.7)st.read[e.ix]=1; st.trust[e.ix]=0.6+rng()*0.6;}
   });
-  G = st;
   return st;
 }
 function shuffle(a,rng){for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
@@ -900,6 +912,10 @@ function alignmentWithPlayer(candidateIx,st=G){
 }
 
 /* ---------- scrutiny ---------- */
+function eligibleName(st,ix){
+  if(st.marks.refused&&ix===st.player)return false;
+  return !st.runoff||ix===st.runoff.a||ix===st.runoff.b;
+}
 function computeBallot(opts){
   const st=G, o=opts||{};
   const bn = st.ballots.filter(b=>!b.void).length+1;
@@ -916,12 +932,12 @@ function computeBallot(opts){
     let pick=-1;
     if(i===st.player && hasPlayerVote) pick=o.playerVote;
     // the documented pact: the hard-conservative core enters pre-committed to Erdő for the first scrutiny
-    if(pick<0 && st.pactActive && bn===1 && !st.runoff && i!==erdo && st.electors[i].lean<=-0.5) pick=erdo;
+    if(pick<0 && st.pactActive && bn===1 && !st.runoff && i!==erdo && eligibleName(st,erdo) && st.electors[i].lean<=-0.5) pick=erdo;
     if(pick<0){
       let best=-1e9;
       const cands = eligible || null;
       const consider=(j)=>{
-        if(j===i) return;
+        if(j===i||!eligibleName(st,j)) return;
         let u = baseUtility(st,i,j);
         if(st.pactActive && bn===1 && j===erdo){
           const L=st.electors[i].lean;
@@ -941,7 +957,6 @@ function computeBallot(opts){
     }
     if(!Number.isInteger(pick)||pick<0||pick>=N||pick===i) throw new Error("Ballot engine produced an illegal vote");
     counts[pick]++;
-    st.lastVote[i]=pick;
     roll.push({voter:st.electors[i].key,candidate:st.electors[pick].key});
   }
   const ballot={n:bn, number:bn, counts, roll, void:false, electors:roll.length, threshold:threshNow()};
@@ -954,7 +969,7 @@ function validatePlayerVote(st,vote,explicit){
   if(barred){if(vote!==null)throw new Error("A runoff candidate has no active voice");return true;}
   if(!Number.isInteger(vote)||vote<0||vote>=N)throw new Error("Player vote is not a known elector");
   if(vote===st.player)throw new Error("No cardinal may vote for himself");
-  if(st.runoff&&vote!==st.runoff.a&&vote!==st.runoff.b)throw new Error("Vote is outside the runoff");
+  if(!eligibleName(st,vote))throw new Error("The candidate is ineligible");
   return true;
 }
 function assertBallotRecord(st,b){
@@ -964,7 +979,7 @@ function assertBallotRecord(st,b){
   b.roll.forEach(v=>{
     const voter=st.byKey[v.voter],candidate=st.byKey[v.candidate];
     if(!voter||!candidate||voter.key===candidate.key||voters.has(voter.key))throw new Error("Illegal ballot roll");
-    if(st.runoff&&(candidate.ix!==st.runoff.a&&candidate.ix!==st.runoff.b))throw new Error("Illegal runoff candidate");
+    if(!eligibleName(st,candidate.ix))throw new Error("Ineligible candidate");
     if(st.runoff&&(voter.ix===st.runoff.a||voter.ix===st.runoff.b))throw new Error("Runoff candidate cast a vote");
     voters.add(voter.key);recount[candidate.ix]++;
   });
@@ -984,6 +999,7 @@ function runScrutiny(playerVote){
   if(!st||st.over||st.phase==="done")throw new Error("The election is over");
   if(st.awaitAccept||st.electedIx!=null)throw new Error("An election awaits acceptance");
   if(!["eve1","am","pm"].includes(st.session))throw new Error("A scrutiny is not currently legal");
+  if(st.session==="eve1"&&st.eve1Skipped)throw new Error("The College adjourned until morning");
   if(sessionBallotsLeft()<=0)throw new Error("This scrutiny session is complete");
   const explicit=playerVote!==undefined;
   const b=computeBallot(explicit?{playerVote}:{});
@@ -1003,6 +1019,8 @@ function runScrutiny(playerVote){
     st.votedFor.push({n:b.n,who:playerEntry?st.byKey[playerEntry.candidate].ix:null,void:true});
     return runScrutiny(playerVote); // immediate redo
   }
+  // Only a valid roll can establish a preference for the following scrutiny.
+  for(const v of b.roll)st.lastVote[st.byKey[v.voter].ix]=st.byKey[v.candidate].ix;
   b.elected=winner!=null;
   b.winnerId=winner==null?null:st.electors[winner].key;
   st.ballots.push(b);
@@ -1140,6 +1158,8 @@ function conclaveMealIntro(kind){
         }
       }
     }
+  } else if(kind==="dinner"&&st.cDay===1&&st.eve1Skipped){
+    logCard("mod","Dinner before the first vote","With no count to trade, the tables are working from impressions. A whispered name may still change the opening ballot.");
   } else if(kind==="dinner"&&st.cDay===1){
     logCard("doc","Dinner on the first night","Thin soup and hard arithmetic. The first count is passed from table to table in murmurs — no notes, nothing written — and every camp learns the same lesson at the same moment: nobody is close, and somebody unexpected is real.");
   } else {
@@ -1180,12 +1200,17 @@ function resumeAfterPause(){
   if(st.pendingRunoff){st.pendingRunoff=false;startRunoffNext();}
   st.session="am";st.slots=1;st.slot=0;
 }
+function runoffPair(st){
+  const last=st.ballots.find(b=>b.n===34&&!b.void);
+  // Preserve the ranking from the last unrestricted scrutiny after a refusal.
+  const ranked=st.electors.map(e=>e.ix).filter(i=>!st.marks.refused||i!==st.player);
+  ranked.sort((a,b)=>last.counts[b]-last.counts[a]||a-b);
+  return {a:ranked[0],b:ranked[1]};
+}
 function startRunoffNext(){
   const st=G;
-  const lb=[...st.ballots].reverse().find(b=>!b.void);
-  const t=lb.top;
-  st.runoff={a:t[0].ix,b:t[1].ix};
-  logCard("doc","The runoff rule","Thirty-four valid scrutinies and the required pauses later: from now the ballot lies only between "+cardName(st.electors[t[0].ix])+" and "+cardName(st.electors[t[1].ix])+". Neither may vote. Two-thirds of the 131 active voters is still required. There is no further rule after this one.");
+  st.runoff=runoffPair(st);
+  logCard("doc","The runoff rule","Thirty-four valid scrutinies and the required pauses later: from now the ballot lies only between "+cardName(st.electors[st.runoff.a])+" and "+cardName(st.electors[st.runoff.b])+". Neither may vote. Two-thirds of the 131 active voters is still required. There is no further rule after this one.");
 }
 
 /* ---------- election & finale ---------- */
@@ -1251,11 +1276,15 @@ function acceptElection(accepted, chosenName){
   st.awaitAccept=false;
   if(!accepted){
     logCard("player","'Non accepto.'","A silence like a dropped chalice. It is your right; it has been done; it is remembered for centuries when it is done. The scrutinies must begin again, and every eye in the chapel now weighs you differently — some with awe, a few with fury.");
-    for(let i=0;i<N;i++)st.C[i*N+st.player]-=3.0;
     const last=[...st.ballots].reverse().find(b=>!b.void);
     if(last){last.declined=true;last.accepted=false;}
     st.electedIx=null; st.electedBallot=null; st.marks.refused=true; st.communion=clamp(st.communion-6,0,100);
-    if(sessionBallotsLeft()<=0)endSession();
+    if(st.runoff){
+      st.runoff=runoffPair(st);
+      logCard("mod","The next eligible name","You withdraw from consideration and regain your vote. The two highest remaining names from scrutiny 34 now face one another.");
+    }
+    if(last&&PAUSE_BALLOTS.includes(last.n)&&!st.pauseHandled.includes(last.n))st.pauseDue=last.n;
+    if(st.pauseDue!=null||sessionBallotsLeft()<=0)endSession();
     return;
   }
   st.pope=st.player; st.popeName=chosenName||"Leo XIV";
@@ -1270,13 +1299,13 @@ function finishGame(){
   if(st.smoke.state!=="white")st.smoke={state:"white",label:"White smoke",sub:"Habemus Papam.",crowd:"150,000"};
   computeScore();
 }
-function computeScore(){
-  const st=G;
+function computeScore(st=G){
   const me=st.electors[st.player];
   const P=st.electors[st.pope];
   const myVotesPeak = Math.max(0,...st.ballots.filter(b=>!b.void).map(b=>b.counts[st.player]||0));
   const affinity = Math.max(0,Math.round(100-26*Math.abs(me.lean-P.lean)));
-  const infl = Math.min(100,Math.round(st.impact*10 + (st.pope===st.player?40:0)));
+  const influence=(st.advocacy[P.key]||0)+P.tags.reduce((sum,t)=>sum+(st.interventions[t]||0),0);
+  const infl = Math.min(100,Math.round(influence*10 + (st.pope===st.player?40:0)));
   const comm = Math.max(0,Math.min(100,Math.round(st.communion - Math.max(0,st.electedBallot-6)*2)));
   const ambPen = st.ambition>=6&&st.pope!==st.player ? 12 : 0;
   const total = clamp(Math.round(0.4*affinity+0.3*infl+0.3*comm) - ambPen + (st.marks.refused?4:0),0,100);
@@ -1308,11 +1337,17 @@ function actIntervene(topic){
   st.gravBonus+=0.3; st.electors[st.player].grav=Math.min(10,me.grav+0.3);
   st.energy=Math.max(0,st.energy-1);
   if(me.tags.includes(topic)) st.ambition=Math.min(10,st.ambition+1);
-  st.impact += winnerTagAlignmentPreview(topic);
+  st.interventions[topic]=(st.interventions[topic]||0)+0.4;
+  st.impact+=0.4;
   logCard("player","You speak in the aula","Five minutes at the microphone on "+TAG_NAMES[topic]+". "+(me.it?"Fluent Roman Italian; the hall follows every clause.":"You speak through the translation lag and lose the second row — the tax every non-Italian pays here.")+" The theme rises a little in the College's common mind.");
   spendSlot();
 }
-function winnerTagAlignmentPreview(topic){ return 0.4; }
+function creditAdvocacy(st,ix,amount){
+  if(!amount)return;
+  const key=st.electors[ix].key;
+  st.advocacy[key]=(st.advocacy[key]||0)+amount;
+  st.impact+=amount;
+}
 function actCoffee(){
   const st=G; const unmet=[];
   for(let i=0;i<N;i++) if(!st.met[i]&&i!==st.player) unmet.push(i);
@@ -1346,14 +1381,15 @@ function actAdvance(candIx){
   const st=G;
   let moved=0;
   for(let i=0;i<N;i++){
-    if(i===st.player||!st.met[i])continue;
+    if(i===st.player||i===candIx||!st.met[i])continue;
     const t=st.trust[i]||0;
     if(t>0.5){ st.C[i*N+candIx]+=0.22*t; moved++; }
   }
   st.trust.forEach((v,i)=>{if(v>0)st.trust[i]=Math.max(0.2,v-0.08);});
   st.ambition=Math.min(10, st.ambition+(candIx===st.player?3:0.5));
   st.energy=Math.max(0,st.energy-1);
-  st.impact+=1.2; st.lastAdvocated=candIx;
+  if(moved)creditAdvocacy(st,candIx,1.2);
+  st.lastAdvocated=candIx;
   logCard("player","You advance a name","Never a campaign — canvassing is anathema — merely 'sharing a discernment' about "+cardName(st.electors[candIx])+" with "+moved+" electors who trust your judgement. The word 'cordata' is for other people's efforts.");
   spendSlot();
 }
@@ -1379,9 +1415,12 @@ function actPray(){
 }
 /* conclave meal actions */
 function actSound(ix){
-  const st=G; meetElector(ix,true); st.knownVotes[ix]=true;
-  const lv=st.lastVote[ix];
+  const st=G; meetElector(ix,true);
   const E=st.electors[ix];
+  const last=[...st.ballots].reverse().find(b=>!b.void);
+  const entry=last&&last.roll.find(v=>v.voter===E.key);
+  const lv=entry?st.byKey[entry.candidate].ix:-1;
+  if(entry)st.knownVotes[ix]={n:last.n,who:lv};
   let msg;
   if(lv>=0) msg=E.surname+" holds your eye a moment, then names his man: he has been writing "+cardName(st.electors[lv])+".";
   else msg=E.surname+" speaks of discernment and says nothing at all, charmingly.";
@@ -1391,7 +1430,7 @@ function actSound(ix){
 function actPersuade(ix,candIx){
   const st=G; const t=st.trust[ix]||0.3;
   st.C[ix*N+candIx]+=0.85*t; st.trust[ix]=Math.max(0.2,t-0.15);
-  st.impact+=0.5;
+  creditAdvocacy(st,candIx,0.5);
   logCard("player","Across the table","Quietly, over the water jug, you make the case for "+cardName(st.electors[candIx])+" to "+cardName(st.electors[ix])+". He listens the way men listen when the thing is nearly decided and they want permission.");
   spendSlot();
 }
@@ -1399,13 +1438,18 @@ function actRelease(candIx){
   const st=G;
   let moved=0;
   for(let i=0;i<N;i++){ if(st.lastVote[i]===st.player){ st.C[i*N+candIx]+=1.6; st.C[i*N+st.player]-=1.0; moved++; } }
-  st.impact+=moved*0.4; st.communion=clamp(st.communion+2,0,100); st.ambition=Math.max(0,st.ambition-2);
+  creditAdvocacy(st,candIx,moved*0.4); st.communion=clamp(st.communion+2,0,100); st.ambition=Math.max(0,st.ambition-2);
   logCard("player","You release your votes","To each man who has been writing your name: gratitude, and a direction. 'Go to "+cardName(st.electors[candIx])+".' "+moved+" ballots are yours to give away, which is the only way to keep them.");
   spendSlot();
 }
 function makeSounding(st=G){
   const agg=new Float32Array(N);
-  for(let i=0;i<N;i++){let best=-1e9,pick=-1;for(let j=0;j<N;j++){if(j===i)continue;const u=baseUtility(st,i,j);if(u>best){best=u;pick=j;}}agg[pick]++;}
+  for(let i=0;i<N;i++){
+    if(st.runoff&&eligibleName(st,i))continue;
+    let best=-1e9,pick=-1;
+    for(let j=0;j<N;j++){if(j===i||!eligibleName(st,j))continue;const u=baseUtility(st,i,j);if(u>best){best=u;pick=j;}}
+    agg[pick]++;
+  }
   const known=Array.from(st.met).filter(Boolean).length;
   const width=Math.max(2,Math.round(9*(1-known/N)));
   return {known,width,rows:tally(agg).slice(0,5).map(x=>({id:st.electors[x.ix].key,low:Math.max(0,x.v-width),high:Math.min(N,x.v+width)}))};
@@ -1439,6 +1483,76 @@ function applyFx(fx){
     });
   }
 }
+// The briefings attest to the subjects. The note, meetings and their effects
+// are fictional. The choices ledger keeps both decisions across a reload.
+const AULA_BRIEFS=[
+  {topic:"abu",label:"Safeguarding",question:"Who will hear a survivor when the complaint concerns a bishop?"},
+  {topic:"fin",label:"Financial accountability",question:"Who will explain to ordinary donors where their money went?"},
+  {topic:"eva",label:"Mission",question:"How will a young person who has left the Church be heard?"}
+];
+const AULA_SOURCES={
+  10:"https://press.vatican.va/content/salastampa/en/comunicazioni/2025/05/02/250502a.html",
+  13:"https://press.vatican.va/content/salastampa/en/comunicazioni/2025/05/05/250505a.html"
+};
+function briefContacts(st,topic){
+  // A financial specialist may be the player. Invite a governance specialist
+  // to fill the second seat if only one other finance specialist remains.
+  return st.electors.filter(e=>e.ix!==st.player&&(e.tags.includes(topic)||(topic==="fin"&&e.tags.includes("gov"))))
+    .sort((a,b)=>Number(b.tags.includes(topic))-Number(a.tags.includes(topic))||st.read[a.ix]-st.read[b.ix]||st.trust[a.ix]-st.trust[b.ix]||a.ix-b.ix).slice(0,2);
+}
+function takeBrief(step,index){
+  const st=G;
+  if(st.phase!=="act1"||!Number.isInteger(index)||Object.hasOwn(st.choices,step))return false;
+  if(step==="note"&&st.day===10&&AULA_BRIEFS[index]){
+    const brief=AULA_BRIEFS[index];
+    st.choices.note=index;
+    logCard("player","A question for Monday",brief.question);
+    return true;
+  }
+  const brief=AULA_BRIEFS[st.choices.note];
+  if(step!=="follow"||st.day!==13||!brief||st.slot>=st.slots||![0,1].includes(index))return false;
+  const topic=brief.topic;
+  if(index===0){
+    if(st.energy<1)return false;
+    actIntervene(topic);
+    st.sal[topic]=Math.min(1,st.sal[topic]+0.10);
+    logCard("player","At the microphone",brief.question+" Three days of preparation give the issue another ten points of attention, up to 100.");
+  }else{
+    const contacts=briefContacts(st,topic);
+    contacts.forEach(e=>meetElector(e.ix,true));
+    spendSlot();
+    st.communion=Math.min(100,st.communion+2);
+    logCard("player","A conversation in the interval",contacts.map(cardName).join(" and ")+" stay behind to talk it through. You gain a reading of both men, their trust and two points of communion, up to 100.");
+  }
+  st.choices.follow=index;
+  return true;
+}
+function briefHTML(st){
+  const b=AULA_BRIEFS[st.choices.note], route=st.choices.follow;
+  if(!b&&(st.day!==10||st.phase!=="act1"))return "";
+  const url=AULA_SOURCES[st.day>=13?13:10];
+  const source=`<a href="${url}" target="_blank" rel="noopener noreferrer">Holy See briefing, ${st.day>=13?"5":"2"} May ↗</a>`;
+  const button=(step,i,label,disabled=false)=>`<button class="btn sm" data-brief="${step}" data-option="${i}" ${disabled?"disabled":""}>${esc(label)}</button>`;
+  let body;
+  if(!b){
+    body=`<p>Twenty-five cardinals spoke this morning. Abuse, financial scandals and the work of evangelisation all came up. Which question will you prepare for Monday?</p><div class="choices">${AULA_BRIEFS.map((x,i)=>button("note",i,x.label)).join("")}</div><p class="small">Optional · choose today for free · keep one action on 5 May</p>`;
+  }else{
+    let outcome=route===0?"You raised it before the College.":route===1?"You pursued it in private.":"The note stayed in your pocket.";
+    if(st.phase==="act1"&&st.day<13)outcome="Keep one action on Monday 5 May to follow up.";
+    if(st.phase==="act1"&&st.day===13&&route==null&&st.slot<st.slots){
+      outcome=`The morning discussion turns to mission. You have a choice before the afternoon session. Each route costs one action.
+        <div class="choices">${button("follow",0,"Speak in the aula · −1 energy · stronger intervention (+10 attention)",st.energy<1)}
+        ${button("follow",1,"Listen to "+briefContacts(st,b.topic).map(e=>e.surname).join(" and ")+" · learn their views · +2 communion")}</div>`;
+    }
+    if(st.over){
+      const pope=st.electors[st.pope];
+      outcome+=" "+esc(pope.surname)+(pope.tags.includes(b.topic)?" shares that priority in the simulation.":" has different priorities in the simulation.");
+    }
+    body=`<p><b>${esc(b.label)}</b> · College attention ${Math.round(st.sal[b.topic]*100)}/100</p><p><i>${esc(b.question)}</i></p><div style="margin-top:6px">${outcome}</div>`;
+  }
+  return `<div class="card model"><div class="k"><span class="tag">Modelled · Your notebook</span></div>${body}<p class="small">${source}</p></div>`;
+}
+
 function fireDayEvents(){
   const st=G;
   EVENTS_ACT1.filter(ev=>ev.d===st.day).forEach(ev=>{
@@ -1450,10 +1564,14 @@ function fireDayEvents(){
 }
 function chooseEventOption(evId,optIx){
   const ev=EVENTS_ACT1.find(e=>e.id===evId);
+  if(!ev||!ev.choice||G.phase!=="act1"||ev.d!==G.day||Object.hasOwn(G.choices,evId))return false;
+  if(!Number.isInteger(optIx)||!ev.choice.opts[optIx])return false;
   const o=ev.choice.opts[optIx];
+  G.choices[evId]=optIx;
   applyFx(o.fx);
   if(o.fx&&o.fx.mark==="francisman"){ G.energy=Math.max(0,G.energy-1); }
   logCard("player",ev.t+" — your part",o.note);
+  return true;
 }
 
 /* ---------- log ---------- */
@@ -1483,6 +1601,28 @@ function endDay(){
 }
 
 /* ---------- save codes ---------- */
+function migrateLegacy2025(st){
+  if(!st.choices){
+    st.choices={};
+    // Pre-update rolls could contain votes for a player who had declined.
+    // Keep the signed history, but never extend that exception to a new vote.
+    if(st.marks.refused)st.legacyRolls=st.ballots.filter(b=>!b.void).length;
+    for(const event of EVENTS_ACT1.filter(ev=>ev.choice)){
+      const response=st.log.find(c=>c.t===event.t+" — your part");
+      if(!response)continue;
+      const index=event.choice.opts.findIndex(o=>o.note===response.b);
+      if(index!==-1)st.choices[event.id]=index;
+    }
+  }
+  // Older saves do not identify the causes behind the aggregate impact value.
+  st.advocacy??={};
+  st.interventions??={};
+  st.knownVotes??={};
+  for(const ix of Object.keys(st.knownVotes)){
+    if(typeof st.knownVotes[ix]==="boolean")delete st.knownVotes[ix];
+  }
+  if(st.runoff&&st.marks.refused)st.runoff=runoffPair(st);
+}
 function saveCode(){
   const o=serializeGame(G);
   return btoa(unescape(encodeURIComponent(JSON.stringify(o))));
@@ -1494,6 +1634,7 @@ function serializeGame(st=G){
     version:SAVE_VERSION,seed:st.seed,player:st.electors[st.player].key,rngCount:st.rng.count(),
     phase:st.phase,day:st.day,slot:st.slot,slots:st.slots,cDay:st.cDay,session:st.session,sessionQueue:cloneData(st.sessionQueue),
     energy:st.energy,ambition:st.ambition,communion:st.communion,impact:st.impact,gravBonus:st.gravBonus,papBonus:st.papBonus,
+    legacyRolls:st.legacyRolls||0,choices:cloneData(st.choices),advocacy:cloneData(st.advocacy),interventions:cloneData(st.interventions),
     pactActive:st.pactActive,voidUsed:st.voidUsed,avelineDone:st.avelineDone,lunchDone:st.lunchDone,runoff:cloneData(st.runoff),
     exhortations:st.exhortations,pauseHandled:cloneData(st.pauseHandled),pauseDue:st.pauseDue,pendingRunoff:st.pendingRunoff,
     marks:cloneData(st.marks),sal:cloneData(st.sal),C:sparseFloat32(st.C),CSize:N*N,lastVote:Array.from(st.lastVote),
@@ -1510,61 +1651,158 @@ function serializeGame(st=G){
     paps:st.electors.map(e=>e.pap),gravs:st.electors.map(e=>e.grav)
   };
 }
+const MAX_SAVE_CODE_LENGTH=8*1024*1024;
+const saveRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+const saveInt=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+const saveText=(value,max)=>typeof value==="string"&&value.length<=max;
+function validEventLog(cards){
+  return Array.isArray(cards)&&cards.length<=4096&&cards.every(c=>{
+    if(!saveRecord(c)||!["doc","mod","player"].includes(c.tag)||!saveText(c.t,512)||!saveText(c.when,256)||!saveText(c.b,8192))return false;
+    return !c.choiceEv||EVENTS_ACT1.some(ev=>ev.choice&&ev.id===c.choiceEv.id);
+  });
+}
+function validElectionRecord(o){
+  const player=ELECTORS.find(e=>e.key===o.player).ix;
+  const ids=new Map(ELECTORS.map(e=>[e.key,e.ix]));
+  let n=0,voidSeen=false,refused=false,elected=null,lastDay=0;
+  const valid=[];
+  const lastVote=Array(N).fill(-1);
+  if(o.ballots.length!==o.votedFor.length||o.ballots.length>512)return false;
+  // Infer the restricted pair from the last unrestricted roll. Withdrawal
+  // changes later ballots only, never the already signed record.
+  const legacy=o.choices==null?o.ballots.length:(o.legacyRolls??0);
+  if(!saveInt(legacy,0,o.ballots.length))return false;
+  const pair=(withdrawn=refused)=>runoffPair({ballots:valid,electors:ELECTORS,marks:{refused:withdrawn},player});
+  for(const [i,b] of o.ballots.entries()){
+    const v=o.votedFor[i];
+    if(elected!==null||!saveRecord(b)||b.n!==n+1||b.number!==b.n||v.n!==b.n)return false;
+    if(!saveInt(b.day,Math.max(1,lastDay),o.cDay)||!["eve1","am","pm"].includes(b.session))return false;
+    lastDay=b.day;
+    if(typeof b.void!=="boolean"||typeof b.declined!=="boolean"||!saveRecord(v))return false;
+    if(b.accepted!=null&&typeof b.accepted!=="boolean")return false;
+    if((b.session==="eve1")!==(b.day===1)||b.day===1&&o.eve1Skipped)return false;
+    if(!b.void&&valid.filter(r=>r.day===b.day&&r.session===b.session).length>=(b.day===1?1:2))return false;
+    const restricted=n>=34?pair(refused&&b.n>legacy):null;
+    const active=restricted?N-2:N;
+    if(b.electors!==active||b.threshold!==Math.ceil(active*2/3)||!Array.isArray(b.roll))return false;
+    if(!Array.isArray(b.counts)||b.counts.length!==N||!b.counts.every(x=>saveInt(x,0,active)))return false;
+    if(b.void){
+      if(voidSeen||b.n!==4||b.paperCount!==134||b.roll.length||b.counts.some(Boolean)||!v.void||b.elected||b.winnerId||i===o.ballots.length-1)return false;
+      voidSeen=true;
+      continue;
+    }
+    if(b.roll.length!==active||v.void)return false;
+    const voters=new Set(),counts=new Array(N).fill(0);
+    for(const vote of b.roll){
+      const from=ids.get(vote.voter),to=ids.get(vote.candidate);
+      if(from==null||to==null||from===to||voters.has(from))return false;
+      if(restricted&&((to!==restricted.a&&to!==restricted.b)||from===restricted.a||from===restricted.b))return false;
+      if(refused&&to===player&&b.n>legacy)return false;
+      voters.add(from);counts[to]++;lastVote[from]=to;
+    }
+    if(v.who!==(voters.has(player)?lastVote[player]:null)||counts.some((x,j)=>x!==b.counts[j]))return false;
+    const winner=counts.findIndex(x=>x>=b.threshold);
+    if(b.elected!==(winner>=0)||b.winnerId!==(winner<0?null:ELECTORS[winner].key))return false;
+    if(b.declined){
+      if(winner!==player||b.accepted!==false)return false;
+      refused=true;
+    }else if(winner>=0)elected=winner;
+    valid.push(b);n++;
+  }
+  if(!!o.marks.refused!==refused||o.voidUsed!==voidSeen||lastVote.some((x,i)=>x!==o.lastVote[i]))return false;
+  if(o.runoff){
+    if(n<34||!saveRecord(o.runoff))return false;
+    const names=pair(o.choices!=null&&refused);
+    if(o.runoff.a!==names.a||o.runoff.b!==names.b)return false;
+  }else if(n>34)return false;
+  if(o.exhortations!==o.pauseHandled.length||o.pauseHandled.some((x,i)=>x!==PAUSE_BALLOTS[i]||x>n))return false;
+  if(o.pauseDue!=null&&(o.pauseDue!==n||!PAUSE_BALLOTS.includes(n)))return false;
+  if(o.session==="pause"&&(!n||!o.pauseHandled.includes(n)))return false;
+  if(o.pendingRunoff!==(n===34&&o.session==="pause"))return false;
+  if(o.runoff!=null&&!saveRecord(o.runoff))return false;
+  if(o.pauseHandled.length!==PAUSE_BALLOTS.filter(boundary=>boundary<n||boundary===n&&o.pauseDue==null&&elected==null).length)return false;
+  if(o.electedIx!==elected||o.over!==(o.phase==="done"))return false;
+  if(o.phase==="act1"&&(n||o.cDay||o.session!==null))return false;
+  if(o.phase!=="act1"&&(!o.cDay||!o.session))return false;
+  if(o.over){
+    if(elected===null||o.awaitAccept||o.pope!==elected||o.electedBallot!==n||!saveText(o.popeName,128)||!o.popeName)return false;
+  }else{
+    if(o.pope!=null||o.popeName!=null)return false;
+    // The engine also exports a snapshot between counting and endSession().
+    if(o.awaitAccept?(elected!==player||o.electedBallot!==n):o.electedBallot!=null)return false;
+    if(elected!==null&&o.session!==valid.at(-1).session)return false;
+  }
+  for(const [ix,k] of Object.entries(o.knownVotes)){
+    if(!saveInt(+ix,0,N-1)||String(+ix)!==ix)return false;
+    if(typeof k==="boolean"&&o.choices==null)continue;
+    if(!saveRecord(k)||!saveInt(k.n,1,n)||!saveInt(k.who,0,N-1))return false;
+    if(!valid[k.n-1].roll.some(v=>v.voter===ELECTORS[ix].key&&ids.get(v.candidate)===k.who))return false;
+  }
+  return true;
+}
 function validateSavedState(o){
   try{
-    if(!o||o.version!==SAVE_VERSION||typeof o.seed!=="string"||!ELECTORS.some(e=>e.key===o.player))return false;
-    if(!Number.isInteger(o.rngCount)||o.rngCount<0||!["act1","conclave","done"].includes(o.phase))return false;
-    if(!Number.isInteger(o.day)||o.day<1||o.day>DAYS.length||!Number.isInteger(o.cDay)||o.cDay<0)return false;
-    if(!Number.isInteger(o.slot)||!Number.isInteger(o.slots)||o.slot<0||o.slots<0||o.slot>o.slots||![null,"eve1","am","pm","lunch","dinner","pause"].includes(o.session))return false;
-    if(![o.energy,o.ambition,o.communion,o.impact].every(Number.isFinite)||o.energy<0||o.energy>10||o.ambition<0||o.ambition>10||o.communion<0||o.communion>100)return false;
-    const vectors=[[o.lastVote,N],[o.met,N],[o.trust,N],[o.read,N],[o.paps,N],[o.gravs,N]];
-    if(vectors.some(([v,n])=>!Array.isArray(v)||v.length!==n||v.some(x=>!Number.isFinite(x))))return false;
-    if(o.CSize!==N*N||!Array.isArray(o.C)||o.C.some(pair=>!Array.isArray(pair)||pair.length!==2||!Number.isInteger(pair[0])||pair[0]<0||pair[0]>=N*N||!Number.isFinite(pair[1]))||new Set(o.C.map(pair=>pair[0])).size!==o.C.length)return false;
-    if(o.lastVote.some(x=>!Number.isInteger(x)||x< -1||x>=N)||o.met.some(x=>x!==0&&x!==1)||o.read.some(x=>x!==0&&x!==1))return false;
-    if(o.trust.some(x=>x<0||x>3)||o.paps.some(x=>x<0||x>100)||o.gravs.some(x=>x<0||x>10))return false;
-    if(!o.sal||Object.keys(TAG_NAMES).some(key=>!Number.isFinite(o.sal[key])||o.sal[key]<0||o.sal[key]>1))return false;
-    if(!Array.isArray(o.ballots)||!Array.isArray(o.votedFor)||!Array.isArray(o.log)||!Array.isArray(o.chron)||!Array.isArray(o.pauseHandled))return false;
-    if(o.runoff&&(!Number.isInteger(o.runoff.a)||!Number.isInteger(o.runoff.b)||o.runoff.a===o.runoff.b||o.runoff.a<0||o.runoff.b<0||o.runoff.a>=N||o.runoff.b>=N))return false;
-    const byId=new Map(ELECTORS.map(e=>[e.key,e]));
-    for(const b of o.ballots){
-      if(!b||!Number.isInteger(b.n)||!Array.isArray(b.counts)||b.counts.length!==N||b.counts.some(x=>!Number.isInteger(x)||x<0))return false;
-      if(!Array.isArray(b.roll)||![131,133].includes(b.electors)||b.threshold!==Math.ceil(b.electors*2/3))return false;
-      const total=b.counts.reduce((a,v)=>a+v,0);
-      if(b.void){if(b.roll.length||total!==0||b.paperCount!==134)return false;continue;}
-      if(b.roll.length!==b.electors||total!==b.electors)return false;
-      const voters=new Set(),recount=new Array(N).fill(0);
-      for(const vote of b.roll){
-        const voter=byId.get(vote.voter),candidate=byId.get(vote.candidate);
-        if(!voter||!candidate||voter.key===candidate.key||voters.has(voter.key))return false;
-        if(b.electors===131&&(!o.runoff||(candidate.ix!==o.runoff.a&&candidate.ix!==o.runoff.b)||voter.ix===o.runoff.a||voter.ix===o.runoff.b))return false;
-        voters.add(voter.key);recount[candidate.ix]++;
-      }
-      if(recount.some((v,i)=>v!==b.counts[i]))return false;
-      if(b.elected&&(!byId.has(b.winnerId)||b.counts[byId.get(b.winnerId).ix]<b.threshold))return false;
+    if(!saveRecord(o)||o.version!==SAVE_VERSION||!saveText(o.seed,4096)||!o.seed||!ELECTORS.some(e=>e.key===o.player))return false;
+    if(!saveInt(o.rngCount,0,0xffffffff)||!["act1","conclave","done"].includes(o.phase))return false;
+    if(!saveInt(o.day,1,DAYS.length)||!saveInt(o.cDay,0,1024)||!saveInt(o.slots,0,4)||!saveInt(o.slot,0,o.slots))return false;
+    if(![null,"eve1","am","pm","lunch","dinner","pause"].includes(o.session))return false;
+    if(![o.energy,o.ambition,o.communion,o.impact,o.gravBonus,o.papBonus,o.kSev].every(Number.isFinite)||o.energy<0||o.energy>10||o.ambition<0||o.ambition>10||o.communion<0||o.communion>100)return false;
+    for(const key of ["pactActive","voidUsed","avelineDone","lunchDone","pendingRunoff","awaitAccept","over","pactFray","prevRead","oversleepPending","eve1Asked","eve1Skipped","tickerSealed"]){
+      if(typeof o[key]!=="boolean")return false;
     }
-    if(o.pope!=null&&(!Number.isInteger(o.pope)||o.pope<0||o.pope>=N))return false;
-    if(o.electedIx!=null&&(!Number.isInteger(o.electedIx)||o.electedIx<0||o.electedIx>=N))return false;
-    if(o.phase==="done"&&(!o.over||o.pope==null||!o.score))return false;
-    if(o.over&&o.phase!=="done")return false;
-    if(o.awaitAccept&&(o.phase!=="conclave"||o.electedIx==null))return false;
-    return true;
+    if([o.lastVote,o.met,o.trust,o.read,o.paps,o.gravs].some(v=>!Array.isArray(v)||v.length!==N||!v.every(Number.isFinite)))return false;
+    if(o.CSize!==N*N||!Array.isArray(o.C)||o.C.length>N*N||o.C.some(p=>!Array.isArray(p)||p.length!==2||!saveInt(p[0],0,N*N-1)||!Number.isFinite(Math.fround(p[1])))||new Set(o.C.map(p=>p[0])).size!==o.C.length)return false;
+    if(o.met.some(x=>x!==0&&x!==1)||o.read.some(x=>x!==0&&x!==1))return false;
+    if(o.trust.some(x=>x<0||x>3)||o.paps.some(x=>x<0||x>100)||o.gravs.some(x=>x<0||x>10))return false;
+    if(!saveRecord(o.sal)||Object.keys(o.sal).length!==Object.keys(TAG_NAMES).length||Object.keys(TAG_NAMES).some(key=>!Number.isFinite(o.sal[key])||o.sal[key]<0||o.sal[key]>1))return false;
+    if(!saveRecord(o.marks)||!Object.values(o.marks).every(x=>typeof x==="boolean")||!saveRecord(o.knownVotes))return false;
+    if(!validEventLog(o.log)||!validEventLog(o.chron)||!Array.isArray(o.ballots)||!Array.isArray(o.votedFor)||!Array.isArray(o.pauseHandled))return false;
+    if(!saveRecord(o.smoke)||!["cold","black","white"].includes(o.smoke.state)||![o.smoke.label,o.smoke.sub,o.smoke.crowd].every(x=>saveText(x,1024)))return false;
+    if(o.lastAdvocated!=null&&!saveInt(o.lastAdvocated,0,N-1))return false;
+    if(o.choices!==undefined){
+      if(!saveRecord(o.choices)||!saveRecord(o.advocacy)||!saveRecord(o.interventions))return false;
+      for(const [id,i] of Object.entries(o.choices)){
+        if(id==="note"&&o.day>=10&&saveInt(i,0,AULA_BRIEFS.length-1))continue;
+        if(id==="follow"&&o.day>=13&&o.choices.note!=null&&saveInt(i,0,1))continue;
+        const ev=EVENTS_ACT1.find(e=>e.id===id);
+        if(!ev?.choice||ev.d>o.day||!saveInt(i,0,ev.choice.opts.length-1))return false;
+      }
+      for(const [key,amount] of Object.entries(o.advocacy)){
+        if(!ELECTORS.some(e=>e.key===key)||!Number.isFinite(amount)||amount<0)return false;
+      }
+      for(const [key,amount] of Object.entries(o.interventions)){
+        if(!Object.hasOwn(TAG_NAMES,key)||!Number.isFinite(amount)||amount<0)return false;
+      }
+    }else if(o.advocacy!==undefined||o.interventions!==undefined)return false;
+    return validElectionRecord(o);
   }catch(_){return false;}
 }
-function loadCode(code){
+function decodeGame(code){
+  if(!saveText(code,MAX_SAVE_CODE_LENGTH))throw new Error("Saved conclave is too large");
   const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
   if(!validateSavedState(o))throw new Error("Saved conclave is invalid or from another version");
-  const st=newGame(o.player,o.seed);
-  const fields=["phase","day","slot","slots","cDay","session","sessionQueue","energy","ambition","communion","impact","gravBonus","papBonus",
+  const st=createGame(o.player,o.seed);
+  const fields=["legacyRolls","phase","day","slot","slots","cDay","session","energy","ambition","communion","impact","gravBonus","papBonus",
     "pactActive","voidUsed","avelineDone","lunchDone","runoff","exhortations","pauseHandled","pauseDue","pendingRunoff","marks","sal","votedFor",
-    "pope","popeName","electedIx","electedBallot","awaitAccept","over","ended","score","log","chron","knownVotes","smoke","consBloc","prevoIdent",
-    "dolanPush","playerVotesHeld","grace","kSev","pactFray","prevRead","oversleepPending","eve1Asked","eve1Skipped","tickerSealed","lastAdvocated"];
-  fields.forEach(k=>{st[k]=cloneData(o[k]);});
-  st.C.fill(0);o.C.forEach(([i,v])=>{st.C[i]=v;}); st.lastVote.set(o.lastVote); st.met.set(o.met); st.trust.set(o.trust); st.read.set(o.read);
-  st.ballots=o.ballots.map(b=>{const counts=Int16Array.from(b.counts);return Object.assign({},b,{counts,top:b.void?[]:tally(counts),roll:cloneData(b.roll)});});
-  o.paps.forEach((p,i)=>st.electors[i].pap=p); o.gravs.forEach((g,i)=>st.electors[i].grav=g);
-  st.rng.burn(o.rngCount);
-  if(st.phase==="conclave"||st.phase==="done")st.tickerSealed=true;
+    "pope","popeName","electedIx","electedBallot","awaitAccept","over","log","chron","knownVotes","smoke","choices","advocacy","interventions",
+    "pactFray","prevRead","oversleepPending","eve1Asked","eve1Skipped","tickerSealed","lastAdvocated"];
+  for(const key of fields)st[key]=o[key];
+  st.C.fill(0);o.C.forEach(([i,v])=>{st.C[i]=v;});
+  st.lastVote.set(o.lastVote);st.met.set(o.met);st.trust.set(o.trust);st.read.set(o.read);
+  st.ballots=o.ballots.map(b=>{
+    const counts=Int16Array.from(b.counts);
+    return {...b,counts,top:b.void?[]:tally(counts)};
+  });
+  st.electors.forEach((e,i)=>{e.pap=o.paps[i];e.grav=o.gravs[i];});
+  migrateLegacy2025(st);
+  st.rng.restore(o.rngCount);
+  st.tickerSealed=st.phase!=="act1";
+  if(st.over)computeScore(st);
   return st;
+}
+function loadCode(code){
+  G=decodeGame(code);
+  return G;
 }
 
 /* ---------- chronicle export ---------- */
@@ -1727,6 +1965,14 @@ function showView(v){
 /* ---------- stage ---------- */
 function renderStage(){
   const st=G;
+  const notebook=$("#notebook");
+  notebook.innerHTML=st.phase==="act1"&&st.day>=10&&st.day<=13?briefHTML(st):"";
+  notebook.querySelectorAll("[data-brief]").forEach(button=>button.addEventListener("click",()=>{
+    if(takeBrief(button.dataset.brief,+button.dataset.option)){
+      renderAll();
+      notebook.focus();
+    }
+  }));
   if(st.phase==="act1"){
     const D=DAYS[st.day-1];
     $("#daychip").textContent=D.date+" · Sede Vacante";
@@ -1787,13 +2033,18 @@ function renderConclaveStage(){
   } else if(s==="am"||s==="pm"){
     title="The Sistine Chapel — "+(s==="am"?"morning":"afternoon")+" session";
     const bl=sessionBallotsLeft();
-    desc=(st.runoff?("Runoff between "+G.electors[st.runoff.a].surname+" and "+G.electors[st.runoff.b].surname+". "):"")+"Choir dress, jammed air, the smell of last night's smoke in the flue. "+(bl===2?"Two scrutinies this session, burned together if neither elects.":"One more scrutiny before the stove is lit.");
-    acts.push(actBtn("scrutiny","Proceed to the scrutiny","Write a name. The scrutineers will read all 133 aloud.","ballot "+(totalValidBallots()+1)));
+    desc=(st.runoff?("Runoff between "+G.electors[st.runoff.a].surname+" and "+G.electors[st.runoff.b].surname+". "):"")+(totalValidBallots()?"Choir dress, jammed air, the smell of smoke in the flue. ":"The chimney is still cold. ")+(bl===2?"Two scrutinies this session, burned together if neither elects.":"One more scrutiny before the stove is lit.");
+    if(s==="am"&&st.cDay===2&&bl===2&&st.slot<st.slots){
+      desc+=" You have time for one conversation before the bus leaves.";
+      if(totalValidBallots())acts.push(actBtn("sound","Sound out an elector","Ask about last night’s vote over breakfast.","1 conversation"));
+      acts.push(actBtn("persuade","Make the case","Use the morning’s only conversation to recommend one name.","1 conversation"));
+    }
+    acts.push(actBtn("scrutiny","Proceed to the scrutiny",st.runoff?"The two candidates have no vote. The scrutineers will read all 131 papers aloud.":"Write a name. The scrutineers will read all 133 aloud.","ballot "+(totalValidBallots()+1)));
   } else if(s==="lunch"||s==="dinner"){
     title="Santa Marta — "+(s==="lunch"?"lunch":"dinner");
     desc="No telephones, no notes, no witnesses but each other. The dining room is where two-thirds majorities are actually made. Actions left: "+(st.slots-st.slot)+".";
     if(st.slot<st.slots){
-      acts.push(actBtn("sound","Sound out an elector","Ask a table-mate, directly, where his pen has been going."," 1 action"));
+      if(totalValidBallots())acts.push(actBtn("sound","Sound out an elector","Ask a table-mate, directly, where his pen has been going."," 1 action"));
       acts.push(actBtn("persuade","Make the case","Argue one candidate to one elector, spending trust.","1 action"));
       const myVotes=lastCounts()[st.player]||0;
       if(myVotes>=3)acts.push(actBtn("release","Release your votes","Direct the "+myVotes+" men writing your name toward another.","1 action"));
@@ -1919,7 +2170,7 @@ function askPapalName(){
   <p>Tradition asks the name first and explains it later. Leo would honour the social doctrine of Leo XIII, in a new industrial revolution; Francis II is a promise; Pius XIII is a different promise.${feast?` <b>${esc(feast.name)}</b> is the election-day choice for ${esc(feast.saint)} on ${esc(feast.date)}.`:""}</p>
   <div class="pickerlist">${names.map(n=>`<button data-n="${n}"${feast&&n===feast.name?' class="feast-name"':''}><span class="nm">${n}${feast&&n===feast.name?" · feast":""}</span></button>`).join("")}
   </div>
-  <div class="coverbar" style="margin-top:10px"><label class="visually-hidden" for="customName">Another papal name</label><input type="text" id="customName" placeholder="Or another name…"><button class="btn" id="customGo">Take this name</button></div>`);
+  <div class="coverbar" style="margin-top:10px"><label class="visually-hidden" for="customName">Another papal name</label><input type="text" id="customName" maxlength="128" placeholder="Or another name…"><button class="btn" id="customGo">Take this name</button></div>`);
   document.querySelectorAll("#modalcontent .pickerlist button").forEach(b=>b.addEventListener("click",()=>{closeModal();acceptElection(true,b.dataset.n);renderAll();}));
   $("#customGo").addEventListener("click",()=>{const v=($("#customName").value||"").trim();if(v){closeModal();acceptElection(true,v);renderAll();}});
 }
@@ -1932,8 +2183,12 @@ function openModal(html,options={}){
   const title=$("#modalcontent h2");if(title)title.id="modal-title";
   $("#modal").classList.add("on");$("#modal").setAttribute("aria-hidden","false");
   $("#modalclose").hidden=UI.modalMandatory;
-  const first=$("#modalcontent button,input,select,[tabindex]");
-  (first||$("#modalclose")).focus();
+  const first=modalControls($("#modalcontent"))[0];
+  (first||(UI.modalMandatory?$("#modalbox"):$("#modalclose"))).focus();
+}
+function modalControls(root){
+  const selectors="button,input,select,textarea,a[href],[tabindex]";
+  return [...root.querySelectorAll(selectors)].filter(el=>el.tabIndex>=0&&!el.disabled&&el.getClientRects().length);
 }
 function closeModal(force=false){
   if(UI.modalMandatory&&force!==true)return;
@@ -1946,9 +2201,10 @@ function trapModalKey(event){
   if(!$("#modal").classList.contains("on"))return;
   if(event.key==="Escape"&&!UI.modalMandatory){event.preventDefault();closeModal();return;}
   if(event.key!=="Tab")return;
-  const focusable=[...$("#modalbox").querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);
+  const focusable=modalControls($("#modalbox"));
   if(!focusable.length){event.preventDefault();$("#modalbox").focus();return;}
   const first=focusable[0],last=focusable[focusable.length-1];
+  if(!focusable.includes(document.activeElement)){event.preventDefault();(event.shiftKey?last:first).focus();return;}
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 }
@@ -1965,7 +2221,8 @@ function pickElector(opts,cb){
   const st=G;
   let list=st.electors.filter(e=>e.ix!==st.player);
   if(opts.metOnly)list=list.filter(e=>st.met[e.ix]);
-  if(opts.cands)list=[...st.electors].sort((a,b)=> (lastCounts()[b.ix]||0)-(lastCounts()[a.ix]||0) || b.pap-a.pap);
+  if(opts.cands)list=st.electors.filter(e=>eligibleName(st,e.ix)).sort((a,b)=> (lastCounts()[b.ix]||0)-(lastCounts()[a.ix]||0) || b.pap-a.pap);
+  if(opts.metOnly&&st.runoff)list=list.filter(e=>!eligibleName(st,e.ix));
   if(opts.noSelf)list=list.filter(e=>e.ix!==st.player);
   if(Number.isInteger(opts.excludeIx))list=list.filter(e=>e.ix!==opts.excludeIx);
   const render=(q)=>{
@@ -1993,7 +2250,7 @@ function pickVote(cb){
 function reviewVote2025(candidateIx){
   const st=G,candidate=st.electors[candidateIx];
   if(!candidate||candidateIx===st.player)return;
-  if(st.runoff&&candidateIx!==st.runoff.a&&candidateIx!==st.runoff.b)return;
+  if(!eligibleName(st,candidateIx))return;
   const a=alignmentWithPlayer(candidateIx,st),shared=a.shared.map(t=>TAG_NAMES[t]||t);
   const warning=a.score<48?`<div class="notice"><b>This is a distant choice.</b> The model places ${esc(candidate.surname)} outside your usual affinities. You may still cast the ballot deliberately.</div>`:"";
   openModal(`<h2>Review your ballot: ${esc(candidate.surname)}</h2>
@@ -2007,18 +2264,25 @@ function reviewVote2025(candidateIx){
 
 /* ---------- feed ---------- */
 UI.onCard=function(c){ if(document.body.classList.contains("playing")) prependCard($("#feed"),c); };
+function eventChoiceHTML(id){
+  const ev=EVENTS_ACT1.find(e=>e.id===id);
+  if(!ev||!ev.choice)return "";
+  const response=ev.choice.opts[G.choices[id]];
+  if(response)return `<p class="small">Your response — ${esc(response.t)}</p>`;
+  if(G.phase!=="act1"||G.day!==ev.d)return "";
+  return `<p style="margin-top:6px"><i>${esc(ev.choice.q)}</i></p><div class="choices">${ev.choice.opts.map((o,i)=>`<button class="btn sm" data-ev="${esc(ev.id)}" data-o="${i}">${esc(o.t)}</button>`).join("")}</div>`;
+}
 function cardHTML(c){
   return `<div class="card ${c.tag==="doc"?"docu":c.tag==="mod"?"model":"player"}">
     <div class="k"><span class="tag">${c.tag==="doc"?"Documented":c.tag==="mod"?"Modelled":"Your move"}</span><span class="when">${esc(c.when||"")}</span></div>
     <h3>${esc(c.t)}</h3><p>${esc(c.b)}</p>
-    ${c.choiceEv?`<p style="margin-top:6px"><i>${esc(c.choiceEv.q)}</i></p><div class="choices">${c.choiceEv.opts.map((o,i)=>`<button class="btn sm" data-ev="${c.choiceEv.id}" data-o="${i}">${esc(o)}</button>`).join("")}</div>`:""}
+    ${c.choiceEv?eventChoiceHTML(c.choiceEv.id):""}
   </div>`;
 }
 function prependCard(el,c){
   const d=document.createElement("div");d.innerHTML=cardHTML(c);
   const node=d.firstElementChild;el.prepend(node);
   node.querySelectorAll("[data-ev]").forEach(b=>b.addEventListener("click",()=>{
-    node.querySelector(".choices").remove();
     chooseEventOption(b.dataset.ev,+b.dataset.o);renderAll();
   }));
 }
@@ -2044,7 +2308,8 @@ function renderCollege(){
     if(met)chips.push(`<span class="chip gold">met · trust ${(st.trust[e.ix]||0).toFixed(1)}</span>`);
     else chips.push(`<span class="chip unknown">badge only</span>`);
     if(lc[e.ix]>0)chips.push(`<span class="chip gold">${lc[e.ix]} votes received</span>`);
-    if(st.knownVotes&&st.knownVotes[e.ix]&&st.lastVote[e.ix]>=0)chips.push(`<span class="chip red">wrote ${esc(st.electors[st.lastVote[e.ix]].surname)}</span>`);
+    const known=st.knownVotes[e.ix];
+    if(known)chips.push(`<span class="chip red">Scrutiny ${known.n} · wrote ${esc(st.electors[known.who].surname)}</span>`);
     const leanBar=read?`<div class="lean"><i style="left:${((e.lean+2)/4*100).toFixed(0)}%"></i></div><div class="small mono" style="margin-top:3px">${e.lean<=-1?"restorationist":e.lean<-0.3?"conservative":e.lean<0.35?"institutional":e.lean<1.1?"continuity":"reforming"} · ${e.tags.map(t=>TAG_NAMES[t]).join(", ")}</div>`
       :`<div class="lean unk"><i style="left:50%"></i></div><div class="small mono" style="margin-top:3px">leaning unknown — you have not spoken</div>`;
     return `<button class="cc ${e.ix===st.player?"you":""}" data-dossier="${e.ix}" aria-label="Open dossier for ${esc(e.name)}"><div class="portrait-row">${portraitMarkup(e.id,"college")}<div class="portrait-copy"><span class="r1"><span class="nm">${esc(e.name)}</span><span class="age">${e.age}</span></span>
@@ -2147,15 +2412,17 @@ function renderFinale(){
   const isYou=st.pope===st.player;
   const latin=`Annuntio vobis gaudium magnum: habemus Papam! Eminentissimum ac reverendissimum Dominum, Dominum ${esc(P.name.split(" ")[0])} Sanctæ Romanæ Ecclesiæ Cardinalem ${esc(P.surname)}, qui sibi nomen imposuit ${esc(st.popeName)}.`;
   const sc=st.score;
-  const first = P.key==="prevost" ? "On the loggia he says, first of all: 'Peace be with all of you' — and greets his old diocese of Chiclayo in Spanish. He will explain the name two days later, to the cardinals: a new industrial revolution, artificial intelligence among its engines, asks of the Church what Leo XIII once answered."
+  const date=new Date(Date.UTC(2025,4,6+st.cDay)).toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"UTC"});
+  const first = P.key==="prevost"&&st.popeName==="Leo XIV" ? "On the loggia he says, first of all: 'Peace be with all of you' — and greets his old diocese of Chiclayo in Spanish. He will explain the name two days later, to the cardinals: a new industrial revolution, artificial intelligence among its engines, asks of the Church what Leo XIII once answered."
     : isYou ? "The mozzetta or the plain white; a word of peace or a word of truth; a greeting to the place that made you — the loggia is yours now, and history will quote whatever you say first."
-    : "The loggia doors open to a roar you can feel through stone. The pontificate of "+esc(st.popeName)+" begins in the failing light of 8 May.";
+    : "The loggia doors open to a roar you can feel through stone. The pontificate of "+esc(st.popeName)+" begins.";
   $("#finale").innerHTML=`
    <div class="winner-head">${portraitMarkup(P.id,"end")}<div>
-   <div class="eyebrow">${st.electedBallot?("Scrutiny "+st.electedBallot+" · Day "+st.cDay):""}</div>
+   <div class="eyebrow">${st.electedBallot?("Scrutiny "+st.electedBallot+" · Day "+st.cDay+" · "+date):""}</div>
    <h1 class="habemus">HABEMUS <em>PAPAM</em></h1>
    <p class="latin">${latin}</p></div></div>
    <p style="margin:12px 0 18px">${first}</p>
+   ${briefHTML(st)}
    <div class="panelbox" style="margin-bottom:14px">
      <h3>Your conclave — ${esc(st.electors[st.player].name)}</h3>
      <div class="scoreline"><span><b>Series score</b></span><span class="v">${sc.total} / 100</span></div>
@@ -2202,12 +2469,13 @@ function rulesHTML(){
    <li>Two-thirds of 133 — <b>89 votes</b> — elects in the ordinary scrutinies, per <i>Universi Dominici gregis</i> as amended in 2007/2013.</li>
    <li>One ballot the first evening; then two each morning, two each afternoon. Smoke comes at the end of a session, or after an elected candidate accepts.</li>
    <li>After roughly three fruitless days, a day of pause and exhortation; after each further seven scrutinies, another. After the thirty-fourth, a runoff between the top two, who lose their active voice — two-thirds still required.</li>
+   <li>In this model, refusal withdraws your name permanently. In a runoff the next eligible name from scrutiny 34 takes your place and you regain your vote.</li>
    <li>No elector may vote for himself. If the papers in the urn do not equal the active electorate, the scrutiny is void, unread, and repeated at once. In a runoff the two candidates do not vote, so 88 of 131 elects.</li>
   </ul>
   <h3>What is fact and what is model</h3>
   <p>Cards marked <span class="mono" style="color:var(--doc)">DOCUMENTED</span> report dated, sourced happenings — the will, Becciu's withdrawal, Stella's attack, the 'auguri doppi', the SIM alarm, the overslept cardinals, the double paper that voided the decisive scrutiny. Cards marked <span class="mono" style="color:var(--mod)">MODELLED</span>, including <b>every vote count</b>, are the simulation's own output: the true ballots of 2025 are secret. The void attempt is shown as unread, not assigned an invented tally; voter-by-voter simulated rolls remain sealed until the ending. Elector leanings are inferences from public records and reporting, not claims of fact. With a passive player, the model is calibrated to reproduce the documented shape of the real conclave — Erdő's coordinated first-ballot lead, Parolin's stall near his opening number, Prevost's climb through the morning and landslide after lunch, more than a hundred votes on the final scrutiny.</p>
   <h3>Scoring</h3>
-  <p>The 0–100 <b>Series score</b> combines affinity (did the pontificate you get resemble the one you wanted), outcome influence (how much of it was your doing), and communion (did the College hold together), less a penalty if you were seen to want it. It uses the same displayed range as the other editions. <i>He who enters the conclave as pope leaves it as a cardinal.</i></p>
+  <p>The 0–100 <b>Series score</b> combines affinity, outcome influence and communion, less a penalty for visible ambition. Influence rewards advocacy for the elected pope, speeches on his priorities and your own election. <i>He who enters the conclave as pope leaves it as a cardinal.</i></p>
   <h3>Principal sources</h3>
   <ul>
    <li><a href="https://www.vatican.va/content/john-paul-ii/en/apost_constitutions/documents/hf_jp-ii_apc_22021996_universi-dominici-gregis.html"><i>Universi Dominici gregis</i></a>, in its amended form — scrutiny, pause and restricted-ballot procedure.</li>
@@ -2229,6 +2497,7 @@ function renderAll(){
   if($("#v-college").classList.contains("on"))renderCollege();
   if($("#v-board").classList.contains("on"))renderBoard();
   if($("#v-you").classList.contains("on"))renderYou();
+  if($("#v-chronicle").classList.contains("on"))renderChronicle();
   $("#metCount").textContent="· "+Array.from(G.met).filter(Boolean).length;
 }
 
@@ -2252,7 +2521,30 @@ document.addEventListener("DOMContentLoaded",()=>{
   $("#btnCode").addEventListener("click",()=>{openModal(`<h2>Sealed record</h2><p class="small">Copy this code to resume this exact conclave later (same seed, same state).</p><label class="visually-hidden" for="saveout">Save code</label><textarea id="saveout" style="width:100%;height:120px;background:var(--panel2);color:var(--parchment);border:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:8px">${saveCode()}</textarea>`);});
   $("#btnResume0").addEventListener("click",()=>{
     openModal(`<h2>Resume a sealed conclave</h2><label class="visually-hidden" for="codein">Saved conclave code</label><textarea id="codein" style="width:100%;height:120px;background:var(--panel2);color:var(--parchment);border:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:8px" placeholder="Paste your code…"></textarea><div class="coverbar" style="margin-top:10px"><button class="btn primary" id="codego">Resume</button></div>`);
-    $("#codego").addEventListener("click",()=>{try{loadCode($("#codein").value);closeModal();document.body.classList.add("playing");window.scrollTo(0,0);if(G.phase==="done")document.body.classList.add("finished");renderAll();}catch(e){$("#codein").value="— code not recognised —";}});
+    const input=$("#codein");
+    const feedback=document.createElement("p");
+    feedback.setAttribute("role","alert");
+    input.after(feedback);
+    $("#codego").addEventListener("click",()=>{
+      const previous=G;
+      try{
+        const candidate=decodeGame(input.value);
+        G=candidate;
+        if(!G.awaitAccept&&!G.over&&["eve1","am","pm"].includes(G.session)
+           &&(G.electedIx!=null||G.pauseDue!=null||sessionBallotsLeft()<=0))endSession();
+        renderAll();
+        closeModal();
+        document.body.classList.add("playing");
+        document.body.classList.toggle("finished",G.over);
+        window.scrollTo(0,0);
+        $(G.over?"#againBtn":"#tab-stage").focus();
+      }catch(error){
+        G=previous;
+        document.body.classList.toggle("finished",!!G?.over);
+        feedback.textContent="This code could not be restored. Check that you copied the complete record.";
+        input.focus();
+      }
+    });
   });
   $("#btnExport").addEventListener("click",exportChronicle);
 });

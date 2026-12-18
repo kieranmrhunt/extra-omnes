@@ -1,9 +1,11 @@
 # Portrait sources
 
-The portrait thumbnails in this directory are resized WebP derivatives of files
-hosted by Wikimedia Commons. Their source filenames remain in each game's
-`PORTRAIT_FILES` catalogue.
+The 308 WebP thumbnails in this directory are resized derivatives of images
+hosted by Wikimedia Commons. See [the attribution ledger](attribution.json)
+for each original filename, creator, source, licence and recorded modification.
+Follow the source link for the current file description and licence terms.
 
-Full creator, source and licence details are recorded in `attribution.json`.
-That file also notes the local resizing and format conversion. The original
-Commons file-description page remains authoritative for each work.
+October 1978 uses initials for 36 electors whose earlier local thumbnails could
+not be matched to attribution records. Their profiles and biography links remain
+available. To restore a portrait, add the local WebP, its ledger entry and the
+corresponding game catalogue entry together. Run `npm test` to check them.

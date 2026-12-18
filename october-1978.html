@@ -158,6 +158,9 @@ header .date{margin-left:auto;text-align:right;font-family:var(--mono);font-size
 .actions{border-top:1px solid var(--line);margin-top:.8rem;padding-top:.8rem;display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
 .actions button{min-height:48px;font-size:.92rem}
 .actions button.primary{grid-column:1/-1}
+#supper{border-left:3px solid var(--gold);padding:.55rem .75rem;background:var(--gold-soft);margin-top:.55rem}
+#supper p{margin:0;font-family:var(--serif);line-height:1.35}
+#supper button{margin-top:.45rem;width:100%}
 .ap{font-family:var(--mono);font-size:.74rem;color:var(--paper-dim);letter-spacing:.04em}
 .pip{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);margin-left:4px;box-shadow:0 0 6px rgba(205,168,95,.5)}
 .pip.spent{background:#3a3744;box-shadow:none}
@@ -243,6 +246,7 @@ header .date{margin-left:auto;text-align:right;font-family:var(--mono);font-size
 .choices{display:flex;flex-direction:column;gap:.5rem;margin-top:.85rem}
 .choices button{text-align:left;font-family:var(--serif);font-size:1.04rem;padding:.65rem .8rem}
 .choices button small{display:block;font-family:var(--sans);font-size:.78rem;color:var(--paper-dim);margin-top:.15rem}
+.modal a{color:var(--gold)}
 .picker-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.72fr);gap:.5rem;margin-bottom:.5rem}
 .picker-tools input,.picker-tools select{width:100%;min-width:0;background:#11131a;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:7px;padding:.5rem}
 .pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:.5rem;max-height:54vh;overflow:auto;padding:.1rem}
@@ -396,6 +400,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 	<div class="col" id="centercol">
 		<div class="colhead"><span>The Sistine Chapel</span><span id="apwrap"></span></div>
 		<div id="log"></div>
+		<div id="supper" hidden aria-live="polite"></div>
 		<div class="actions">
 			<button id="actSound" title="Ask one elector for a fallible, dated indication of his present lean">Sound out an elector</button>
 			<button id="actNetwork" title="Choose a cause, approach a faction or network, and make a tailored case">Work a network</button>
@@ -567,17 +572,6 @@ const VOTER_NETWORKS_1978 = Object.fromEntries(ELECTORS.map(e=>[e.id,UTILITY_NET
 const BASE_RELATIONSHIPS_1978 = Object.fromEntries(ELECTORS.map(a=>[a.id,Object.fromEntries(ELECTORS.map(b=>[b.id,baseRelationship(a,b)]))]));
 const PORTRAIT_FILES = {"villot":"Jean-Marie_Villot_1978.jpg","samore":"Antonio_Samoré_Argentina_1978.jpg","carpino":"Card.Carpino.jpg","baggio":"Cardinale-sebastiano-baggio.jpg","siri":"Giuseppe_Siri,_arcivescovo_di_Genova.jpg","wyszynski":"Stefan_Wyszyński.jpg","leger":"Paul-Emile_Leger_-_1941.jpg","bueno":"José_María_Bueno_Monreal_(cropped).jpg","konig":"Kardinal_koenig.jpg","alfrink":"Kardinaal_Alfrink.JPG","quintero":"José_Humberto_Cardenal_Quintero.jpg","landazuri":"Juan_Landázuri_Ricketts_(cropped).jpg","silva":"CardenalSilvaHenriquez_cropped.jpg","roy":"Maurice_Roy_en_1956.jpg","seper":"Franjo_Šeper.jpg","zoungrana":"Bundesarchiv_B_145_Bild-F023489-0006,_Bonn,_Lübke_empfängt_Kardinal_Zoungrana.jpg","agnelo_rossi":"Dom_Agnelo_Rossi_(1967).tif","colombo":"658_Card_Giovanni_Colombo.jpg","furstenberg":"Núncio_Apostólico_Maximilien_de_Furstenberg_no_Seminário_Menor_de_Resende_(1964)_-_Arquivo_da_Diocese_de_Lamego.png","maurer":"Kardinal_Maurer_am_31.05.1981_in_Kärlich.jpg","krol":"Ronald_Reagan_and_John_Cardinal_Krol.jpg","ursi":"Corrado_Cardinale_Ursi.jpg","bengsch":"Bundesarchiv_Bild_183-T0924-0004,_Erfurt,_300_Jahre_Wallfahrtskirche_Worbis.jpg","wojtyla":"ADAMELLO_-_PAPA_-_Giovanni_Paolo_II_-_panoramio_(cropped).jpg","pellegrino":"Michele_Pellegrino,_Radio_Vaticana.jpg","scherer":"Vicente_Scherer_e_Eugênio_Salles.tif","rosales":"Julio_Rosales.jpg","parecattil":"Cardinal_Joseph_Parecattil.jpg","marty":"Cardinal_François_Marty.jpg","tarancon":"Vicente_Enrique_y_Tarancón.jpg","munoz_vega":"Pablo_Muñoz_Vega_(cropped).jpg","poma":"Antonio_Poma.jpg","carberry":"John_Joseph_Carberry_(cropped).tif","cooke":"Terence_Cardinal_Cooke,_Archbishop,_Diocese_of_New_York.jpg","kim":"Archbishop_Stephen_Kim_Sou-hwan_1968.jpg","sales":"Cardeal_sales.jpg","willebrands":"Johannes_Willebrands_1982_color.jpg","ribeiro":"Cardeal D. António Ribeiro.jpg","vilela":"Avelar_Brandao.jpg","primatesta":"Cardenal_primatesta.jpg","pappalardo":"Card. Pappalardo (cropped).jpg","gonzalez":"Marcelo_Cardenal_González_Martín_(cropped).jpg","guyot":"Cardinal_Jean-Louis_Guyot.jpg","poletti":"Ugo_Poletti_(cropped).jpg","manning":"Timothy_Manning_1973.jpg","salazar":"Cardenal_José_Salazar_López.jpg","arns":"Paulo_Evaristo_Arns_(1982).jpg","jubany":"Narcís_Jubany.png","volk":"Hermann_Kardinal_Volk.jpg","beras":"Pintura-Cardenal-Beras.jpg","nsubuga":"Visitenkarte_von_Emmanuel_Cardinal_Kiwankuka_Nsubuga_(cropped).png","sin":"Cardinal_Jaime_Sin_in_1988.jpg","lorscheider":"Aloísio_Lorscheider.jpg","lekai":"Laszlolekai.jpg","hume":"Cardinal_Hume_(geograph_3367500).jpg","razafimahatratra":"Victor_Razafimahatratra_(1921-1993).gif","tomasek":"František_Tomášek.jpg","ekandem":"Ekandem.jpg","benelli":"Giovanni_Benelli_1978.jpg","ratzinger":"Benedykt_XVI_(2010-10-17)_2.jpg","nasalli":"Mario_Nasalli_Rocca_di_Corneliano_(cropped).jpg","pignedoli":"Sergio-Pignedoli_(cropped).jpg","bafile":"Konrad_Adenauer_-_Feier_zum_88._Geburtstag_in_der_Redoute-kasf0009.JPG","pironio":"Eduardo_Francisco_Pironio.jpg","gantin":"Gantin_Portrait.jpg","suenens":"Cardinal L. Suenens (3x4 cropped).jpg","garrone":"Le cardinal Gabriel-Marie Garrone à Sainte-Marthe (Rome) le 3 septembre 1968.jpg","renard":"Alexandre Renard 001.jpeg","gray":"Cardinal Gordon Joseph Gray.png","gouyon":"Musée de Bretagne - Paul Gouyon 1964-01.jpg","baum":"William Wakefield Baum (cropped).tif","felici":"Pericle Felici.jpg","paupini":"Giuseppe Cardinale Paupini - Particolare.jpg","munoz_duque":"D. Aníbal Muñoz Duque.JPG","medeiros":"Cardinalhm.jpg"};
 const WIKIPEDIA_PAGES = {"villot":2088101,"samore":3339321,"carpino":11649180,"baggio":5099364,"siri":213183,"wyszynski":1203817,"leger":559796,"bueno":11025539,"konig":342393,"alfrink":1871973,"quintero":11423069,"landazuri":6893190,"silva":3039938,"suenens":7349767,"roy":1705069,"seper":2076007,"zoungrana":12253225,"agnelo_rossi":6560075,"colombo":6501379,"garrone":12081406,"furstenberg":12050944,"maurer":18462578,"krol":773874,"ursi":8260876,"bengsch":10918934,"wojtyla":23805,"pellegrino":11355928,"renard":10876749,"scherer":12122540,"rosales":2197546,"gray":20625216,"parecattil":7466418,"marty":11327453,"gouyon":14884730,"tarancon":12121487,"munoz_vega":11228036,"poma":11713459,"carberry":4018677,"cooke":244353,"kim":1756298,"sales":7834213,"willebrands":1683684,"ribeiro":81899767,"knox":11573628,"vilela":15122788,"primatesta":4970418,"pappalardo":79353806,"gonzalez":12114992,"guyot":6241887,"poletti":7133981,"manning":4054884,"salazar":12123898,"arns":4052914,"jubany":14842637,"volk":12309803,"beras":15152506,"nsubuga":8967471,"sin":962508,"baum":1694027,"lorscheider":8030581,"lekai":8958357,"hume":1728773,"razafimahatratra":14871423,"tomasek":1323675,"ekandem":10051251,"benelli":652807,"ratzinger":39660,"felici":4201738,"paupini":11521208,"nasalli":12224309,"pignedoli":2221949,"bafile":326962,"pironio":9407042,"gantin":469939};
-Object.assign(PORTRAIT_FILES, {
-	"sidarouss":"tn_sidarouss_jpg.jpg","rugambwa":"tn_rugambwa_gif.jpg","cooray":"tn_cooray_jpg.jpg","mccann":"tn_mccann2_tif.jpg",
-	"duval":"tn_duval_jpg.jpg","florit":"tn_florit_jpg.jpg","vagnozzi":"tn_vagnozzi_jpg.jpg","cody":"tn_cody_gif.jpg",
-	"darmojuwono":"tn_darmojuwono_gif.jpg","bertoli":"tn_bertoli8_jpg.jpg","dearden":"tn_dearden_jpg.jpg","flahiff":"tn_flahiff5_jpg.jpg",
-	"casariego":"tn_casariego7_jpg.jpg","malula":"tn_malulaa_jpg.jpg","hoffner":"tn_hoffner8_jpg.jpg","wright":"tn_weight5_jpg.jpg",
-	"knox":"tn_knox9_jpg.jpg","cordeiro":"tn_cordeiro4_jpg.jpg","aponte":"tn_aponte3_jpg.jpg","otunga":"tn_otunga6_jpg.jpg",
-	"freeman":"tn_freeman_jpg.jpg","taofinuu":"tn_taofinuu_jpg.jpg","aramburu":"tn_aramburu6_jpg.jpg","trinh":"tn_trinnhukue_jpg.jpg",
-	"thiandoum":"tn_thiandoum_jpg.jpg","picachy":"tn_picachy_gif.jpg","delargey":"tn_delargey_jpg.jpg","oddi":"tn_oddi5_bmp.jpg",
-	"guerri":"tn_guerri_gif.jpg","mozzoni":"tn_mozzoni_gif.jpg","philippe":"tn_philippe_jpg.jpg","palazzini":"tn_palazzini4_jpg.jpg",
-	"opilio_rossi":"tn_rossi3_jpg.jpg","sensi":"tn_sensi5_jpg.jpg","schroffer":"tn_schroffer4_jpg.jpg","ciappi":"tn_ciappi_gif.jpg"
-});
 Object.assign(WIKIPEDIA_PAGES, {
 	"sidarouss":"Stéphanos I Sidarouss","rugambwa":"Laurean Rugambwa","cooray":"Thomas Cooray","mccann":"Owen McCann",
 	"duval":"Léon-Étienne Duval","florit":"Ermenegildo Florit","vagnozzi":"Egidio Vagnozzi","cody":"John Cody",
@@ -624,8 +618,8 @@ function papalNameFor(id){return papalNameForState(S.seed,id,S.ballotNo)}
 function ballotNoise(ballotNo,voter,cand){return (keyedUnit(S.seed,ballotNo,voter,cand)-.5)*(ballotNo<3?3.2:2.1)}
 function esc(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
 function portraitInitials(e){const parts=e.name.trim().split(/\s+/).filter(Boolean);return (((parts[0]||"")[0]||"")+((parts[parts.length-1]||"")[0]||"")).toUpperCase()}
-function portraitFor(id){const file=PORTRAIT_FILES[id];if(!file)return null;const page=WIKIPEDIA_PAGES[id];return {src:"assets/portraits/1978/"+encodeURIComponent(id)+".webp",wikipedia:typeof page==="number"?"https://en.wikipedia.org/?curid="+page:(page?"https://en.wikipedia.org/wiki/"+encodeURIComponent(page):`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`)}}
-function portraitMarkup(id,variant){const e=ID[id];if(!e)return "";const portrait=portraitFor(id),extra=variant==="end"?" end-portrait":variant==="selection"?" selection-portrait":"",title=portrait?"Portrait of "+e.name:"No portrait asset is available for "+e.name;const imageTag=portrait?`<img src="${esc(portrait.src)}" alt="Portrait of ${esc(e.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true">`:"";const image=portrait&&portrait.wikipedia&&variant!=="selection"?`<a class="portrait-link" href="${esc(portrait.wikipedia)}" target="_blank" rel="noopener" aria-label="Read about ${esc(e.name)} on Wikipedia">${imageTag}</a>`:imageTag;return `<div class="portrait-unit${extra}"><div class="cardinal-thumb" title="${esc(title)}"><span class="portrait-fallback" aria-hidden="true">${esc(portraitInitials(e))}</span>${image}</div></div>`}
+function portraitFor(id){const file=PORTRAIT_FILES[id];const page=WIKIPEDIA_PAGES[id];if(!page&&!file)return null;return {src:file?"assets/portraits/1978/"+encodeURIComponent(id)+".webp":null,wikipedia:typeof page==="number"?"https://en.wikipedia.org/?curid="+page:(page?"https://en.wikipedia.org/wiki/"+encodeURIComponent(page):`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`)}}
+function portraitMarkup(id,variant){const e=ID[id];if(!e)return "";const portrait=portraitFor(id),extra=variant==="end"?" end-portrait":variant==="selection"?" selection-portrait":"",title=portrait?.src?"Portrait of "+e.name:"No portrait asset is available for "+e.name;const imageTag=portrait?.src?`<img src="${esc(portrait.src)}" alt="Portrait of ${esc(e.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true">`:"";const image=portrait&&portrait.wikipedia&&variant!=="selection"?`<a class="portrait-link" href="${esc(portrait.wikipedia)}" target="_blank" rel="noopener" aria-label="Read about ${esc(e.name)} on Wikipedia">${imageTag}</a>`:imageTag;return `<div class="portrait-unit${extra}"><div class="cardinal-thumb" title="${esc(title)}"><span class="portrait-fallback" aria-hidden="true">${esc(portraitInitials(e))}</span>${image}</div></div>`}
 function htmlToText(s){const d=document.createElement("div");d.innerHTML=s;return d.textContent||""}
 function $(q){return document.querySelector(q)}
 function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs){Object.entries(attrs).forEach(([k,v])=>{if(k==="class")e.className=v;else if(k==="html")e.innerHTML=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)})}kids.flat().forEach(k=>{if(k==null||k===false)return;e.appendChild(k&&k.nodeType?k:document.createTextNode(String(k)))});return e}
@@ -708,7 +702,11 @@ function objectiveFor(e){
 	return {title:"Leave with a pope who owes you",text:"Be elected, or place the winner in your debt.",kind:"influence"};
 }
 function log(html,cls=""){S.log.push({ballot:S.ballotNo,html,cls});if(!S.headless&&typeof renderLog==="function")renderLog()}
-function phaseName(){if(S.ballotNo===0)return "14 October · before the first scrutiny";return BALLOT_LABELS[Math.min(S.ballotNo,BALLOT_LABELS.length-1)]||`Ballot ${S.ballotNo}`}
+function phaseName(){
+	if(S.ballotNo===0)return "14 October · before the first scrutiny";
+	if(S.ballotNo===4)return "Sunday evening · 15 October";
+	return BALLOT_LABELS[S.ballotNo+1]||"Extended conclave";
+}
 function spendAP(){if(S.ap<=0){toast("No conversation window remains before the next scrutiny.");return false}S.ap--;return true}
 function adjustMetric(k,delta){S.metrics[k]=clamp((S.metrics[k]||0)+delta,0,100)}
 function addCandidateMod(id,axis,delta){S.candidateMods[id][axis]=(S.candidateMods[id][axis]||0)+delta}
@@ -762,6 +760,8 @@ function baseUtility(voter,cand){
 	for(const k of PROFILE_AXES_1978){const candidateValue=clamp((cp[k]||0)+(mods[k]||0),-2.5,2.8);u+=(2.0-Math.abs((vp[k]||0)-candidateValue))*.48}
 	u += S.relationships[voter][cand] * 1.25;
 	for(const tag of v.tags){if(cTags.has(tag))u+=.18}
+	const supper=S.flags.supper;
+	if(supper && cand===supper.id && utilityBallotNo()===5 && vTags.has(supper.network))u+=4;
 	for(const tag of VOTER_NETWORKS_1978[voter])u+=(S.networkWork[tag]||0)*.08*(cTags.has(tag)?1:.35);
 	// world-state pressures.
 	if(c.country==="Italy")u += (S.metrics.italianLock-50)*.035; else u += (S.metrics.nonItalian-30)*.045 + (S.metrics.worldChurch-40)*.025;
@@ -805,6 +805,7 @@ function secondChoiceMargin(voter, winner){
 }
 function activeCandidatePool1978(playerVote){
 	const required=new Set([S.playerId,playerVote,S.player.transferTo,"siri","benelli","wojtyla","colombo","pignedoli","lorscheider"].filter(Boolean));
+	if(S.flags.supper && [5,6].includes(utilityBallotNo()))required.add(S.flags.supper.id);
 	ELECTOR_IDS_1978.forEach(function(id){if(Object.keys(S.candidateMods[id]||{}).length||Object.values(S.transfers).includes(id))required.add(id)});
 	const scores=Object.fromEntries(ELECTOR_IDS_1978.map(function(id){return [id,(S.visibility[id]||0)+(S.momentum[id]||0)*1.8+ID[id].papabile*.75+historicalBonus(id,null)*.55]}));
 	const ranked=ELECTOR_IDS_1978.slice().sort(function(a,b){
@@ -874,9 +875,16 @@ function runBallot(playerVote){
 		}
 	}
 	if(playerVote && roll[S.playerId]!==playerVote)throw new Error("Ballot correction attempted to alter the player's submitted vote");
+	Object.keys(counts).forEach(id=>{S.momentum[id]=S.momentum[id]*.35 + counts[id]/16});
+	// Decay the momentum of candidates losing their last vote, then store a sparse tally.
+	for(const id of Object.keys(counts))if(counts[id]===0)delete counts[id];
 	S.lastRoll=roll;S.lastCounts=counts;const hist={ballot:S.ballotNo,roll:{...roll},counts:{...counts},label:BALLOT_LABELS[S.ballotNo]||`Ballot ${S.ballotNo}`};
 	S.history.push(hist);
-	Object.keys(counts).forEach(id=>{S.momentum[id]=S.momentum[id]*.35 + counts[id]/16});
+	if(hist.ballot===5 && S.flags.supper){
+		const {id}=S.flags.supper;
+		const before=S.history[3].counts[id]||0, now=counts[id]||0;
+		log(`<b>The name from supper.</b> ${esc(ID[id].short)} had ${before} on Sunday and has ${now} this morning. ${now>before?"You have a gain to build on.":"Your case has yet to carry the room."}`,"event");
+	}
 	const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
 	const leader=sorted[0];
 		log(`<b>Scrutiny ${roman(S.ballotNo)}.</b> Aggregate count recorded. <b>${esc(ID[leader[0]].short)}</b> leads with ${leader[1]} of ${THRESHOLD}. ${leader[1]>=THRESHOLD?"<b>Election.</b>":"Black smoke."}`,"scrut");
@@ -1077,6 +1085,8 @@ function nextPressurePoint(hist){
 	const entries=sortedCountEntries(hist.counts);
 	const leader=entries[0];
 	if(leader[1]>=THRESHOLD)return "Election secured. The politics now become memory, legitimacy and the balcony.";
+	if(hist.ballot===4&&!S.flags.supper)return "Use one conversation at Sunday supper to see if a third name can break through on Monday.";
+	if(hist.ballot===5&&S.flags.supper&&!S.flags.supper.follow)return "Compare the two counts for your supper candidate. You can still make a public case or draw back before VI.";
 	if(S.metrics.exposure>60)return "Your exposure is high. Rest, transfer, or work through another network rather than pushing your own name openly.";
 	if(S.metrics.italianLock>62&&ID[leader[0]].country!=="Italy")return "A non-Italian is rising before the Italian lock has fully cracked. Reassure Italian and curial voters.";
 	if(S.metrics.curiaConfidence<42)return "Curial confidence is fragile. Use a Curia or governance assurance before the next scrutiny.";
@@ -1084,13 +1094,90 @@ function nextPressurePoint(hist){
 	if((hist.counts[S.playerId]||0)>25&&S.player.withdrawn)return "Your transfer can still matter: keep the destination reassuring and avoid reopening your own candidacy.";
 	return "Find transferable voters: sound out one bridge elector, then give an assurance that lowers his main fear.";
 }
+const SUPPER_HISTORY_1978=`<p>On Sunday 15 October, Siri and Benelli were reportedly at an impasse. One reconstruction describes König and Krol sounding out support for Wojtyła overnight. Who said what remains uncertain.</p>
+	<p class="smini"><a href="https://www.lemonde.fr/archives/article/1978/10/20/sub-secreto-ou-comment-tout-savoir-sur-le-conclave_2976269_1819218.html" target="_blank" rel="noopener">Le Monde, 20 October 1978</a> · <a href="https://www.tygodnikpowszechny.pl/jezeli-wybiora-prosze-nie-odmawiac-czyli-jak-kardynalowie-ucierali-poglady-156122" target="_blank" rel="noopener">Tygodnik Powszechny’s reconstruction</a></p>`;
+const SUPPER_NETWORKS=["Curia","America","Germanic","LatinAmerica"];
+function inviteAtSupper(id,network){
+	if(!actionEnabled()||S.ballotNo!==4||S.flags.supper||!SUPPER_NETWORKS.includes(network))return false;
+	if(!Object.hasOwn(ID,id)||["siri","benelli"].includes(id)||(S.player.withdrawn&&id===S.playerId))return false;
+	if(!spendAP())return false;
+	S.flags.supper={id,network};
+	S.visibility[id]+=1.2;
+	adjustMetric("exposure",id===S.playerId?5:2);
+	log(`<b>Sunday supper.</b> You bring up ${esc(ID[id].short)} at the ${esc(displayLabel(network))} table. They will weigh the name again in the morning.`,"deal");
+	return true;
+}
+function followSupper(choice){
+	const offer=S.flags.supper;
+	if(!actionEnabled()||S.ballotNo!==5||!offer||offer.follow||!["press","quiet"].includes(choice))return false;
+	if(choice==="press"&&S.player.withdrawn&&offer.id===S.playerId)return false;
+	if(!spendAP())return false;
+	offer.follow=choice;
+	const grew=(S.lastCounts[offer.id]||0)>(S.history[3].counts[offer.id]||0);
+	if(choice==="press"){
+		S.momentum[offer.id]+=grew?3:1;
+		adjustMetric("exposure",grew?4:8);
+		log(`You repeat ${esc(ID[offer.id].short)}’s name across the aisle. ${grew?"The morning’s gains give you a hearing.":"Without new votes to show, your insistence looks calculated."}`,"deal");
+	}else{
+		adjustMetric("trust",4);
+		adjustMetric("exposure",-4);
+		log("You keep the supper conversation private. The cardinals who confided their doubts know you can hold your tongue.","holy");
+	}
+	return true;
+}
+function supperDecision(){
+	const host=$("#supper"), offer=S.flags.supper;
+	host.innerHTML="";
+	host.hidden=S.over||!(S.ballotNo===4||(S.ballotNo===5&&offer&&!offer.follow));
+	if(host.hidden)return;
+	const button=(text,handler)=>{
+		const b=el("button",{type:"button",onclick:handler},text);
+		b.disabled=!actionEnabled();
+		host.appendChild(b);
+	};
+	const finish=changed=>{if(changed){renderAll();$("#ballotBtn").focus()}};
+	if(!offer){
+		host.appendChild(el("p",null,"Sunday, 15 October · Whose name could get a hearing beyond the camps of Siri and Benelli?"));
+		button("Find a supper table · 1 conversation",()=>{
+			openModal("Sunday supper",SUPPER_HISTORY_1978+
+				"<div class='callout'>In your game, one group will give your alternative a closer look on scrutiny V. Gain votes to make your public case cheaper and stronger before VI. Exposure rises by 2, or 5 for your own name.</div>",
+				SUPPER_NETWORKS.map(network=>({
+					label:displayLabel(network)+" · "+ELECTORS.filter(e=>hasTag(e,network)).length+" electors",
+					sub:networkDescription(network),
+					fn:()=>pickCardinal("Whose name will you raise?",id=>finish(inviteAtSupper(id,network)),{
+						cause:true,exclude:e=>["siri","benelli"].includes(e.id)||(S.player.withdrawn&&e.id===S.playerId)
+					})
+				})));
+		});
+		return;
+	}
+	const name=ID[offer.id].short, before=S.history[3].counts[offer.id]||0;
+	if(S.ballotNo===4){
+		host.appendChild(el("p",null,`${name} · ${before} on IV. The ${displayLabel(offer.network)} table will weigh this name on V. A gain of one opens a stronger appeal.`));
+		return;
+	}
+	const now=S.lastCounts[offer.id]||0, grew=now>before;
+	host.appendChild(el("p",null,`Monday morning · ${name} went from ${before} to ${now}. ${grew?"A public appeal has more weight now.":"Pressing the case now risks your standing."}`));
+	button("Answer the morning count · 1 conversation",()=>{
+		const choices=[{label:"Keep the conversation private",sub:"Trust +4 · exposure −4",fn:()=>finish(followSupper("quiet"))}];
+		if(!S.player.withdrawn||offer.id!==S.playerId)choices.unshift({
+			label:"Make the case for "+name,
+			sub:grew?"Momentum +3 · exposure +4":"Momentum +1 · exposure +8",
+			fn:()=>finish(followSupper("press"))
+		});
+		openModal("Before scrutiny VI",`<p>${esc(name)} · ${before} on IV, ${now} on V. Only the public totals are known. You cannot tell who changed his vote.</p>`,choices);
+	});
+}
 function showWorld(){
 	const m=S.metrics;
 	openModal("The world outside", `<div class="callout">The outside world does not enter the scrutiny, but it shapes the fears carried into the chapel.</div>
 	<div class="statusbox"><b>Italy and the Curia</b><br>Italian lock ${Math.round(m.italianLock)} · Curial confidence ${Math.round(m.curiaConfidence)}. A foreign pope still feels like losing Rome unless reassured.</div>
 	<div class="statusbox"><b>Communist bloc</b><br>Cold War risk ${Math.round(m.coldWarRisk)}. A Polish or suffering-Church pope can inspire courage and diplomatic alarm at the same time.</div>
 	<div class="statusbox"><b>Vatican II and doctrine</b><br>Conciliar confidence ${Math.round(m.conciliarConfidence)} · Doctrinal confidence ${Math.round(m.doctrinalConfidence)}. The settlement must promise renewal without chaos.</div>
-	<div class="statusbox"><b>The world Church</b><br>World-Church pressure ${Math.round(m.worldChurch)} · non-Italian viability ${Math.round(m.nonItalian)}. Latin America, Africa, Asia and Oceania make the old monopoly morally fragile.</div>`, [{label:"Close"}]);
+	<div class="statusbox"><b>The world Church</b><br>World-Church pressure ${Math.round(m.worldChurch)} · non-Italian viability ${Math.round(m.nonItalian)}. Latin America, Africa, Asia and Oceania make the old monopoly morally fragile.</div>
+	<h4>The Sunday conversations</h4>${SUPPER_HISTORY_1978}
+	<p>After IV you can try a different name over supper, then act on the count after V. The tables, conversations and effects are simulated.</p>
+	<p>On 16 October the newly elected John Paul II greeted Rome in Italian and asked the crowd to correct any mistakes. <a href="https://www.vatican.va/content/john-paul-ii/it/speeches/1978/documents/hf_jp-ii_spe_19781016_primo-saluto.html" target="_blank" rel="noopener">Read his first greeting</a>.</p>`, [{label:"Close"}]);
 }
 function openDossier(id){
 	const e=ID[id], p=profileWithMods(id), intel=S.intel[id]||0,report=S.soundings[id]||null;
@@ -1109,7 +1196,15 @@ function renderSelect(){
 		const q=$("#search").value.toLowerCase(), n=nf.value, r=rf.value;
 		const grid=$("#selgrid");grid.innerHTML="";
 		ELECTORS.filter(e=>(!n||e.tags.includes(n))&&(!r||e.region===r)).filter(e=>(e.name+" "+e.short+" "+e.country+" "+e.age+" "+e.office+" "+e.tags.join(" ")+" "+selectionHook1978(e)).toLowerCase().includes(q)).forEach(e=>{
-			const choose=()=>{pickedId=e.id;draw();$("#startbtn").disabled=false;$("#startbtn").textContent="Enter as "+e.short};
+			const choose=()=>{
+				pickedId=e.id;
+				for(const item of grid.children){
+					item.classList.toggle("sel",item===card);
+					item.setAttribute("aria-pressed",String(item===card));
+				}
+				$("#startbtn").disabled=false;
+				$("#startbtn").textContent="Enter as "+e.short;
+			};
 			const card=el("div",{class:"ccard"+(pickedId===e.id?" sel":""),role:"button",tabindex:"0","aria-pressed":String(pickedId===e.id),"aria-label":`Play as ${e.name}, age ${e.age}`,onclick:choose,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose()}}},
 				el("div",{class:"meta"},el("span",null,"#"+e.rank+" · "+e.country+" · age "+e.age),el("span",null,stars(e.difficulty))),
 				el("div",{class:"selection-identity",html:portraitMarkup(e.id,"selection")+`<div><div class="nm">${esc(e.name)}</div><div class="office">${esc(e.office)}</div></div>`}),el("div",{class:"chips"},primaryNetworks(e).map(t=>el("span",{class:"chip"},chipText(t)))),el("div",{class:"hook"},selectionHook1978(e)));
@@ -1140,6 +1235,7 @@ function renderMeters(){
 	}).join("");
 }
 function renderBoard(){
+	supperDecision();
 	const b=$("#board");
 	if(!S.history.length){
 		b.innerHTML=`<div class="threshold">Election threshold: <b>${THRESHOLD}</b> votes from 111 electors.</div><div class="board-note">No scrutiny has been held yet. Aggregate counts will appear here; identity-level simulated ballots remain sealed until the election ends.</div>`;
@@ -1181,14 +1277,19 @@ function endBody1978(w,me,name){
 	const isMe=w.id===me.id;
 	let body="";
 	if(isMe){
-		body+=`<p>The count reaches seventy-five and then goes beyond it. The chapel rises around you. Asked whether you accept the canonical election, you answer under a weight no game can fully simulate, and choose the name <b>${esc(name)}</b>.</p>`;
+		body+=`<p>The count reaches ${S.lastCounts[w.id]}. The chapel rises around you. You accept the election and choose the name <b>${esc(name)}</b>.</p>`;
 		if(w.id==="wojtyla")body+=`<p>You speak of a country far away and yet close in faith. Days later the inauguration will give the pontificate its words: do not be afraid; open wide the doors.</p>`;
 		else body+=`<p>This is alternate history: a ${esc(w.country)} pope from the October 1978 College. The hidden model allowed it because your seed, timing and coalition work made enough men imagine the same future at once.</p>`;
 	}else{
 		body+=`<p>You did not leave the chapel as pope. <b>${esc(w.name)}</b> is announced as <b>${esc(name)}</b>. You leave with the consequences of your choices: ${S.player.transferTo===w.id?"you helped transfer support to the winner":"your ballots and network work are written into the chronicle, if not the announcement"}.</p>`;
 		if(w.id==="wojtyla")body+=`<p>The Italian monopoly is broken. For the first time since Adrian VI, Rome receives a non-Italian pope, and this time from behind the Iron Curtain.</p>`;
 	}
-	body+=`<p><b>Final exact scrutiny:</b> ${Object.entries(S.lastCounts).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>`${esc(ID[id].short)} ${n}`).join(" · ")}.</p>`;
+	if(S.flags.supper&&S.history.length>=5){
+		const {id,network,follow}=S.flags.supper;
+		const trail=[3,4].map(i=>S.history[i].counts[id]||0);
+		body+=`<p><b>Sunday supper</b> · You raised ${esc(ID[id].short)} at the ${esc(displayLabel(network))} table. The count moved from ${trail[0]} to ${trail[1]} overnight. ${follow==="press"?"You went public.":follow==="quiet"?"You kept their confidence.":""} ${id===w.id?"The name from your table is now on the balcony.":""}</p>`;
+	}
+	body+=`<p><b>Final scrutiny</b> · ${sortedCountEntries(S.lastCounts).map(([id,n])=>`${esc(ID[id].short)} ${n}`).join(" · ")}.</p>`;
 	return body;
 }
 function renderRegnal1978(w,me,initial){
@@ -1224,6 +1325,7 @@ function renderRegnal1978(w,me,initial){
 }
 function objectiveAchievedForState(state,winner){
 	const kind=state.player.objective.kind;
+	if(kind==="reluctant")return winner!==state.playerId||state.lastCounts[winner]>90;
 	if(winner===state.playerId)return true;
 	if(kind==="block_benelli")return winner!=="benelli";
 	if(kind==="montinian")return ID[winner].tags.includes("Montinian")||winner==="wojtyla";
@@ -1233,7 +1335,6 @@ function objectiveAchievedForState(state,winner){
 	if(kind==="world")return ID[winner].tags.includes("GlobalSouth")||ID[winner].country!=="Italy";
 	if(kind==="doctrine")return ID[winner].profile.doctrine>.8;
 	if(kind==="council")return ID[winner].profile.vatican2>.7;
-	if(kind==="reluctant")return winner!==state.playerId||state.lastCounts[winner]>90;
 	return state.player.transferTo===winner;
 }
 const SERIES_SCORE_BY_GRADE={MAGISTERIAL:100,COMMANDING:96,SECURE:91,NARROW:84,MASTERFUL:94,STRONG:85,CAPABLE:75,MODEST:60,EXEMPLARY:90,PRINCIPLED:80,CREDITABLE:68,QUIET:52,DEFT:64,ADEQUATE:50,BARE:36,DEFIANT:46,STUBBORN:30,ROUTED:16,UNRESOLVED:0,UNFINISHED:0};
@@ -1296,7 +1397,7 @@ function savedRollIsValid(roll){
 function countsMatchRoll(counts,roll){
 	if(!isRecord(counts))return false;
 	const rebuilt={};Object.values(roll).forEach(id=>rebuilt[id]=(rebuilt[id]||0)+1);
-	return Object.entries(counts).every(([id,n])=>ID[id]&&Number.isInteger(n)&&n>=0&&rebuilt[id]===n)&&Object.entries(rebuilt).every(([id,n])=>counts[id]===n);
+	return Object.entries(counts).every(([id,n])=>Object.hasOwn(ID,id)&&Number.isInteger(n)&&n>=0&&(rebuilt[id]??0)===n)&&Object.entries(rebuilt).every(([id,n])=>counts[id]===n);
 }
 function savedSoundingIsValid(id,report,ballotNo){
 	return ID[id]&&isRecord(report)&&Number.isInteger(report.ballot)&&report.ballot>=0&&report.ballot<=ballotNo&&Number.isInteger(report.depth)&&report.depth>=1&&report.depth<=3&&["low","moderate","fairly clear"].includes(report.confidence)&&Array.isArray(report.candidates)&&report.candidates.length===(report.depth===1?3:2)&&new Set(report.candidates).size===report.candidates.length&&report.candidates.every(candidate=>ID[candidate]&&candidate!==id);
@@ -1312,13 +1413,18 @@ function validateSavedState(data){
 	if(!isRecord(data.intel)||!ids.every(id=>Number.isInteger(data.intel[id])&&data.intel[id]>=0&&data.intel[id]<=3)||!isRecord(data.soundings)||!Object.entries(data.soundings).every(([id,report])=>savedSoundingIsValid(id,report,data.ballotNo)))return false;
 	if(!isRecord(data.relationships)||!ids.every(id=>hasFiniteValues(data.relationships[id],ids))||!isRecord(data.candidateMods)||!ids.every(id=>isRecord(data.candidateMods[id])&&Object.values(data.candidateMods[id]).every(Number.isFinite)))return false;
 	if(!isRecord(data.networkWork)||!Object.values(data.networkWork).every(Number.isFinite)||!isRecord(data.transfers)||!Object.entries(data.transfers).every(([v,c])=>ID[v]&&ID[c]&&v!==c)||!isRecord(data.flags))return false;
+	if(data.flags.supper!==undefined){
+		const offer=data.flags.supper;
+		if(!isRecord(offer)||data.ballotNo<4||!Object.hasOwn(ID,offer.id)||["siri","benelli"].includes(offer.id)||!SUPPER_NETWORKS.includes(offer.network))return false;
+		if(offer.follow!==undefined&&(data.ballotNo<5||!["press","quiet"].includes(offer.follow)))return false;
+	}
 	if(!isRecord(data.player)||typeof data.player.withdrawn!=="boolean"||!isRecord(data.player.objective)||typeof data.player.objective.title!=="string"||typeof data.player.objective.text!=="string"||typeof data.player.objective.kind!=="string")return false;
 	if(data.player.withdrawn&&(!ID[data.player.transferTo]||data.player.transferTo===data.playerId))return false;
 	for(let i=0;i<data.history.length;i++){
 		const h=data.history[i];
 		if(!isRecord(h)||h.ballot!==i+1||!savedRollIsValid(h.roll)||!countsMatchRoll(h.counts,h.roll))return false;
 	}
-	if(data.history.length){const last=data.history[data.history.length-1];if(!savedRollIsValid(data.lastRoll)||!countsMatchRoll(data.lastCounts,data.lastRoll)||JSON.stringify(last.roll)!==JSON.stringify(data.lastRoll)||JSON.stringify(last.counts)!==JSON.stringify(data.lastCounts))return false}
+	if(data.history.length){const last=data.history[data.history.length-1];if(!savedRollIsValid(data.lastRoll)||!countsMatchRoll(data.lastCounts,data.lastRoll)||ids.some(id=>last.roll[id]!==data.lastRoll[id]))return false}
 	else if(data.lastRoll!==null||!isRecord(data.lastCounts)||Object.keys(data.lastCounts).length)return false;
 	if(data.over){
 		if(!ID[data.electedId])return false;
@@ -1333,9 +1439,9 @@ function hasSave(){try{return !!localStorage.getItem(SAVE_KEY)}catch(e){return f
 function loadGame(){
 	let raw;try{raw=localStorage.getItem(SAVE_KEY)}catch(e){return null}
 	if(!raw)return null;
-	let data;try{data=JSON.parse(raw)}catch(e){try{localStorage.removeItem(SAVE_KEY)}catch(_){}return null}
+	let data;try{data=JSON.parse(raw)}catch(e){return null}
 	if(isRecord(data)&&data.schemaVersion===2){data.schemaVersion=SAVE_SCHEMA;data.soundings={}}
-	if(!validateSavedState(data)){try{localStorage.removeItem(SAVE_KEY)}catch(_){}return null}
+	if(!validateSavedState(data))return null;
 	const rng=mulberry32(hashSeed(data.seed));
 	rng.set(data.rngState);
 	data.rng=rng;delete data.rngState;
