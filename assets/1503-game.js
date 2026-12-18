@@ -10,7 +10,9 @@ const cap=s=>september(s)?5:3;
 const goal=s=>Math.ceil(2*s.ids.length/3);
 const historicalWinner=month=>month==="october"?"giuliano":"francesco";
 const has=(o,k)=>!!o && Object.prototype.hasOwnProperty.call(o,k);
-const cleanSeed=value=>typeof value==="string"||typeof value==="number"?String(value).trim().slice(0,64):"";
+// An observer draw may contain all 80 characters of the batch seed plus "-100".
+const seedLimit=100;
+const cleanSeed=value=>typeof value==="string"||typeof value==="number"?String(value).trim().slice(0,seedLimit):"";
 const clipped=(x,min,max,d=0)=>Number.isFinite(x)?Math.max(min,Math.min(max,x)):d;
 const bump=(m,id,n)=>{m[id]=(m[id]||0)+n};
 const label=id=>C[id]?.short||"the College";
@@ -68,7 +70,7 @@ function initState(o={}) {
     const mode=(o.mode||legacy?.mode)==="open"?"open":"historical";
     const s={version:1,month,mode,seed,rng:hash(seed+"|"+month)||1,player,ids,
       phase:"scene",scene:0,actions:0,history:[],rounds:[],visits:[],decisions:[],promises:[],replies:{},intelligence:{},
-      pulse:{},favour:{},trust:{},vows:{},backers:{},signals:{},pacts:{},oldDebts:[],
+      pulse:{},favour:{},trust:{},vows:{},backers:{},signals:{},pacts:{frenchTerms:false},oldDebts:[],
       money:600,credit:3,secret:o.secret===true,legacy:legacy||previous?.legacy||null,prior:month==="october"?prior:null,
       carried:null,winner:null,over:false,mandate:null,sponsor:null,appeal:null,spent:[],front:null};
     s.sponsor=first(s,historicalWinner(month),"carafa","pallavicini");
@@ -103,7 +105,7 @@ function initState(o={}) {
             s.trust[id]=clipped(score,-4,4);
             if(score>=2)s.carried.allies.push(id);
             if(score<0)s.carried.foes.push(id);
-            if(previous.pacts.france&&C[id].group==="france")bump(s.trust,id,1);
+            if(C[id].group==="france"&&frenchConcession(previous))bump(s.trust,id,1);
             if(previous.pacts.rome&&C[id].group==="rome")bump(s.trust,id,1);
         }
         if(previous.pacts.limit)s.pacts.limit=true;
@@ -122,6 +124,19 @@ function available(s,id) {
 }
 const chosen=(s,...ids)=>[...ids,...s.ids].find(id=>id!==s.player&&available(s,id));
 const front=s=>rank(last(s)?.counts||{})[0]||s.sponsor;
+function frenchConcession(s) {
+    // Old saves used one flag for public terms and private promises. Recover
+    // the former from the dated choices when the two were recorded together.
+    const publicTerms=s.pacts.frenchTerms??(s.pacts.france&&s.decisions.some(line=>
+        / · (Leave the number open|Offer France the legation|Go to .+’s cell)$/.test(line)));
+    return !!publicTerms||s.promises.some(p=>p.kind==="france"&&(!p.status||p.status==="due"));
+}
+function delegation(s,id) {
+    const men=Object.keys(s.backers).filter(who=>s.backers[who]===id&&s.trust[who]>=0&&available(s,who));
+    const circles=[...new Set(men.map(who=>C[who].group))];
+    const names=men.slice(0,2).map(label).join(" and ")+(men.length>2?" and their friends":"");
+    return {men,circles,names,reach:Math.min(2,circles.length)};
+}
 function current(s) {
     const n=s.scene;
     const dean=first(s,"carafa","costa"), oak=first(s,"giuliano","riario","basso","colonna","pallavicini");
@@ -165,6 +180,7 @@ function current(s) {
                 opt("Offer "+label(s.sponsor)+" to the Spaniards","Pay 200 ducats for messengers. Ask Carvajal to bring his following.",s.sponsor,"spain",5.3,"counter",200)
             ]}
     ][n];
+    const opposition=delegation(s,dean),list=delegation(s,s.sponsor);
     return [
         {date,title:"The Tiber rises",text:"The water has reached the road to the Vatican. Yesterday the cardinals ordered the Orsini out of the Borgo. This morning some of the French and Spaniards dare not cross it for Mass."+
             (s.pacts.safe?" The men you escorted in September have sent for you.":""),
@@ -185,11 +201,17 @@ function current(s) {
                 opt("Offer safe conduct instead","Guarantee his passage without the command. Your Spanish friends can stay together.",spanish,"spain",4.5,"passage"),
                 opt("Put a rival agreement in writing","Spend 200 ducats. Offer Cesare your protection if he speaks for "+label(s.sponsor)+".",s.sponsor,"spain",6,"counter",200)
             ]},
-        {date,title:"Congratulations before the vote",text:"The doors are sealed. A crowd is forming outside "+label(oak)+"’s cell. The visitors are already addressing him as pope. "+label(jurist)+" has stayed away. The written scrutiny is tomorrow.",
+        {date,title:"Congratulations before the vote",text:"The doors are sealed. The men outside "+label(oak)+"’s cell are already addressing him as pope. "+label(jurist)+" has stayed away. The written scrutiny is tomorrow.",
             options:[
                 opt("Join the procession","Many of the undecided men will follow you.",oak,"all",2.6,"rally"),
-                opt("Wait with "+label(jurist),"Give the opposition one last meeting at "+label(dean)+"’s cell. The crowd begins to thin.",dean,"all",2.35,"block"),
-                opt("Read out your own list","Spend 100 ducats on the clerks. Get "+label(s.sponsor)+"’s supporters into the passage.",s.sponsor,"all",2.45,"letters",100)
+                opt("Wait with "+label(jurist),opposition.men.length?
+                    "Call a meeting for "+label(dean)+". Count on "+opposition.names+" to bring friends.":
+                    "Ask the others to meet at "+label(dean)+"’s cell. Nobody has agreed to bring friends.",
+                    dean,"all",.08+.35*opposition.reach,"block"),
+                opt("Read out your own list","Spend 100 ducats on the clerks. "+(list.men.length?
+                    "Put "+list.names+" at the head of the appeal for "+label(s.sponsor)+".":
+                    "Only your name stands behind "+label(s.sponsor)+"."),
+                    s.sponsor,"all",.35+.5*list.reach,"letters",100)
             ]}
     ][n];
 }
@@ -234,7 +256,7 @@ function resolve(s,index) {
     }
     if(pact==="safe"||pact==="passage")court(s,"spain",1);
     if(pact==="safe"&&s.carried?.pacts.safe){s.credit++;effect.push("Your Spanish friends recognise the escort you paid for in September.");}
-    if(pact==="france")court(s,"france",1);
+    if(pact==="france"){s.pacts.frenchTerms=true;court(s,"france",1);}
     if(pact==="rome"){court(s,"rome",1);bump(s.trust,"amboise",-1);}
     if(pact==="rooms"&&!s.oldDebts.includes("pallavicini")){s.oldDebts.push("pallavicini");effect.push("You can call in a favour from Pallavicini.");}
     if(pact==="elders"||pact==="limit")court(s,"curia",1);
@@ -255,8 +277,21 @@ function resolve(s,index) {
         }
         if(eligible(s,"carvajal")&&id!=="carvajal")s.backers.carvajal=id;
     }
-    if(pact==="block"){
-        const rival=s.scene>3?front(s):first(s,"giuliano","riario","basso","colonna","pallavicini");
+    if(!september(s)&&s.scene===3&&(pact==="block"||pact==="letters")){
+        // Only men who had already promised a paper can bring a circle to the
+        // meeting. A second voice from the same circle cannot move it twice.
+        const supporters=delegation(s,id);
+        const rival=first(s,"giuliano","riario","basso","colonna","pallavicini");
+        if(pact==="block"&&rival!==id)move(s,rival,"all",-.08-.3*supporters.reach);
+        for(const circle of supporters.circles){
+            move(s,id,circle,1.15);
+            if(rival!==id)move(s,rival,circle,-.5);
+        }
+        effect.push(supporters.men.length?
+            "Word spreads to the "+supporters.circles.map(circleName).join(" and the ")+", thanks to "+supporters.names+".":
+            "Few men stop to listen. You have two visits left before the vote.");
+    }else if(pact==="block"){
+        const rival=front(s);
         if(rival!==id)move(s,rival,"all",-1.6);
     }
     s.decisions.push(event.date+" · "+choice.title);
@@ -280,7 +315,8 @@ function resolve(s,index) {
     return report(s,null,effect.join(" "));
 }
 function reply(s,action) {
-    if(!stateCanAct(s)||!s.appeal||!["promise","pay","decline"].includes(action))return false;
+    // Answering a caller costs no visit, even after the final visit of the day.
+    if(s.phase!=="audience"||s.over||!s.appeal||!["promise","pay","decline"].includes(action))return false;
     const {who,id,for:f,old}=s.appeal;
     if(action==="pay"&&s.money<200)return false;
     s.appeal=null;
@@ -405,7 +441,6 @@ function visit(s,id,key) {
             result=label(prior.who)+" withdraws his support. ";
         }
         bind(s,f,id,group);s.vows[group]={who:id,for:f};bump(s.trust,id,2);
-        if(group==="france")s.pacts.france=true;
         if(f!==id)s.backers[id]=f;
         move(s,f,group,2.6);
         result+=name+" takes your undertaking to his friends. They will hear "+label(f)+" out.";
@@ -502,10 +537,23 @@ function ambition(s) {
     const first=s.rounds[0].roll[s.player];
     const mine=last(s).roll[s.player];
     if(s.player==="sforza")return eligible(s,"amboise")?first.includes("amboise")&&w!=="amboise":mine.includes(w)&&C[w].group!=="france";
-    if(s.player==="soderini")return s.pacts.france&&mine.includes(w);
+    if(s.player==="soderini")return frenchConcession(s)&&mine.includes(w);
     const role=roles[s.player];
     return w!==role.rival&&mine.includes(w)&&(!eligible(s,role.contact)||(s.secret?s.trust[role.contact]>=2:
         Boolean(last(s).roll[role.contact]?.includes(w))));
+}
+// Starting effort for the household aim. In an unsigned game, Medici and
+// Grimani must secure their contact's trust instead of matching his paper.
+function roleGuide(s) {
+    const open=s.mode==="open",sep=september(s),role=roles[s.player];
+    const partner=["medici","grimani"].includes(s.player)&&eligible(s,role.contact);
+    let level=1;
+    if(s.player==="sforza")level=eligible(s,"amboise")?1:2;
+    if(s.player==="soderini")level=2;
+    if(partner)level=2+Number(s.secret);
+    if(open&&sep)level++;
+    const papacy=open||s.player==="sforza"?"Outside chance":"Long shot";
+    return {level,papacy};
 }
 function promiseText(p) {
     return label(p.to)+" · "+(p.kind==="paper"?"Name "+label(p.id)+" on paper "+p.round:
@@ -551,7 +599,7 @@ function sandbox(month,legacy) {
     month=month==="october"?"october":"september";
     return {
         roster:initState({month,legacy}).ids.map(id=>({id,name:C[id].name,faction:C[id].faction,playable:has(roles,id)})),
-        historicalWinner:historicalWinner(month),supports:["history"],
+        historicalWinner:historicalWinner(month),supports:["history"],seedLimit,
         run(seed,opts={}) {
             const s=runHeadless({month,seed,legacy,mode:Number(opts.history)===0?"open":"historical"});
             return {winner:s.winner,rounds:s.rounds};
@@ -620,7 +668,8 @@ function valid(s) {
         return winner===s.winner && s.over===(!!winner||s.rounds.length===maxRounds);
     } catch {return false;}
 }
-const api={...data,roster,readLegacy,initState,october,sponsor,available,resolve,reply,current,visit,options,finishVisits,
+const api={...data,seedLimit,roster,readLegacy,initState,october,sponsor,available,resolve,reply,current,visit,options,finishVisits,
+    delegation,frenchConcession,roleGuide,
     scrutinyDate,vote,next,valid,goal,cap,ambition,advanceAI,runHeadless,historicalWinner,promiseText,rank,sandbox,label,clone,maxRounds};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 else {

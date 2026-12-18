@@ -50,6 +50,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/analysis.css">
 <meta name="release" content="Complete v6">
 <link rel="stylesheet" href="./assets/college.css">
+<script src="./assets/roles.js"></script>
 </head>
 <body>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -207,7 +208,6 @@ function eligibleCandidates(voterId){return IDS.filter(id=>id!==voterId&&canBeEl
 function threshold(){return Math.ceil(voters().length*2/3)}
 function coin(){return S.rng()}
 function roleLabel(c){if(c.id==='ccarafa')return 'Carafa survival'; if(c.id==='deste')return 'French leader'; if(c.id==='sforza')return 'Spanish captain'; if(c.id==='afarnese')return 'Farnese kingmaker'; if(c.id==='morone')return 'tainted reformer'; if(c.id==='medici')return 'future Pius IV'; if(c.papabile>=6)return 'papabile'; if(c.bloc==='carafa')return 'Carafa bloc'; return c.bloc||'Italian middle'}
-function difficulty(c){let d=3;if(c.papabile>=6)d--; if(['ccarafa','sforza','afarnese','deste','guise'].includes(c.id))d++; if(c.taint>1)d++; if(c.id==='medici')d=2; return clamp(d,1,5)}
 const BLOC_ORDER_1559=['carafa','france','spain','farnese','italian','reform'];
 const BLOC_LABEL_1559={carafa:'Carafa household',france:'French benches',spain:'Spanish interest',farnese:'Farnese clients',italian:'Italian middle',reform:'Reformers'};
 const BLOC_AGENDA_1559={
@@ -270,9 +270,10 @@ function renderSelect(){
 	});
 	grid.innerHTML='';
 	visible.forEach(function(c){
-		const level=difficulty(c),choose=()=>{picked=c.id;renderSelect();$('#selgrid .sel')?.focus?.({preventScroll:true});$('#startbtn').disabled=false;$('#startbtn').textContent='Enter as '+c.short};
+		const choose=()=>{picked=c.id;renderSelect();$('#selgrid .sel')?.focus?.({preventScroll:true});$('#startbtn').disabled=false;$('#startbtn').textContent='Enter as '+c.short};
 		const objective=OBJECTIVES[c.id]||{title:'Survive the Winter',desc:'Be elected, or make the winner owe you personally.'};
-		const card=h('div',{class:'ccard'+(picked===c.id?' sel':''),role:'button',tabindex:'0','aria-pressed':String(picked===c.id),'aria-label':c.name+', '+roleLabel(c)+', difficulty '+level+' of 5',onclick:choose,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}}},h('div',{class:'nm'},c.name),h('div',{class:'ttl'},/Cardinal-/i.test(c.title)?c.title:ORDERS[c.order]+' · '+c.title),h('div',{class:'meta'},h('span',null,roleLabel(c)),h('span',{class:'stars','aria-hidden':'true'},'Difficulty '+level+'/5'),h('span',null,'æt. '+c.age)),h('div',null,...c.tags.slice(0,4).map(t=>h('span',{class:'tag '+(t.toLowerCase().includes('taint')||t.toLowerCase().includes('inquisition')?'hot':'')},t))),h('div',{class:'hook'},c.hook,h('div',{class:'objective'},h('b',null,objective.title),document.createTextNode(' — '+objective.desc))));
+		const card=h('div',{class:'ccard'+(picked===c.id?' sel':''),role:'button',tabindex:'0','aria-pressed':String(picked===c.id),'aria-label':c.name+', '+roleLabel(c),onclick:choose,onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}}},h('div',{class:'nm'},c.name),h('div',{class:'ttl'},/Cardinal-/i.test(c.title)?c.title:ORDERS[c.order]+' · '+c.title),h('div',{class:'meta'},h('span',null,roleLabel(c)),h('span',null,'æt. '+c.age)),h('div',null,...c.tags.slice(0,4).map(t=>h('span',{class:'tag '+(t.toLowerCase().includes('taint')||t.toLowerCase().includes('inquisition')?'hot':'')},t))),h('div',{class:'hook'},c.hook,h('div',{class:'objective'},h('b',null,objective.title),document.createTextNode(' — '+objective.desc))));
+		globalThis.window?.EORoles?.attach(1559,card,c,objective);
 		grid.appendChild(card);
 	});
 	const count=$('#select-count');if(count)count.textContent=visible.length+' of '+ELECTORS.length+' electors';

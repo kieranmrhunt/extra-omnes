@@ -565,7 +565,7 @@ function cast(s,pick){
       alter(s,v,{viability:(counts.borgia/need*100-p.viability)*.45});
     }
   }
-  if(counts[first]>=need||s.rounds.length===5){
+  if(counts[first]>=need||s.rounds.length>=5){
     const won=counts[first]>=need?first:null;
     if(s.index===0&&won==="rouen"&&s.choice!==1)s.vc=false;
     if(s.index===2&&won==="friar"&&s.choice===1)s.abbey=true;
@@ -582,6 +582,35 @@ function cast(s,pick){
     }
     nextPaper(s);
   }
+  return true;
+}
+// A divided fifth count may stand. Alternatively Rodrigo can put his
+// household behind one other candidate on a final, unpledged paper.
+function lastOffers(s){
+  const r=s.results.at(-1);
+  if(s.stage!=="verdict"||!r||r.winner||r.long||r.rounds.length!==5)return [];
+  return prices(s);
+}
+function prices(s){
+  const offers=[];
+  if(s.money>=450)offers.push({kind:"cash",label:"Pay the new household’s clerks",price:"450 ducats"});
+  if(s.index<chapters.length-1&&s.house?.offices.fees)offers.push({kind:"fees",label:"Give up your chancery fees",price:"16 ducats a year"});
+  return offers;
+}
+function compromise(s,id,kind){
+  const offer=lastOffers(s).find(o=>o.kind===kind);
+  if(!offer||id==="borgia"||!s.contenders.includes(id))return false;
+  const prior=s.results.pop();
+  s.rounds=prior.rounds;
+  if(kind==="fees")delete s.house.offices.fees;
+  else s.money-=450;
+  s.stage="canvass";s.instructions={};s.rumours=[];s.focus=id;
+  s.notes=["You offered "+offer.price+" to settle the household of "+names[id]+"."];
+  // The last count still matters. Men who distrust Rodrigo may resist.
+  s.bonus[id]=(s.bonus[id]||0)+.27;
+  cast(s,id);
+  const paper=s.rounds.at(-1);
+  paper.concession=kind;
   return true;
 }
 function advance(s){
@@ -605,12 +634,16 @@ function validMeetings(roll,ids,pledges,rumours){
   return mapOK(pledges,possible)&&Array.isArray(rumours)&&rumours.every(r=>record(r)&&possible(r.v,r.id));
 }
 function validPapers(papers,roll,ids,complete,winner){
-  if(!Array.isArray(papers)||papers.length>(complete?5:4)||complete&&!papers.length)return false;
+  if(!Array.isArray(papers)||papers.length>(complete?6:4)||complete&&!papers.length)return false;
   const need=Math.ceil(roll.length*2/3);
   return papers.every((p,i)=>{
     if(!record(p)||!record(p.roll)||!record(p.counts)||!textList(p.notes)||
        p.threshold!==need||Object.keys(p.roll).length!==roll.length||Object.keys(p.counts).length!==ids.length||
        !validMeetings(roll,ids,p.pledges,p.rumours))return false;
+    if(i===5){
+      if(!["cash","fees"].includes(p.concession)||!p.roll.borgia||
+        Object.keys(p.pledges).length||p.rumours.length)return false;
+    }else if(p.concession!==undefined)return false;
     const totals=Object.fromEntries(ids.map(id=>[id,0]));
     for(const v of roll){
       const pick=p.roll[v];
@@ -622,7 +655,7 @@ function validPapers(papers,roll,ids,complete,winner){
     const first=ids.slice().sort((a,b)=>totals[b]-totals[a])[0];
     if(p.first!==first)return false;
     if(totals[first]>=need)return complete&&i===papers.length-1&&winner===first;
-    return !complete||i<papers.length-1||papers.length===5&&winner===null;
+    return !complete||i<papers.length-1||papers.length>=5&&winner===null;
   });
 }
 // The full game uses multi-name papers, illness, public accessions and a
@@ -709,7 +742,7 @@ function valid(s){
      !s.visited.every(id=>id!=="borgia"&&roll.includes(id))||!validMeetings(roll,ids,s.instructions,s.rumours))return false;
   return s.stage!=="caller"||s.hours===2&&roll.includes(s.caller)&&s.caller!=="borgia"&&ids.includes(s.debts[s.caller]);
 }
-const engine={chapters,names,chapter,create,possible,open,neutral,answer,action,cast,advance,score,key,valid,
+const engine={chapters,names,chapter,create,possible,open,neutral,answer,action,cast,prices,lastOffers,compromise,advance,score,key,valid,
   upgrade,interlude,archive,decide,receipts,annual,offices,assessment,axes,canPact,patron,sources,interests};
 if(typeof module!=="undefined")module.exports=engine;else host.Borgia=engine;
 })(globalThis);

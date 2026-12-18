@@ -128,6 +128,21 @@ async function smokeSelection(browser, baseUrl, file) {
 		await disclosure.press("Enter");
 		assert(await disclosure.getAttribute("aria-expanded") === "true" && await page.locator("#eo-settings").isVisible(), `${file}: keyboard could not open options`);
 		if (!fixedRole) {
+			const ungraded = await page.locator("#selgrid > *").evaluateAll(cards=>cards.filter(card=>{
+				const rating=card.querySelector(".eo-rating");
+				const aim=card.querySelector(".eo-aim,.objective")||document.getElementById("aim2025")||card.querySelector(".role b");
+				return !rating || !/^Role [★☆]{5}$/.test(rating.querySelector(".eo-stars")?.textContent) ||
+					!/Role difficulty [1-5] of 5/.test(rating.querySelector(".eo-stars")?.getAttribute("aria-label")) ||
+					!/Papacy · (Favourite|Contender|Outside chance|Long shot)/.test(rating.textContent) || !aim?.textContent.trim();
+			}).map(card=>card.textContent.slice(0,40)));
+			assert(!ungraded.length, file+" missing role guide for "+ungraded.join(", "));
+			if(file==="1903.html"){
+				const gotti=page.locator("#selgrid > *").filter({hasText:"Gotti"}).locator(".eo-stars").first();
+				for(const [mode,level] of [["historical",4],["open",2],["historical",4]]){
+					await page.locator("#modeSelect").selectOption(mode);
+					assert((await gotti.getAttribute("aria-label")).includes(level+" of 5"), "Gotti's rating did not follow "+mode);
+				}
+			}
 			const difficulty = page.locator(".eo-level");
 			await difficulty.selectOption("historian");
 			assert(await page.evaluate(() => window.EOOptions.difficulty) === "historian", `${file}: difficulty change lost`);
@@ -465,7 +480,7 @@ async function check1458Filters(browser, baseUrl) {
 		await page.locator("#selgrid > *").first().waitFor();
 		const result = await page.evaluate(() => {
 			const segment = document.querySelector(".filterrow .segment");
-			const difficulty = document.querySelector('[role="img"][aria-label^="Difficulty"]');
+			const difficulty = document.querySelector('[role="img"][aria-label^="Role difficulty"][aria-label*=" of 5"]');
 			const rect = segment && segment.getBoundingClientRect();
 			return { segment: !!segment, difficulty: difficulty && difficulty.getAttribute("aria-label"), left: rect && rect.left, right: rect && rect.right, viewport: innerWidth };
 		});
@@ -745,7 +760,7 @@ async function checkIndexGeometry(browser, baseUrl, viewport) {
 	try {
 		await page.goto(`${baseUrl}/index.html`, { waitUntil: "domcontentloaded" });
 		assert(await page.locator("a.card").count() === VARIANTS.length+2, "index.html: catalogue should include both 1503 elections");
-		for(const [status,n] of [["complete",5],["beta",8],["",13]]){
+		for(const [status,n] of [["complete",7],["beta",6],["",13]]){
 			await page.selectOption("#edition",status);
 			assert(await page.locator("a.card:visible").count()===n,"index.html: wrong filtered list");
 		}

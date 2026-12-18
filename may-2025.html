@@ -287,6 +287,13 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/modern-memory.css">
 <link rel="stylesheet" href="./assets/modern-type.css">
 <script src="./assets/modern-memory.js"></script>
+<style>
+.start-date{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.75rem 0;color:var(--quiet);font:1rem/1.3 var(--book)}
+.start-date select{flex:0 1 auto;min-width:0;max-width:100%;font:1rem/1.3 var(--book);color:var(--type);background:var(--wash);padding:8px;border:1px solid var(--edge);min-height:40px}
+.start-date select option{background:var(--page)}
+#notebook button{min-height:40px}
+</style>
+<script src="./assets/roles.js"></script>
 </head>
 <body class="modern-edition">
 <div id="cover">
@@ -299,6 +306,12 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div class="edition-title"><h1>The College of Strangers</h1><span>Rome · May 2025</span></div>
 		<p>There are 133 electors from 70 countries. It takes 89 votes to succeed Francis. You have until 7 May to get to know your colleagues.</p>
 	</div>
+  <label class="start-date" for="startDate">Start
+    <select id="startDate">
+      <option value="22">22 April · Full fortnight</option>
+      <option value="7">7 May · Conclave only</option>
+    </select>
+  </label>
   <div class="coverbar selbar">
     <label class="visually-hidden" for="pickSearch">Search cardinals</label>
     <input type="text" id="pickSearch" placeholder="Find a cardinal…">
@@ -319,6 +332,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
     </select>
     <label class="seedrow" for="seed">Seed <input type="text" id="seed" size="10" maxlength="4096" placeholder="habemus" aria-label="Game seed"></label>
   </div>
+  <p id="aim2025" class="eo-shared-aim">Aim for an A (72 points). Help elect a pope who shares your views, influence the result and keep the College together.</p>
   <div class="pickgrid" id="selgrid"></div>
 </div>
 
@@ -595,7 +609,7 @@ const WIKIPEDIA_PAGES = {"parolin":17611166,"filoni":11700768,"tagle":32029278,"
 "use strict";
 /* ============================================================
    TIMELINE & EVENTS
-   tag: "doc" = documented (dated, sourced happening)
+   tag: "doc" = legacy historical scene, classified for display in evidenceFor.
         "mod" = modelled / inferred by the simulation
    Effects are descriptors interpreted by the engine:
      sal:{tag:+x}          shift college issue-salience
@@ -655,7 +669,7 @@ const DAYS = [
 /* ---------------- Act I scripted events ---------------- */
 const EVENTS_ACT1 = [
  {id:"will", d:1, tag:"doc", t:"The will of Francis",
-  b:"Farrell reads it slowly: a tomb in St Mary Major, near the icon of Salus Populi Romani; the cost met by a benefactor; 'the suffering that marked the final part of my life, offered to the Lord for peace.' The hall is very quiet. Whatever this fortnight becomes, it begins as grief.",
+  b:"Francis has asked for a simple tomb at St Mary Major, near the chapel of the Salus Populi Romani. A benefactor will meet the cost. The inscription is to be a single word. Franciscus.",
   fx:{sal:{dip:0.06}}},
  {id:"brambilla", d:1, tag:"doc", t:"An invitation mis-sent",
   b:"A standard email summoning members to the congregation reaches Sister Simona Brambilla — prefect of a dicastery, and not a cardinal. It is quietly withdrawn. The anecdote makes every group chat that still functions: the machinery itself cannot yet tell who belongs in the room.",
@@ -677,10 +691,10 @@ const EVENTS_ACT1 = [
   b:"Müller is vocal; Arinze, ninety-two and needle-sharp, more so. The restorationist elders arrive with their themes agreed: clarity of doctrine, the liturgy, the confusion of the last decade. The progressive majority, by contrast, is a hundred separate conversations. Coordination, you note, is itself a candidate quality.",
   fx:{sal:{lit:0.1,fam:0.08}}},
  {id:"becciu2", d:7, tag:"doc", t:"Becciu withdraws",
-  b:"After days of pressure — and after the Secretary of State produces two letters in which Francis, unmistakably, wished him out — Becciu announces he will obey 'for the good of the Church' and stay outside. Relief in the aula; and a mark, fairly or not, against the man who had to produce the letters.",
+  b:"Giovanni Angelo Becciu has decided to stay out of the conclave. The College will publish its acceptance of his decision tomorrow.",
   fx:{cons:{parolin:{amt:-0.35,scope:"ALL"}}}},
  {id:"stella", d:8, tag:"doc", t:"Stella breaks ranks",
-  b:"Beniamino Stella — eighty-three, no vote, and for a decade one of Francis's most trusted men — rises and delivers a blunt, prepared attack on the late pope's decision to give lay men and women real power of governance. Gasps, literally. The assault comes from inside the house, and everyone hears the subtext: the old Curia is bidding to run the restoration — and Stella is counted a friend of the Secretary of State.",
+  b:"Cardinal Beniamino Stella, too old to vote, questions the part Francis gave lay people in governing the Church. He worked closely with Francis. That makes the intervention all the more striking.",
   fx:{sal:{gov:0.16}, cons:{parolin:{amt:-0.5,scope:"prog"}}},
   choice:{q:"Hands go up around the aula. Do you intervene in reply?",
    opts:[
@@ -726,19 +740,19 @@ const EVENTS_ACT1 = [
 /* ---------------- Conclave scripted beats ---------------- */
 const EVENTS_CONCLAVE = {
  procession:{tag:"doc", t:"Extra omnes",
-  b:"Four-thirty. From the Pauline Chapel, the Litany of the Saints; into the Sistine, the Veni Creator. One by one, in order of precedence, each of the 133 lays a hand on the Gospels: 'et me iudicaturum, me maximo cum studio…' — the oath, name by name, takes the better part of an hour. Then Archbishop Ravelli's voice, level and final: 'Extra omnes.' The doors close at 5:46 p.m. Outside, your last signal dies."},
+  b:"The electors gather in the Pauline Chapel and process to the Sistine. One by one they take the oath. At the command Extra omnes the visitors must leave."},
  simcard:{tag:"doc", t:"An alarm before the first vote",
-  b:"As ballots are being distributed, a security detector finds an active SIM somewhere in the chapel. An elderly cardinal, mortified, produces the telephone he forgot in the depths of a cassock pocket. It is surrendered; the sweep is repeated; the Sistine settles again under the Last Judgement. Nobody will say who it was. Several are grateful for that."},
+  b:"A security check finds a live telephone in the chapel. Its owner surrenders it before the first vote."},
  meditation:{tag:"doc", t:"The meditation runs long",
   b:"Cardinal Cantalamessa, ninety, preaches to the locked chapel on what the Church asks of the man they will choose. It is beautiful. It is also more than an hour long, and the light in the high windows is going. Parolin, presiding, puts the question: vote tonight, or sleep first?"},
  erdoreads:{tag:"doc", t:"The scrutineer's voice",
-  b:"Erdő is among the three drawn by lot to count. He reads each of the 133 names aloud — including, again and again, his own — and his voice thins audibly as the pile shrinks. 'He looked very old,' one elector murmurs at dinner. An hour of leading the first ballot, undone by an hour of reading it."},
+  b:"Erdő has to read the names. Again and again he comes to his own. You can hear the strain in his voice. By dinner his friends are having to answer questions about his stamina."},
  blacksmoke1:{tag:"doc", t:"Black smoke, 9 p.m.",
   b:"One ballot only, and late. The stove is lit, the chemical cartridge fires, and the floodlit smoke over the chapel is unmistakably black. In the square — forty-five thousand faces, phone-lights, a groan, then applause anyway. First nights are always black."},
  oversleep:{tag:"doc", t:"Morning without telephones",
-  b:"Half past six at Santa Marta and several places at breakfast stay empty: the telephones in the safe were also the alarm clocks, and more than one prince of the Church has slept straight through. The house will hand out alarm clocks tonight. The Swiss buses to the Sistine wait for no one twice."},
+  b:"Without a telephone alarm several cardinals nearly miss the morning call. The guesthouse finds alarm clocks for the electors."},
  prevostreads:{tag:"doc", t:"A steadier voice",
-  b:"New lots for the morning: Prevost of the Dicastery for Bishops is drawn scrutineer. Twice in succession he stands at the altar and reads all 133 names in a level, unhurried voice — reading out his own name more often each time. The chapel notices what it is meant to notice: this one does not shake."},
+  b:"Prevost is reading the papers this morning. Even when the name is his own he scarcely varies his tone. Several electors who had barely noticed him look up."},
  blacksmoke2:{tag:"doc", t:"Black smoke, 11:51 a.m.",
   b:"Two morning ballots burned together: black again, to fifteen thousand in the square and the world's slow-news cameras. But inside, the arithmetic has moved, and everyone who can count knows it."},
  lunch:{tag:"doc", t:"Lunch at Santa Marta",
@@ -748,7 +762,7 @@ const EVENTS_CONCLAVE = {
  headinhands:{tag:"doc", t:"Head in his hands",
   b:"Across the chapel, Tobin glances at his friend as the tally climbs past the possible into the certain, and sees him with his head in his hands. 'I couldn't imagine,' he will say later, 'what happens to a human being when you're facing something like that.'"},
  voidballot:{tag:"doc", t:"One paper too many",
-  b:"The count stops. One hundred and thirty-four papers from one hundred and thirty-three electors: somewhere, two sheets went into the urn folded together. The law of John Paul II is exact — the whole scrutiny is void, unread, and must be repeated at once. Fresh papers. The man who was about to be elected sits through the whole liturgy of his own election a second time."},
+  b:"There is one paper too many. Two sheets appear to have gone into the urn together. The scrutineers burn the papers unread. The College must vote again."},
  whitesmoke:{tag:"doc", t:"White smoke, 6:07 p.m.",
   b:"The stove roars; the smoke over the Sistine is white beyond argument, and the bells of the basilica begin to swing. Forty thousand become a hundred and fifty thousand in under an hour, running down the Via della Conciliazione toward the light."}
 };
@@ -838,7 +852,7 @@ function createGame(playerKey,seedStr){
     sal: {mig:.30,soc:.34,lit:.22,gov:.40,fin:.30,abu:.30,syn:.34,eva:.40,dip:.36,int:.24,cli:.20,fam:.26},
     energy:8, ambition:0, communion:70, impact:0, gravBonus:0, papBonus:0,
     marks:{released:false}, log:[], ticker:[], chron:[], knownVotes:{},
-    choices:{}, advocacy:{}, interventions:{},
+    choices:{}, advocacy:{}, interventions:{}, audiences:{},
     smoke:{state:"cold", label:"The chimney is cold.", sub:"Installed by the Vatican fire brigade, 2 May.", crowd:"—"},
     pope:null, popeName:null, electedIx:null, electedBallot:null, awaitAccept:false, over:false, ended:null,
     consBloc:null, prevoIdent:null,
@@ -938,7 +952,7 @@ function computeBallot(opts){
     if(st.runoff && (i===st.runoff.a||i===st.runoff.b)) continue; // no active voice in runoff
     let pick=-1;
     if(i===st.player && hasPlayerVote) pick=o.playerVote;
-    // the documented pact: the hard-conservative core enters pre-committed to Erdő for the first scrutiny
+    // One reconstruction of the first ballot gives Erdő an organised following.
     if(pick<0 && st.pactActive && bn===1 && !st.runoff && i!==erdo && eligibleName(st,erdo) && st.electors[i].lean<=-0.5) pick=erdo;
     if(pick<0){
       let best=-1e9;
@@ -1021,7 +1035,7 @@ function runScrutiny(playerVote){
   const thr=b.threshold;
   const winner = b.top.length&&b.top[0].v>=thr ? b.top[0].ix : null;
   const playerEntry=b.roll.find(v=>v.voter===st.electors[st.player].key);
-  // The documented fourth-scrutiny mishap was detected before any paper was opened.
+  // The extra paper was reported after the election.
   if(winner!=null && b.n===4 && !st.voidUsed){
     st.voidUsed=true;
     const unread={n:b.n,number:b.n,counts:new Int16Array(N),top:[],roll:[],void:true,
@@ -1083,13 +1097,13 @@ function afterBallotEffects(b){
     const b1=st.ballots.find(x=>!x.void&&x.n===1);
     if(b1 && b.counts[erdo] <= b1.counts[erdo]+2){
       st.pactActive=false;
-      logCard("mod","The pact releases","The conservative bloc's arithmetic is undeniable: their standard-bearer cannot reach ninety. Word passes down the benches at the next pause — vote your conscience, salvage what can be salvaged. Their votes go looking for the least-alarming door.");
+      logCard("mod","The pact releases","The conservative bloc's arithmetic is undeniable: their standard-bearer looks unlikely to reach 89. Word passes down the benches at the next pause — vote your conscience, salvage what can be salvaged. Their votes go looking for the least-alarming door.");
       const toParolin = st.rng()<0.32; // in most runs the bloc breaks toward the least-alarming reformer, as reconstructed; sometimes toward the secretariat
       const gPrev = toParolin?0.28:0.55, gParo = toParolin?0.6:0.25;
       for(let i=0;i<N;i++){ if(st.electors[i].lean<=-0.5){ st.C[i*N+prev]+=gPrev; st.C[i*N+st.byKey.parolin.ix]+=gParo; st.C[i*N+st.byKey.pizzaballa.ix]+=0.2; } }
     }
   }
-  // morning day 2: Prevost reads (documented, when he is rising)
+  // In the reconstruction, a rising Prevost reads the papers.
   if(st.cDay===2 && st.session==="am" && !st.prevRead){
     st.prevRead=true;
     if(history&&b.counts[prev]>=15){
@@ -1098,12 +1112,12 @@ function afterBallotEffects(b){
       st.electors[prev].grav=Math.min(10,st.electors[prev].grav+0.5);
     }
   }
-  // Aveline flicker (documented): progressive scatter looks for a consensus face
+  // Model a brief opening for an alternative compromise.
   if(!st.avelineDone && st.cDay===2 && st.session==="am" && bn>=3){
     const av=st.byKey.aveline.ix;
     if(history&&b.counts[av]>=5 && (!leader||b.counts[leader.ix]<55)){
       st.avelineDone=true;
-      logCard("doc","A French moment","Between the morning ballots the name of Aveline of Marseille passes down the tables of Francis's closest men — could the Mediterranean archbishop be the consensus? The moment is real, and brief.");
+      logCard("doc","A French moment","Between the morning ballots the name of Aveline of Marseille passes down the tables of Francis's closest men — could the Mediterranean archbishop be the consensus? There is little time to find out.");
       for(let i=0;i<N;i++) if(st.electors[i].lean>0.8&&st.electors[i].bloc==="EU") st.C[i*N+av]+=0.5*history;
     }
   }
@@ -1487,21 +1501,31 @@ function actDinner(bloc){
   logCard("player","Dinner with the "+REGION_NAMES[bloc]+" table","The trattoria has its shutters half down. By the time the coffee arrives you know rather more about the men at your table and whom they’re inclined to support.");
   spendSlot();
 }
+function freshAudience(candIx){
+  const st=G, candidate=st.electors[candIx];
+  if(!candidate)return [];
+  const heard=new Set(st.audiences[candidate.key]||[]);
+  return st.electors.filter(({ix})=>ix!==st.player&&ix!==candIx&&st.met[ix]&&st.trust[ix]>.5&&!heard.has(ix)).map(e=>e.ix);
+}
 function actAdvance(candIx){
   const st=G;
-  let moved=0;
-  for(let i=0;i<N;i++){
-    if(i===st.player||i===candIx||!st.met[i])continue;
-    const t=st.trust[i]||0;
-    if(t>0.5){ st.C[i*N+candIx]+=0.22*t; moved++; }
+  if(st.phase!=="act1"||st.slot>=st.slots||DAYS[st.day-1].scene==="funeral"||!Number.isInteger(candIx))return false;
+  const listeners=freshAudience(candIx);
+  if(!listeners.length)return false;
+  const candidate=st.electors[candIx];
+  for(const ix of listeners){
+    st.C[ix*N+candIx]+=.22*st.trust[ix];
+    st.trust[ix]=Math.max(.2,st.trust[ix]-.08);
   }
-  st.trust.forEach((v,i)=>{if(v>0)st.trust[i]=Math.max(0.2,v-0.08);});
-  st.ambition=Math.min(10, st.ambition+(candIx===st.player?3:0.5));
+  (st.audiences[candidate.key]??=[]).push(...listeners);
+  st.ambition=Math.min(10,st.ambition+(candIx===st.player?3:.5));
   st.energy=Math.max(0,st.energy-1);
-  if(moved)creditAdvocacy(st,candIx,1.2);
+  creditAdvocacy(st,candIx,Math.min(1.2,listeners.length*.15));
   st.lastAdvocated=candIx;
-  logCard("player","You advance a name","You put in a word for "+cardName(st.electors[candIx])+". "+(moved?moved+" of your colleagues take the suggestion seriously.":"You might have had more luck if you’d got to know a few more of them first."));
+  const heard=listeners.length===1?cardName(st.electors[listeners[0]])+" hears":listeners.length+" colleagues hear";
+  logCard("player","You advance a name",heard+" your case for "+cardName(candidate)+". Next time you’ll need a fresh audience.");
   spendSlot();
+  return true;
 }
 function actDiscourage(candIx){
   const st=G;
@@ -1668,6 +1692,76 @@ function briefContacts(st,topic){
   return st.electors.filter(e=>e.ix!==st.player&&(e.tags.includes(topic)||(topic==="fin"&&e.tags.includes("gov"))))
     .sort((a,b)=>Number(b.tags.includes(topic))-Number(a.tags.includes(topic))||st.read[a.ix]-st.read[b.ix]||st.trust[a.ix]-st.trust[b.ix]||a.ix-b.ix).slice(0,2);
 }
+function startOnSeventh(){
+  const st=G;
+  if(st.phase!=="act1"||st.day!==1||st.slot||st.marks.lateEntry)return false;
+  // Preserve the public events and their effects, with no discretionary campaigning.
+  while(st.day<DAYS.length)endDay();
+  st.marks.lateEntry=true;
+  const me=st.electors[st.player];
+  const common=e=>e.tags.filter(tag=>me.tags.includes(tag)).length;
+  const pool=st.electors.filter(e=>!st.met[e.ix]&&e.ix!==st.player)
+    .sort((a,b)=>common(b)-common(a)||a.ix-b.ix);
+  const first=pool[0], second=pool.find(e=>e.bloc!==first.bloc)||pool[1];
+  [first,second].forEach(e=>meetElector(e.ix,true));
+  logCard("mod","Two introductions","During the congregations you got to know "+first.name+" and "+second.name+". Their views are in the College. You haven’t asked either man for his vote.");
+  return true;
+}
+const PEACE_CONTACTS=["pizzaballa","sako","bychok"];
+function peaceVisit(step,index){
+  const st=G;
+  if(st.phase!=="act1"||!Number.isInteger(index)||Object.hasOwn(st.choices,step)||st.slot>=st.slots)return false;
+  if(step==="peace"&&st.day===13){
+    const guest=st.byKey[PEACE_CONTACTS[index]];
+    if(!guest||guest.ix===st.player)return false;
+    meetElector(guest.ix,true);
+    st.choices.peace=index;
+    spendSlot();
+    logCard("player","After the last speaker",guest.name+" stays behind to talk about the cost of the fighting. Before tomorrow’s meeting, decide whether to make a public case for peace or bring in another listener.");
+    return true;
+  }
+  const guest=st.byKey[PEACE_CONTACTS[st.choices.peace]];
+  if(step!=="peaceReply"||st.day!==14||!guest||![0,1].includes(index))return false;
+  if(index===0){
+    if(st.energy<1)return false;
+    actIntervene("dip");
+    st.sal.dip=Math.min(1,st.sal.dip+.08);
+    logCard("player","A public appeal","You repeat the argument for a ceasefire without naming "+guest.surname+". Your preparation adds up to eight points of attention to diplomacy.");
+  }else{
+    const listener=peaceListener(st,guest);
+    meetElector(listener.ix,true);
+    st.trust[guest.ix]=Math.min(3,st.trust[guest.ix]+.4);
+    spendSlot();
+    logCard("player","One more chair","You introduce "+listener.name+" to "+guest.surname+". You gain a reading of the newcomer and the man you heard last night trusts you a little more.");
+  }
+  st.choices.peaceReply=index;
+  return true;
+}
+function peaceListener(st,guest){
+  return st.electors.filter(e=>e.ix!==st.player&&e!==guest&&e.bloc!==guest.bloc&&e.tags.includes("dip"))
+    .sort((a,b)=>st.met[a.ix]-st.met[b.ix]||st.trust[a.ix]-st.trust[b.ix]||a.ix-b.ix)[0];
+}
+function peaceHTML(st){
+  if(st.day===15&&st.marks.lateEntry){
+    const c=st.log.find(e=>e.t==="Two introductions");
+    return c?cardHTML(c):"";
+  }
+  if(![13,14].includes(st.day)||st.choices.peaceReply!=null||st.slot>=st.slots)return "";
+  const guest=st.byKey[PEACE_CONTACTS[st.choices.peace]];
+  const button=(step,i,label,disabled=false)=>`<button class="btn sm" data-brief="${step}" data-option="${i}" ${disabled?"disabled":""}>${esc(label)}</button>`;
+  let body;
+  if(st.day===13&&!guest){
+    body="Several cardinals from places at war have spoken this afternoon. Whom will you ask to stay behind? The conversation costs an action today and you can follow up tomorrow."+
+      '<div class="choices">'+PEACE_CONTACTS.map((id,i)=>st.byKey[id].ix===st.player?"":button("peace",i,st.byKey[id].name)).join("")+"</div>";
+  }else if(st.day===14&&guest){
+    body="The College is considering a ceasefire appeal. What will you do with what you heard from "+esc(guest.surname)+"? Each choice takes one action."+
+      '<div class="choices">'+button("peaceReply",0,"Speak in the aula · −1 energy",st.energy<1)+
+      button("peaceReply",1,"Introduce "+peaceListener(st,guest).name+" in private")+"</div>";
+  }else return "";
+  const day=st.day===13?"05":"06";
+  return `<div class="card model"><div class="k"><span class="tag">Modelled · A plea for peace</span></div><div>${body}</div>
+    <p class="small"><a href="https://press.vatican.va/content/salastampa/en/comunicazioni/2025/05/${day}/2505${day}${day==="05"?"b":"a"}.html" target="_blank" rel="noopener noreferrer">Holy See briefing, ${Number(day)} May ↗</a></p></div>`;
+}
 function takeBrief(step,index){
   const st=G;
   if(st.phase!=="act1"||!Number.isInteger(index)||Object.hasOwn(st.choices,step))return false;
@@ -1771,6 +1865,16 @@ function endDay(){
 
 /* ---------- save codes ---------- */
 function migrateLegacy2025(st){
+  // Earlier games recorded the name, but not who heard it. Keep existing
+  // support and treat that name as having reached all acquaintances so far.
+  if(!st.audiences){
+    st.audiences={};
+    if(st.lastAdvocated!=null){
+      const target=st.electors[st.lastAdvocated];
+      const prior=st.electors.filter(e=>st.met[e.ix]&&e.ix!==st.player&&e.ix!==target.ix).map(e=>e.ix);
+      if(prior.length)st.audiences[target.key]=prior;
+    }
+  }
   // Older codes recorded a release only in the chronicle. Count it just
   // for the meal after the most recent smoke, never for a later scrutiny.
   if(st.marks.released===undefined&&st.releases?.at(-1)?.n===st.ballots.at(-1)?.n&&st.releases?.length)st.marks.released=true;
@@ -1813,7 +1917,7 @@ function serializeGame(st=G){
     energy:st.energy,ambition:st.ambition,communion:st.communion,impact:st.impact,gravBonus:st.gravBonus,papBonus:st.papBonus,
     ...(st.politics?{politics:cloneData(st.politics)}:{}),
     releases:cloneData(st.releases||[]),lunchTable:cloneData(st.lunchTable||null),
-    legacyRolls:st.legacyRolls||0,choices:cloneData(st.choices),advocacy:cloneData(st.advocacy),interventions:cloneData(st.interventions),
+    legacyRolls:st.legacyRolls||0,choices:cloneData(st.choices),advocacy:cloneData(st.advocacy),interventions:cloneData(st.interventions),audiences:cloneData(st.audiences),
     pactActive:st.pactActive,voidUsed:st.voidUsed,avelineDone:st.avelineDone,lunchDone:st.lunchDone,runoff:cloneData(st.runoff),
     exhortations:st.exhortations,pauseHandled:cloneData(st.pauseHandled),pauseDue:st.pauseDue,pendingRunoff:st.pendingRunoff,
     marks:cloneData(st.marks),sal:cloneData(st.sal),C:sparseFloat32(st.C),CSize:N*N,lastVote:Array.from(st.lastVote),
@@ -1961,9 +2065,19 @@ function validateSavedState(o){
     if(!validEventLog(o.log)||!validEventLog(o.chron)||!Array.isArray(o.ballots)||!Array.isArray(o.votedFor)||!Array.isArray(o.pauseHandled))return false;
     if(!saveRecord(o.smoke)||!["cold","black","white"].includes(o.smoke.state)||![o.smoke.label,o.smoke.sub,o.smoke.crowd].every(x=>saveText(x,1024)))return false;
     if(o.lastAdvocated!=null&&!saveInt(o.lastAdvocated,0,N-1))return false;
+    if(o.audiences!==undefined){
+      if(!saveRecord(o.audiences))return false;
+      for(const [key,heard] of Object.entries(o.audiences)){
+        if(!ELECTORS.some(e=>e.key===key)||!Array.isArray(heard)||!heard.length||heard.length>=N||new Set(heard).size!==heard.length)return false;
+        if(!heard.every(i=>saveInt(i,0,N-1)&&o.met[i]&&ELECTORS[i].key!==key&&ELECTORS[i].key!==o.player))return false;
+      }
+    }
+    if(o.marks.lateEntry&&o.day!==DAYS.length)return false;
     if(o.choices!==undefined){
       if(!saveRecord(o.choices)||!saveRecord(o.advocacy)||!saveRecord(o.interventions))return false;
       for(const [id,i] of Object.entries(o.choices)){
+        if(id==="peace"&&o.day>=13&&!o.marks.lateEntry&&saveInt(i,0,PEACE_CONTACTS.length-1)&&PEACE_CONTACTS[i]!==o.player)continue;
+        if(id==="peaceReply"&&o.day>=14&&o.choices.peace!=null&&saveInt(i,0,1))continue;
         if(id==="note"&&o.day>=10&&saveInt(i,0,AULA_BRIEFS.length-1))continue;
         if(id==="follow"&&o.day>=13&&o.choices.note!=null&&saveInt(i,0,1))continue;
         const ev=EVENTS_ACT1.find(e=>e.id===id);
@@ -1986,7 +2100,7 @@ function decodeGame(code){
   const st=createGame(o.player,o.seed);
   const fields=["politics","releases","lunchTable","legacyRolls","phase","day","slot","slots","cDay","session","energy","ambition","communion","impact","gravBonus","papBonus",
     "pactActive","voidUsed","avelineDone","lunchDone","runoff","exhortations","pauseHandled","pauseDue","pendingRunoff","marks","sal","votedFor",
-    "pope","popeName","electedIx","electedBallot","awaitAccept","over","log","chron","knownVotes","smoke","choices","advocacy","interventions",
+    "pope","popeName","electedIx","electedBallot","awaitAccept","over","log","chron","knownVotes","smoke","choices","advocacy","interventions","audiences",
     "pactFray","prevRead","oversleepPending","eve1Asked","eve1Skipped","tickerSealed","lastAdvocated"];
   for(const key of fields)st[key]=o[key];
   st.C.fill(0);o.C.forEach(([i,v])=>{st.C[i]=v;});
@@ -2011,7 +2125,12 @@ function loadCode(code){
 function chronicleText(){
   const st=G;
   const lines=["EXTRA OMNES — MAY 2025","Seed: "+st.seed+" · Playing: "+cardName(st.electors[st.player]),"".padEnd(60,"—")];
-  st.chron.forEach(c=>{lines.push("["+c.when+"] ("+c.tag.toUpperCase()+") "+c.t);lines.push(c.b);lines.push("");});
+  st.chron.forEach(c=>{
+    const source=evidenceFor(c);
+    lines.push("["+c.when+"] ("+source.kind.toUpperCase()+") "+c.t,c.b);
+    if(source.url)lines.push(source.title+" · "+source.url);
+    lines.push("");
+  });
   if(st.over)lines.push(...releaseReport(st));
   st.ballots.forEach(b=>{
     lines.push("SCRUTINY "+b.n+(b.void?" — VOID (134 papers)":"")+" · day "+b.day+" "+(b.session||""));
@@ -2136,6 +2255,7 @@ function renderCover(){
   else if(pickSortMode==="age")list.sort((a,b)=>a.age-b.age);
   else if(pickSortMode==="name")list.sort((a,b)=>a.surname.localeCompare(b.surname));
   else list.sort((a,b)=>a.prec-b.prec);
+  const aim2025=$("#aim2025").textContent;
   $("#selgrid").innerHTML=list.map(e=>`
     <button class="pick ${e.pap>=35?"star":""}" data-k="${e.key}">
       <div class="selection-copy">${portraitMarkup(e.id,"selection")}
@@ -2144,7 +2264,10 @@ function renderCover(){
       <span class="tagline">${esc(e.tagline)}</span>
       </div>
     </button>`).join("");
-  $("#selgrid").querySelectorAll(".pick").forEach(b=>b.addEventListener("click",()=>beginGame(b.dataset.k)));
+  $("#selgrid").querySelectorAll(".pick").forEach((b,i)=>{
+    globalThis.window?.EORoles?.attach(2025,b,list[i],aim2025);
+    b.addEventListener("click",()=>beginGame(b.dataset.k));
+  });
 }
 function beginGame(key){
   const seed=($("#seed").value||"").trim()||("hp-"+Math.floor(Math.random()*1e6));
@@ -2153,6 +2276,7 @@ function beginGame(key){
   document.body.classList.add("playing");
   window.scrollTo(0,0);
   startDay();
+  if($("#startDate").value==="7")startOnSeventh();
   renderAll();
 }
 
@@ -2170,9 +2294,11 @@ function showView(v){
 function renderStage(){
   const st=G;
   const notebook=$("#notebook");
-  notebook.innerHTML=st.phase==="act1"&&st.day>=10&&st.day<=13?briefHTML(st):"";
+  notebook.innerHTML=st.phase==="act1"?((st.day>=10&&st.day<=13?briefHTML(st):"")+peaceHTML(st)):"";
   notebook.querySelectorAll("[data-brief]").forEach(button=>button.addEventListener("click",()=>{
-    if(takeBrief(button.dataset.brief,+button.dataset.option)){
+    const step=button.dataset.brief;
+    const decide=step.startsWith("peace")?peaceVisit:takeBrief;
+    if(decide(step,+button.dataset.option)){
       renderAll();
       notebook.focus();
     }
@@ -2205,7 +2331,7 @@ function renderAct1Actions(D){
     out.push(actBtn("coffee","Work the coffee bar","Meet up to three cardinals you haven’t spoken to yet.","1 action"));
     out.push(actBtn("seek","Seek out a cardinal","Get to know one elector better, or introduce yourself.","1 action"));
     if(D.scene!=="funeral") out.push(actBtn("dinnerb","Dine with a bloc","Choose whose table to join. You can get to know two electors over dinner.","1 action · −energy"));
-    if(D.scene!=="funeral") out.push(actBtn("advance","Advance a name","Suggest a candidate to the people who trust your judgement.","1 action · spends trust"));
+    if(D.scene!=="funeral") out.push(actBtn("advance","Advance a name","Speak to colleagues who trust you. Each will hear a case for the same man only once.","1 action · spends trust"));
     if(D.scene==="free") out.push(actBtn("discourage","Plant a doubt","Express a reservation about a rival. You lose communion and someone may repeat it.","1 action · risk"));
     if(D.scene==="free") out.push(actBtn("interview","Give an interview","Raise your profile in tomorrow's papers. The College notices ambition.","1 action · +profile"));
     out.push(actBtn("pray","Keep silence","Pray at the tomb of Francis. You recover some energy and seem a little less ambitious.","1 action · +energy"));
@@ -2292,7 +2418,7 @@ function doAction(a){
     case "coffee": actCoffee(); break;
     case "seek": pickElector({title:"Seek out whom?",all:true},ix=>{actSeek(ix);renderAll();}); return;
     case "dinnerb": pickBloc(bl=>{actDinner(bl);renderAll();}); return;
-    case "advance": pickElector({title:"Advance which name?",cands:true},ix=>{actAdvance(ix);renderAll();}); return;
+    case "advance": pickElector({title:"Advance which name?",cands:true,appeal:true},ix=>{actAdvance(ix);renderAll();}); return;
     case "discourage": pickElector({title:"Plant a doubt about whom?",cands:true},ix=>{actDiscourage(ix);renderAll();}); return;
     case "interview": actInterview(); break;
     case "pray": actPray(); break;
@@ -2436,7 +2562,10 @@ function pickElector(opts,cb){
   const render=(q)=>{
     const ql=(q||"").toLowerCase();
     const l=list.filter(e=>!ql||e.name.toLowerCase().includes(ql)||e.country.toLowerCase().includes(ql)).slice(0,60);
-    return l.map(e=>`<button data-i="${e.ix}"><span class="nm">${esc(e.name)}${e.ix===st.player?" (you)":""}</span><span class="mt">${esc(e.country)} · ${st.met[e.ix]?"met":"badge only"}${(lastCounts()[e.ix]||0)>0?" · "+lastCounts()[e.ix]+" votes":""}</span></button>`).join("");
+    return l.map(e=>{
+      const n=opts.appeal?freshAudience(e.ix).length:null;
+      const hearing=opts.appeal?(n?" · "+n+" new listeners":" · meet someone new"):"";
+      return `<button data-i="${e.ix}" ${n===0?"disabled":""}><span class="nm">${esc(e.name)}${e.ix===st.player?" (you)":""}${hearing}</span><span class="mt">${esc(e.country)} · ${st.met[e.ix]?"met":"badge only"}${(lastCounts()[e.ix]||0)>0?" · "+lastCounts()[e.ix]+" votes":""}</span></button>`}).join("");
   };
   openModal(`<h2>${esc(opts.title)}</h2><label class="visually-hidden" for="pkq">Search cardinals</label><input type="text" id="pkq" placeholder="Search…" style="width:100%"><div class="pickerlist" id="pkl">${render("")}</div>`);
   const wire=()=>document.querySelectorAll("#pkl [data-i]").forEach(b=>b.addEventListener("click",()=>{closeModal();cb(+b.dataset.i);}));
@@ -2480,11 +2609,35 @@ function eventChoiceHTML(id){
   if(G.phase!=="act1"||G.day!==ev.d)return "";
   return `<p style="margin-top:6px"><i>${esc(ev.choice.q)}</i></p><div class="choices">${ev.choice.opts.map((o,i)=>`<button class="btn sm" data-ev="${esc(ev.id)}" data-o="${i}">${esc(o.t)}</button>`).join("")}</div>`;
 }
+// Match the published summary, not just the heading. Old saves may contain
+// dramatised versions of these scenes which must not acquire an official label.
+const PUBLIC_CARDS=[
+  [EVENTS_ACT1.find(e=>e.id==="will"),"Testament of Francis","04/21/250421e"],
+  [EVENTS_ACT1.find(e=>e.id==="becciu2"),"Declaration of 30 April","04/30/250430a"],
+  [EVENTS_CONCLAVE.procession,"Entry and oath","04/29/250429c"]
+];
+const REPORTED_CARDS=[
+  EVENTS_ACT1.find(e=>e.id==="stella"),EVENTS_CONCLAVE.simcard,
+  EVENTS_CONCLAVE.oversleep,EVENTS_CONCLAVE.voidballot
+];
+function evidenceFor(c){
+  if(c.tag==="player")return {kind:"Your move"};
+  if(c.tag==="doc"){
+    const published=PUBLIC_CARDS.find(([event])=>event.b===c.b);
+    if(published)return {kind:"Official",title:published[1],url:"https://press.vatican.va/content/salastampa/en/bollettino/pubblico/2025/"+published[2]+".html"};
+    if(REPORTED_CARDS.some(event=>event.b===c.b)){
+      return {kind:"Reported",title:"CNN on O’Connell and Piqué",url:"https://localnews8.com/news/national-world/cnn-world/2026/02/28/how-pope-leo-was-elected-new-details-of-dramatic-conclave-battle-revealed/"};
+    }
+  }
+  return {kind:"Modelled"};
+}
 function cardHTML(c){
-  return `<div class="card ${c.tag==="doc"?"docu":c.tag==="mod"?"model":"player"}">
-    <div class="k"><span class="tag">${c.tag==="doc"?"Documented":c.tag==="mod"?"Modelled":"Your move"}</span><span class="when">${esc(c.when||"")}</span></div>
+  const source=evidenceFor(c);
+  const link=source.url?`<p class="small"><a href="${source.url}" target="_blank" rel="noopener noreferrer">${source.title} ↗</a></p>`:"";
+  return `<div class="card ${source.kind==="Official"?"docu":c.tag==="player"?"player":"model"}">
+    <div class="k"><span class="tag">${source.kind}</span><span class="when">${esc(c.when||"")}</span></div>
     <h3>${esc(c.t)}</h3><p>${esc(c.b)}</p>
-    ${c.choiceEv?eventChoiceHTML(c.choiceEv.id):""}
+    ${link}${c.choiceEv?eventChoiceHTML(c.choiceEv.id):""}
   </div>`;
 }
 function prependCard(el,c){
@@ -2672,7 +2825,7 @@ function exportChronicle(){
 }
 function rulesHTML(){
   return `<h2>Rules &amp; sources</h2>
-  <p><b>The game.</b> You arrive in Rome on 22 April. Until the conclave opens on 7 May, you can speak at the general congregations and get to know the other electors. Once the doors close, you’ll have to fit most of your conversations in at mealtimes.</p>
+  <p><b>The game.</b> In the full game you arrive in Rome on 22 April. Until the conclave opens on 7 May, you can speak at the general congregations and get to know the other electors. Once the doors close, you’ll have to fit most of your conversations in at mealtimes.</p>
   <h3>The election</h3>
   <ul>
    <li>Two-thirds of 133 — <b>89 votes</b> — elects in the ordinary scrutinies, per <i>Universi Dominici gregis</i> as amended in 2007/2013.</li>
@@ -2682,7 +2835,9 @@ function rulesHTML(){
    <li>No elector may vote for himself. If the papers in the urn do not equal the active electorate, the scrutiny is void, unread, and repeated at once. In a runoff the two candidates do not vote, so 88 of 131 elects.</li>
   </ul>
   <h3>How much do we know?</h3>
-  <p>Cards marked <span class="mono" style="color:var(--doc)">DOCUMENTED</span> describe events in the published accounts, including the will, Becciu's withdrawal, Stella's attack, the 'auguri doppi', the SIM alarm, the overslept cardinals, the double paper that voided the decisive scrutiny. Cards marked <span class="mono" style="color:var(--mod)">MODELLED</span>, including <b>every vote count</b>, describe what happens in your game. The real ballots are secret. The extra paper voids a whole scrutiny before anyone can read the names. You can inspect the other simulated papers after the election. We have estimated the electors’ views from public records and reporting. If you sit back and let the College decide, the game broadly follows the reported course of the election – Erdő's coordinated first-ballot lead, Parolin's stall near his opening number, Prevost's climb through the morning and landslide after lunch, more than a hundred votes on the final scrutiny.</p>
+  <p><b>Official</b> entries summarise a published statement or rule. <b>Reported</b> entries draw on accounts published after the event. Follow the link on a card to see its source. <b>Modelled</b> scenes include invented conversations, the reactions of individual cardinals and every ballot in your game. The actual papers are secret.</p>
+  <p>The opening groups behind Erdő, Parolin and Prevost follow one reconstruction. The number of votes each receives, the effect of speaking in public and the conversations over meals are estimates. The story of an extra paper is reported. The way it occurs in your game is a reconstruction.</p>
+  <p>Choose <b>7 May</b> to begin with two introductions and the earlier events in the chronicle. In the full fortnight, each man hears your case for a candidate once. Meet more colleagues or get to know an acquaintance better before trying again.</p>
   <h3>Scoring</h3>
   <p>The 0–100 <b>Series score</b> combines affinity, outcome influence and communion, less a penalty for visible ambition. Influence rewards advocacy for the elected pope, speeches on his priorities and your own election. <i>He who enters the conclave as pope leaves it as a cardinal.</i></p>
   <h3>Principal sources</h3>

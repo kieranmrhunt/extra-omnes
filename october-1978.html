@@ -365,6 +365,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/modern-memory.css">
 <link rel="stylesheet" href="./assets/modern-type.css">
 <script src="./assets/modern-memory.js"></script>
+<script src="./assets/roles.js"></script>
 </head>
 <body class="modern-edition">
 <div id="toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -697,7 +698,7 @@ function htmlToText(s){const d=document.createElement("div");d.innerHTML=s;retur
 function $(q){return document.querySelector(q)}
 function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs){Object.entries(attrs).forEach(([k,v])=>{if(k==="class")e.className=v;else if(k==="html")e.innerHTML=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)})}kids.flat().forEach(k=>{if(k==null||k===false)return;e.appendChild(k&&k.nodeType?k:document.createTextNode(String(k)))});return e}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.remove("hidden");t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600)}
-function stars(n){return "★".repeat(n)+"☆".repeat(5-n)}
+
 function hasTag(e,tag){return !!(e&&TAG_SETS_1978[e.id]&&TAG_SETS_1978[e.id].has(tag))}
 function primaryNetworks(e){return e.tags.filter(t=>NETWORKS.includes(t)).slice(0,5)}
 function selectionHook1978(e){return SELECTION_HOOKS_1978[e.id]||e.role}
@@ -742,7 +743,6 @@ function initState(playerId, seed, opts={}){
 	ELECTORS.forEach(a=>{S.relationships[a.id]={...BASE_RELATIONSHIPS_1978[a.id]};S.intel[a.id]=a.id===playerId?3:0;S.visibility[a.id]=baseVisibility(a);S.momentum[a.id]=0;S.candidateMods[a.id]={}});
 	// hidden providential variance: every elector can have a seed where the room happens to be open to him.
 	if(!S.neutralCalibration&&S.destiny[playerId]>.93){S.visibility[playerId]+=4.5;S.metrics.stature+=8;S.flags.providential=true}
-	if(playerId==="wojtyla")S.visibility[playerId]+=1.5;
 	notes1978?.begin(S);
 	log(`<b>14 October 1978.</b> The doors close after <i>Extra omnes</i>. All 111 electors are present. The beds in the Apostolic Palace have scarcely had time to air since August. You are <b>${esc(ID[playerId].name)}</b>.`,"holy");
 	if(S.flags.providential)log(`Several men outside your usual circle have asked about you. You may have rather more support than you thought.`,"event");
@@ -752,19 +752,19 @@ function initState(playerId, seed, opts={}){
 function baseVisibility(e){let v=e.papabile*.65;if(hasTag(e,"Papabile"))v+=2;if(hasTag(e,"Curia"))v+=.4;if(hasTag(e,"Italian"))v+=.7;if(hasTag(e,"Young"))v-=.6;if(hasTag(e,"Elder"))v-=.2;if(e.id==="wojtyla")v-=1.0;if(e.id==="siri"||e.id==="benelli")v+=2.3;if(e.id==="colombo")v+=1.3;if(e.id==="villot")v-=1.5;return v}
 function baseRelationship(a,b){let r=0;if(a.id===b.id)return .2;const bTags=TAG_SETS_1978[b.id];for(const t of a.tags){if(bTags.has(t))r+=.12}if(a.country===b.country)r+=.45;if(a.region===b.region)r+=.12;if(hasTag(a,"Italian")&&hasTag(b,"Italian"))r+=.22;if(hasTag(a,"Curia")&&hasTag(b,"Curia"))r+=.35;if(hasTag(a,"SufferingChurch")&&hasTag(b,"SufferingChurch"))r+=.5;if((a.id==="siri"&&b.id==="benelli")||(a.id==="benelli"&&b.id==="siri"))r-=1.4;if(a.id==="wyszynski"&&b.id==="wojtyla")r+=1.4;if(a.id==="wojtyla"&&b.id==="wyszynski")r+=1.2;if(a.id==="konig"&&b.id==="wojtyla")r+=1.0;if(a.id==="krol"&&b.id==="wojtyla")r+=.8;if(a.id==="willebrands"&&b.id==="wojtyla")r+=.55;return clamp(r,-1.6,2.4)}
 function objectiveFor(e){
-	if(e.id==="wojtyla")return {title:"The obedience of Kraków",text:"Become viable only after the Italian deadlock; win without appearing to campaign.",kind:"win_or_bridge"};
-	if(e.id==="siri")return {title:"No surrender to Florence",text:"Win early, or block Benelli and secure doctrinal seriousness.",kind:"block_benelli"};
-	if(e.id==="benelli")return {title:"The thirty-three days must not be wasted",text:"Elect yourself or an unmistakable Paul VI / John Paul I continuity pope.",kind:"montinian"};
-	if(e.id==="konig")return {title:"Break the Italian lock",text:"Make a non-Italian compromise respectable.",kind:"nonitalian"};
-	if(e.id==="wyszynski")return {title:"Poland must not be used",text:"Strengthen the suffering Church without reckless theatre.",kind:"suffering"};
-	if(e.id==="krol")return {title:"No Washington pope",text:"Move Americans without making the choice look American-imposed.",kind:"wojtyla_bridge"};
-	if(e.id==="colombo")return {title:"The reluctant peace",text:"Avoid being forced into a factional papacy unless a true peace forms.",kind:"reluctant"};
-	if(e.id==="ratzinger")return {title:"The future overhears",text:"Shape the doctrinal settlement more than your own candidacy.",kind:"doctrine"};
-	if(hasTag(e,"Curia"))return {title:"The machine must govern",text:"Ensure the new pope can handle the Roman Curia and preserve continuity.",kind:"curia"};
-	if(hasTag(e,"GlobalSouth")||hasTag(e,"Africa")||hasTag(e,"Asia")||hasTag(e,"LatinAmerica"))return {title:"The world Church",text:"Make the next pontificate see beyond Italy and Western Europe.",kind:"world"};
-	if(hasTag(e,"Doctrine"))return {title:"No doctrinal fog",text:"Secure a pope who promises clarity and discipline.",kind:"doctrine"};
-	if(hasTag(e,"Conciliar"))return {title:"The Council must live",text:"Secure Vatican II without institutional chaos.",kind:"council"};
-	return {title:"Leave with a pope who owes you",text:"Be elected, or place the winner in your debt.",kind:"influence"};
+	if(e.id==="wojtyla")return {title:"The obedience of Kraków",text:"Be elected after the fourth scrutiny without making a public appeal for yourself.",kind:"win_or_bridge"};
+	if(e.id==="siri")return {title:"No surrender to Florence",text:"Win by scrutiny IV, or stop Benelli and back a doctrinal ally in public, at supper or through your contacts.",kind:"block_benelli"};
+	if(e.id==="benelli")return {title:"The thirty-three days must not be wasted",text:"Be elected or secure a successor from Paul VI’s circle, including Wojtyła.",kind:"montinian"};
+	if(e.id==="konig")return {title:"Break the Italian lock",text:"Elect the first pope from outside Italy in four and a half centuries.",kind:"nonitalian"};
+	if(e.id==="wyszynski")return {title:"Poland must not be used",text:"Elect Wojtyła or another voice of the suffering Church.",kind:"suffering"};
+	if(e.id==="krol")return {title:"No Washington pope",text:"Put Wojtyła or another voice of the suffering Church on the throne.",kind:"wojtyla_bridge"};
+	if(e.id==="colombo")return {title:"The reluctant peace",text:"Let another man take the office. If it falls to you, win more than 90 votes.",kind:"reluctant"};
+	if(e.id==="ratzinger")return {title:"The future overhears",text:"Win or elect a pope who takes a firm line on doctrine.",kind:"doctrine"};
+	if(hasTag(e,"Curia"))return {title:"The machine must govern",text:"Elect a man of the Curia or raise its confidence above 60.",kind:"curia"};
+	if(hasTag(e,"GlobalSouth")||hasTag(e,"Africa")||hasTag(e,"Asia")||hasTag(e,"LatinAmerica"))return {title:"The world Church",text:"Win or elect a pope from outside Italy.",kind:"world"};
+	if(hasTag(e,"Doctrine"))return {title:"No doctrinal fog",text:"Win or elect a pope who takes a firm line on doctrine.",kind:"doctrine"};
+	if(hasTag(e,"Conciliar"))return {title:"The Council must live",text:"Win or elect a committed supporter of the Second Vatican Council.",kind:"council"};
+	return {title:"Leave with a pope who owes you",text:"Win or withdraw and transfer your support to the eventual winner.",kind:"influence"};
 }
 function log(html,cls=""){S.log.push({ballot:S.ballotNo,html,cls});if(!S.headless&&typeof renderLog==="function")renderLog()}
 function phaseName(){
@@ -837,18 +837,20 @@ function historicalBonus(id, voter){
 	// Benelli to sweep to a majority before the opening for a third name.
 	const weight=historical<=1||id==="wojtyla"&&b>=7?historical:1+.18*(historical-1);
 	let x=(phase[id]||0)*weight;
+	// A simple majority on Sunday gives the case for staying with this
+	// candidate one more hearing. There is no further bonus after Monday's first count.
+	if(b===5)x+=clamp(((S.lastCounts[id]||0)-55)*.28,0,3);
 	// In a freer contest, late convergence follows yesterday's count.
 	if(historical<1&&b>=6)x+=(1-historical)*Math.min(12,(b-5)*(S.lastCounts[id]||0)/15);
 	const appeal=S.flags.appeals?.[id];
 	if(appeal?.ballot===b)x+=.85+.3*Math.min(3,appeal.audiences);
 	if(id===S.playerId&&!S.neutralCalibration){
-		x += S.visibility[id]*.45 + Math.max(0,S.metrics.stature-45)*.09 + Math.max(0,S.metrics.trust-50)*.08 - S.metrics.exposure*.055;
-		if(S.flags.providential)x+=2.1;
+		// baseUtility already prices in visibility. Only changes in standing count here.
+		x += (S.metrics.stature-42)*.09 + (S.metrics.trust-54)*.08 - (S.metrics.exposure-8)*.055;
 		if(S.player.withdrawn)x-=20;
 	}
-	// events that make Wojtyla plausible after deadlock, unless player has successfully built another bridge.
-	const playerThreat = !notes1978?.observing && S.playerId!=="wojtyla" && (S.lastCounts[S.playerId]||0)>28;
-	if(id==="wojtyla" && b>=5 && !playerThreat&&historical>0){
+	// The opening for an outsider depends on the count, regardless of who is playing.
+	if(id==="wojtyla" && b>=5 && historical>0){
 		x += clamp((S.metrics.nonItalian-20)/10,0,2.8);
 		x += clamp((S.metrics.worldChurch-38)/12,0,2.2);
 		if(S.lastCounts.siri>28 && S.lastCounts.benelli>25)x+=1.5;
@@ -979,7 +981,13 @@ function postBallotEffects(sorted){
 	if(S.ballotNo===1)log(`Count the votes for Siri and Benelli separately. How many would each need from the other’s supporters to get to 75?`,"event");
 	if(S.ballotNo===2 && (S.lastCounts.siri||0)>30)log(`Siri has more than thirty votes. Try asking a supporter of the Council what it would take to bring him round.`,"event");
 	if(S.ballotNo===3 && (S.lastCounts.benelli||0)>28)log(`Benelli has held the attention of the College. Some of his former colleagues in the Curia would still prefer almost anyone else.`,"event");
-	if(S.ballotNo===4){adjustMetric("italianLock",-8);adjustMetric("nonItalian",8);log(`Four ballots and no pope. At supper you could try the name of a third Italian, or ask what the objections are to looking abroad.`,"event")}
+	if(S.ballotNo===4){
+		adjustMetric("italianLock",-8);adjustMetric("nonItalian",8);
+		const leader=sorted[0];
+		log(leader[1]>55
+			?esc(ID[leader[0]].short)+" has more than half the College. His supporters will get a hearing tomorrow morning. Can you bring the others round or find a third name at supper?"
+			:"Four ballots and no pope. At supper you could try the name of a third Italian, or ask what the objections are to looking abroad.","event");
+	}
 	if(S.ballotNo===5){adjustMetric("nonItalian",10);adjustMetric("worldChurch",6);log(`König, Krol, Wyszyński and Willebrands are worth sounding out. Would they back a Pole?`,"event")}
 	if(S.ballotNo===6){adjustMetric("italianLock",-10);adjustMetric("curiaConfidence",-2);log(`After six ballots even some of the Italians are prepared to look abroad.`,"event")}
 	if(S.ballotNo>=8 && !S.over){adjustMetric("italianLock",-5);adjustMetric("nonItalian",5);log(`In October 1978 the eighth ballot settled it. You still have a pope to elect.`,"event")}
@@ -1384,8 +1392,9 @@ function renderSelect(){
 				card.scrollIntoView?.({block:"nearest",behavior:"instant"});
 			};
 			const card=el("div",{class:"ccard"+(pickedId===e.id?" sel":""),role:"button",tabindex:"0","aria-pressed":String(pickedId===e.id),"aria-label":`Play as ${e.name}, age ${e.age}`,onclick:choose,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose()}}},
-				el("div",{class:"meta"},el("span",null,"#"+e.rank+" · "+e.country+" · age "+e.age),el("span",null,stars(e.difficulty))),
+				el("div",{class:"meta"},el("span",null,"#"+e.rank+" · "+e.country+" · age "+e.age)),
 				el("div",{class:"selection-identity",html:portraitMarkup(e.id,"selection")+`<div><div class="nm">${esc(e.name)}</div><div class="office">${esc(e.office)}</div></div>`}),el("div",{class:"chips"},primaryNetworks(e).map(t=>el("span",{class:"chip"},chipText(t)))),el("div",{class:"hook"},selectionHook1978(e)));
+			globalThis.window?.EORoles?.attach(1978,card,e,objectiveFor(e));
 			grid.appendChild(card);
 		})
 	}
@@ -1450,7 +1459,7 @@ function renderPlayerBox(){
 }
 function renderAll(){if(!S)return;notes1978?.render(S);$("#dateLabel").textContent=S.over?`Elected on scrutiny ${roman(S.ballotNo)}`:phaseName()+` · scrutiny ${S.ballotNo+1} pending`;$("#apwrap").innerHTML=`Conversations ${S.ap} `+"<span class='pip'></span>".repeat(S.ap)+"<span class='pip spent'></span>".repeat(Math.max(0,3-S.ap));renderRoster();renderLog();renderMeters();renderBoard();renderNetworkSummary();renderPlayerBox();$("#ballotBtn").disabled=S.over;["actSound","actNetwork","actFloat","actDiscourage","actRest"].forEach(id=>{const b=$("#"+id);if(b)b.disabled=!actionEnabled()});const transfer=$("#actTransfer");transfer.disabled=!actionEnabled()||S.player.withdrawn;transfer.textContent=S.player.withdrawn?`Support transferred to ${ID[S.player.transferTo].short}`:"Transfer support";}
 function openManual(){
-	openModal("The October conclave", `<div class="manual"><p><b>Ballots and secrecy:</b> each of the 111 electors writes one name. You see the totals after each count. The individual papers in your game remain sealed until the election ends. The historical votes are unknown.</p><p><b>Conversations.</b> You have three between ballots, falling to two after scrutiny VI. Decide whom to approach before you use the last one.</p><p><b>All 111 are eligible.</b> You can vote for any other eligible cardinal. For each ballot the game draws up a shortlist of about 24 names for the other voters to consider. It includes you, the name on your paper, the men you have promoted for this count and those to whom you have directed support.</p><h4>Reading the room</h4><p><b>Soundings</b> tell you what an elector seems to think today. A second conversation narrows the list, but he may still change his mind before he votes.</p><p><b>Networks</b> are relationships and shared ecclesial concerns. Your own networks are marked. Membership, trust and discretion raise the displayed chance of full access; high exposure lowers it.</p><p><b>Votes</b> count the papers cast in this game. <b>Meters</b> show what is influencing the electors. A high Italian lock, for instance, makes it harder to persuade them to vote for a foreigner.</p><p><b>Opening prospects</b> describe how likely a man seems to be elected when the doors close. That can change quite quickly.</p><p><b>Dossiers</b> give estimates of a cardinal’s views. A strong preference for the Council’s reforms tells you little about how much he cares about the issue.</p><p><b>The historical pull:</b> Siri and Benelli begin strong, the Italian lock fractures, and Wojtyła becomes increasingly thinkable. These pressures shape individual preferences before the vote. Once a paper is cast its contents stand.</p><h4>Actions</h4><p><b>Work a network</b> lets you choose any active cause, approach a faction or network, and tailor the assurance made for that candidate. A group that gives you a hearing remembers the case for that candidate. A well-chosen assurance carries extra weight with electors who share that concern. <b>Promote a name</b> makes a public appeal for one scrutiny. Each network reached beforehand strengthens the appeal, up to three. A further appeal requires a new audience and another count. Discouraging rivals is risky; transfer lets a blocked candidate become kingmaker.</p><h4>Scoring across years</h4><p><b>Series score</b> runs from 0 to 100 and lets you compare conclaves. <b>Role points</b> show how you earned your verdict in this one.</p></div>`,[{label:"Extra omnes."}])
+	openModal("The October conclave", `<div class="manual"><p><b>Ballots and secrecy:</b> each of the 111 electors writes one name. You see the totals after each count. The individual papers in your game remain sealed until the election ends. The historical votes are unknown.</p><p><b>Conversations.</b> You have three between ballots, falling to two after scrutiny VI. Decide whom to approach before you use the last one.</p><p><b>All 111 are eligible.</b> You can vote for any other eligible cardinal. For each ballot the game draws up a shortlist of about 24 names for the other voters to consider. It includes you, the name on your paper, the men you have promoted for this count and those to whom you have directed support.</p><h4>Reading the room</h4><p><b>Soundings</b> tell you what an elector seems to think today. A second conversation narrows the list, but he may still change his mind before he votes.</p><p><b>Networks</b> are relationships and shared ecclesial concerns. Your own networks are marked. Membership, trust and discretion raise the displayed chance of full access; high exposure lowers it.</p><p><b>Votes</b> count the papers cast in this game. <b>Meters</b> show what is influencing the electors. A high Italian lock, for instance, makes it harder to persuade them to vote for a foreigner.</p><p><b>Opening prospects</b> describe how likely a man seems to be elected when the doors close. That can change quite quickly.</p><p><b>Dossiers</b> give estimates of a cardinal’s views. A strong preference for the Council’s reforms tells you little about how much he cares about the issue.</p><p><b>The historical pull:</b> Siri and Benelli begin strong, the Italian lock fractures, and Wojtyła becomes increasingly thinkable. A candidate with more than half the vote on Sunday evening has a better chance of winning support at the next scrutiny. The advantage lasts one ballot. Once a paper is cast its contents stand.</p><h4>Actions</h4><p><b>Work a network</b> lets you choose any active cause, approach a faction or network, and tailor the assurance made for that candidate. A group that gives you a hearing remembers the case for that candidate. A well-chosen assurance carries extra weight with electors who share that concern. <b>Promote a name</b> makes a public appeal for one scrutiny. Each network reached beforehand strengthens the appeal, up to three. A further appeal requires a new audience and another count. Discouraging rivals is risky; transfer lets a blocked candidate become kingmaker.</p><h4>Scoring across years</h4><p><b>Series score</b> runs from 0 to 100 and lets you compare conclaves. <b>Role points</b> show how you earned your verdict in this one.</p></div>`,[{label:"Extra omnes."}])
 }
 function endBody1978(w,me,name){
 	const isMe=w.id===me.id;
@@ -1506,8 +1515,13 @@ function renderRegnal1978(w,me,initial){
 function objectiveAchievedForState(state,winner){
 	const kind=state.player.objective.kind;
 	if(kind==="reluctant")return winner!==state.playerId||state.lastCounts[winner]>90;
+	if(kind==="win_or_bridge")return winner===state.playerId&&state.ballotNo>4&&!state.flags.appeals?.[state.playerId];
+	if(kind==="block_benelli"){
+		if(winner===state.playerId)return state.ballotNo<=4;
+		const backed=state.flags.appeals?.[winner]||state.flags.supper?.id===winner||state.flags.visit?.backed===winner||state.player.assurances?.[winner]||state.player.transferTo===winner;
+		return winner!=="benelli"&&ID[winner].profile.doctrine>.8&&!!backed;
+	}
 	if(winner===state.playerId)return true;
-	if(kind==="block_benelli")return winner!=="benelli";
 	if(kind==="montinian")return ID[winner].tags.includes("Montinian")||winner==="wojtyla";
 	if(kind==="nonitalian")return ID[winner].country!=="Italy";
 	if(kind==="suffering"||kind==="wojtyla_bridge")return winner==="wojtyla"||ID[winner].tags.includes("SufferingChurch");
@@ -1682,6 +1696,7 @@ function loadGame(){
 	const rng=mulberry32(hashSeed(data.seed));
 	rng.set(data.rngState);
 	data.rng=rng;delete data.rngState;
+	data.player.objective=objectiveFor(ID[data.playerId]);
 	return data;
 }
 function resumeGame(){

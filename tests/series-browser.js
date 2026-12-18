@@ -72,6 +72,30 @@ async function checkCampaign(browser,url){
   assert.equal((await read()).index,0);assert.equal((await read()).rounds.length,0);
   assert.deepEqual(pageErrors,[]);
   console.log("ok Borgia · all five chapters, save, analysis, replay");
+  await p.goto(url+"/borgia.html?seed=last-2");
+  await go("new");await go("opening");
+  for(let i=0;i<5;i++){
+   if((await read()).stage==="caller")await go("answer");
+   await go("vote");
+  }
+  const split=await read();
+  assert.equal(split.results[0].winner,null);
+  await p.reload();await go("continue");
+  const pick=await p.locator("#settlement").inputValue();
+  const cash=p.locator('[data-go="settle"][data-kind="cash"]');
+  await cash.click();
+  const sixth=await read();
+  assert.equal(sixth.money,split.money-450);
+  assert.equal(sixth.rounds[5].roll.borgia,pick);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=377));
+  await p.reload();await go("continue");
+  assert.deepEqual(await read(),sixth);
+  await go("replay");
+  assert.deepEqual(await read(),split);
+  await cash.click();
+  assert.deepEqual(await read(),sixth);
+  assert.deepEqual(pageErrors,[]);
+  console.log("ok Borgia · last offer, reload and replay");
  }catch(e){console.error("Campaign",pageErrors,e);process.exitCode=1}finally{await context.close()}
 }
 async function longFinale(browser,url){

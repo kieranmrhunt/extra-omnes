@@ -377,6 +377,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
 <link rel="stylesheet" href="./assets/college.css">
+<script src="./assets/roles.js"></script>
 </head>
 <body>
 <script>
@@ -444,6 +445,8 @@ window.onerror=function(m,s,l,c){var w=document.getElementById("jswarn");
         <button id="a-night">Night business</button>
       </div>
       <button id="daybtn" class="primary"></button>
+      <button id="repeatbtn" hidden style="width:100%;margin-top:.45rem;min-height:44px">Repeat my ballot…</button>
+      <div id="repeat-report" role="status" style="margin-top:.45rem"></div>
     </div>
   </div>
   <div class="col" id="rightcol">
@@ -1046,7 +1049,7 @@ function initState(playerId, seed, extraElectors, options){
     myVotesTotal:0, myScrutinies:0, accessionsToPlayer:0, votedBallots:[], deliveredVotes:{},
     scrutinies:[], lastTally:{}, lastFinal:{}, papBoost:{},
     compact:{formed:false, six:[], done:false, motioned:false},
-    historicalMode:!!options.historicalMode, coachSeen:{},
+    historicalMode:!!options.historicalMode, wideCompact:!!options.wideCompact, coachSeen:{},
     flags:{tends:0, reconciled:0, chancery:0, frTight:0, frCount:0, cityPetitions:0},
     log:[], extra:(extraElectors||[]).slice(), ach:[]
   };
@@ -1662,6 +1665,63 @@ function advanceTurn(S){
   }
 }
 
+/* Standing instructions. Use exactly the same paper, night rest and two
+   accession passes as the interactive route. Never sample a future roll. */
+function sleepAtViterbo(S){
+  S.nightUsed=true;
+  const me=S.cards[S.playerId];
+  me.vig=clamp(me.vig+0.9,0,6);
+  log(S,"A quiet night. You recover some strength.","holy");
+}
+function repeatPaperStop(S,picks){
+  if(S.over||S.pendingScrutiny||S.compact.formed||!S.scrutinies.length||!Array.isArray(picks))return "No previous paper to repeat.";
+  if(!canVote(S,S.playerId)||picks.length>scrutinyMaxNames(S)||picks.some(id=>!canBeElected(S,id)||id===S.playerId))return "You need a fresh paper.";
+  const f=S.flags;
+  if(f.roofChoice&&!f.roofResolved||f.renounceOffered&&!f.renounceResolved&&S.playerId==="hostiensis")
+    return "The College awaits your answer.";
+  if(f.sickCall&&!f.sickCall.choice&&!f.sickCall.settled)return "A household has sent for you.";
+  if(S.myPledgeTo&&!picks.includes(S.myPledgeTo)||S.counsel?.letters?.at(-1)?.round===S.scrutinies.length)
+    return "Check your word to a colleague before voting.";
+  if(S.turn>=17||f.forcedCompact||S.kingsHere||canMotionCompromise(S))return "The kings or the compact require your attention.";
+  return "";
+}
+function repeatUntilChange(S,watch="all"){
+  const first=S.scrutinies.at(-1), picks=first?.votes?.[S.playerId];
+  const stop=reason=>({reason,counts:S.scrutinies.length-(first?.number||0)});
+  let reason=repeatPaperStop(S,picks);
+  if(reason)return stop(reason);
+  while(S.turn<17){
+    if(S.scrutinyDone){
+      const old=S.ids.map(id=>S.cards[id].ill), voters=votingToday(S), stage=S.stage, rations=S.rations;
+      if(!S.nightUsed)sleepAtViterbo(S);
+      runNight(S);
+      advanceTurn(S);
+      S.scrutinyDone=false;
+      if(S.cards[S.playerId].away)S.ap=0;
+      if(old.some((ill,i)=>ill!==S.cards[S.ids[i]].ill)||voters.join()!==votingToday(S).join())return stop("The roll has changed. Check the College.");
+      if(stage!==S.stage||rations!==S.rations)return stop("Conditions in the palace have changed.");
+      reason=repeatPaperStop(S,picks);
+      if(reason)return stop(reason);
+    }
+    const before=S.lastTally;
+    const paper=beginScrutiny(S,picks);
+    // Return the live scrutiny before either pass when a player can accede
+    // or the result is close enough to merit watching the count.
+    if(maxRunning(S)>=paper.threshold-3)return stop("The count is close.");
+    npcAccessusPass(S,1);npcAccessusPass(S,2);
+    finalizeScrutiny(S);
+    S.scrutinyDone=true;
+    const peak=o=>Math.max(0,...Object.values(o));
+    const last=peak(before),now=peak(paper.running);
+    const changed=S.ids.some(id=>{
+      const a=before[id]||0,b=paper.running[id]||0;
+      return a!==b&&(watch==="all"||(watch==="leaders"&&(id===S.playerId||a===last||b===now||picks.includes(id))));
+    });
+    if(changed||paper.accessions.length||S.over)return stop("The count has moved.");
+  }
+  return stop("The kings have arrived.");
+}
+
 /* ---------- the Via Compromissi ---------- */
 function motionChance(t){ return [0,0.10,0.32,0.78][clamp(t-18,0,3)]; }
 function canMotionCompromise(S){
@@ -1708,6 +1768,9 @@ function toledoAdherence(S){
   if(c.ill) return " John of Toledo consents from his sick-room, <i>requisito et expresse consentiente</i>.";
   return " John of Toledo rises from his bench and gives his express consent, <i>requisito et expresse consentiente</i>.";
 }
+function compactRule(S){
+  return (S?S.wideCompact:wideCompactSel)?"A cardinal outside the committee needs all six votes.":"Only the Six and candidates outside the College are eligible under the narrower reading.";
+}
 function formCompact(S, opts){
   opts=opts||{};
   var histSix=["paltanieri","guy","riccardo","ubaldini","orsini","savelli"];
@@ -1721,13 +1784,13 @@ function formCompact(S, opts){
   S.compact.formed=true; S.compact.six=six.slice();
   S.flags.onCommittee = S.playerId ? six.indexOf(S.playerId)>=0 : false;
   var dateBit = (S.turn>=MAXTURN) ? "On the first of September, in the third year of the vacancy, " : "At last, ";
-  log(S, "<b>The compact is sworn.</b> "+dateBit+"the College"+toledoCompactAside(S)+"yields its power to <b>six of its own</b>: "+six.map(function(id){return "<b>"+nameOf(id)+"</b>";}).join(", ")+". The terms are exact, and merciless to hope: <i>five of the six</i> may make one of the six pope; to reach any man <i>outside</i> the six — outside the College itself, even — all six must speak as one. A cardinal not of the six cannot be chosen at all.","event");
+  log(S, "<b>The compact is sworn.</b> "+dateBit+"the College"+toledoCompactAside(S)+"yields its power to <b>six of its own</b>: "+six.map(function(id){return "<b>"+nameOf(id)+"</b>";}).join(", ")+". Five may elect their sixth colleague. To elect a man outside the College takes all six. "+compactRule(S),"event");
   if(S.cards.hostiensis && !S.cards.hostiensis.dead && S.cards.hostiensis.renounced){
     log(S,"Hostiensis, asked, approves the instrument's law and declines any part in its politics. Both, characteristically.","event");
   }
 }
 function committeeCandidates(S){
-  var out=S.compact.six.slice();
+  var out=S.wideCompact?S.ids.slice():S.compact.six.slice();
   out.push("visconti","bonaventure","benizi");
   if((S.fav && S.fav.charles>=3) || S.flags.vicedominoFloated) out.push("vicedomino");
   return out.filter(function(c){
@@ -1755,6 +1818,34 @@ function committeeScore(S, m, cand, round){
   if(cand==="benizi") u2 -= 1.0;
   return u2 + mulberry(S)*0.7;
 }
+// A last appeal must be made before the first round. A friendly recipient
+// will follow one colleague. A hostile one insists on two independent voices.
+function finalTerms(S,target){
+  var c=S.compact;
+  if(S.over || !c.formed || c.letter || c.lastTops || c.six.includes(S.playerId) ||
+     !canBeElected(S,S.playerId) || !committeeCandidates(S).includes(target))return null;
+  var sponsor=c.six.filter(m=>m!==target).sort((a,b)=>rel(S,b,S.playerId)-rel(S,a,S.playerId))[0];
+  if(!sponsor)return null;
+  return {sponsor,target,needed:rel(S,sponsor,S.playerId)<0?2:1,round:null};
+}
+function signFinalLetter(S,target){
+  var letter=finalTerms(S,target);
+  if(!letter)throw new Error("No further approach to the Six is possible");
+  S.compact.letter=letter;
+  S.integrity=clamp(S.integrity-4,0,100);
+  log(S,"Before the door closes you promise to defend <b>"+nameOf(target)+"</b> publicly if elected. "+nameOf(letter.sponsor)+" undertakes to follow "+(letter.needed===1?"one colleague":"two colleagues")+" in naming him.","deal");
+}
+function honourFinalLetter(S,tops,round){
+  var letter=S.compact.letter;
+  if(!letter||!committeeCandidates(S).includes(letter.target))return;
+  var voices=S.compact.six.filter(m=>m!==letter.sponsor&&tops[m]===letter.target).length;
+  if(voices<letter.needed)return;
+  tops[letter.sponsor]=letter.target;
+  if(!letter.round){
+    letter.round=round;
+    log(S,"In round "+round+" <b>"+nameOf(letter.sponsor)+"</b> honours his undertaking to name "+nameOf(letter.target)+".","deal");
+  }
+}
 function committeeTops(S, round, playerPick){
   var cands=committeeCandidates(S);
   var tops={};
@@ -1764,6 +1855,7 @@ function committeeTops(S, round, playerPick){
     cands.forEach(function(c){ var sc=committeeScore(S,m,c,round) + ((S.compact.push && S.compact.push[m]===c)?2.2:0) + ((S.compact.adv && S.compact.adv[c])||0); if(sc>bv){bv=sc;best=c;} });
     tops[m]=best;
   });
+  honourFinalLetter(S,tops,round);
   return tops;
 }
 function committeeCheck(S, tops){
@@ -1772,7 +1864,7 @@ function committeeCheck(S, tops){
   var first=tops[six[0]], allSame=true;
   six.forEach(function(m){ if(tops[m]!==first) allSame=false; });
   var eligible=committeeCandidates(S);
-  if(allSame && OUTSIDERS[first] && eligible.includes(first)) return {outsider:first};
+  if(allSame && !six.includes(first) && eligible.includes(first)) return OUTSIDERS[first]?{outsider:first}:{member:first};
   /* member: the five others concordant on him */
   for(var i=0;i<six.length;i++){
     var x=six[i], ok=eligible.includes(x);
@@ -1788,7 +1880,7 @@ function committeeSettlementResult(S){
      forced to reproduce him after every divided committee. */
   if(eligible.includes("visconti") && mulberry(S)<0.68) return {outsider:"visconti",forced:true};
   var six=S.compact.six;
-  var candidates=eligible.filter(function(c){return six.includes(c)||c==="vicedomino";});
+  var candidates=eligible.filter(function(c){return byId[c]||c==="vicedomino";});
   var best=null,bestScore=-1e9;
   candidates.forEach(function(cand){
     var scorers=six.filter(function(m){return m!==cand;});
@@ -1824,7 +1916,7 @@ function electCardinal(S, id, via){
   S.over=true; S.electedId=id; S.electTurn=S.turn;
   if(S.playerId==="paltanieri" && S.flags.onCommittee && S.compact.lastTops && S.compact.lastTops[S.playerId]===id) S.flags.namedWinner=true;
   if(via==="compromise"){ S.byCompromissum=true;
-    log(S,"<b>The Six have chosen one of their own.</b> Five voices concordant, as the compact demands: <b>"+byId[id].name+"</b>. History clears its throat — this is not what the record says — but the record was written by winners too.","scrut"); }
+    log(S,(S.compact.six.includes(id)?"Five of the Six name their colleague ":"All six name a cardinal outside the committee, ")+"<b>"+byId[id].name+"</b>.","scrut"); }
 }
 function electOutsider(S, oid){
   if(!OUTSIDERS[oid] || !committeeCandidates(S).includes(oid) || OUTSIDERS[oid].declines || OUTSIDERS[oid].flees) throw new Error("Ineligible outsider");
@@ -1929,6 +2021,7 @@ function computeEnding(S){
     E.kind="perished"; add(-20,"The vacancy claimed you"); return E;
   }
   if(!w){ E.kind="ruin"; return E; }
+  if(S.compact.letter?.round && S.compact.letter.target===w) add(30,"The Six elected the man named in your undertaking");
   if(w===me){
     E.kind = S.byScrutiny ? "pope_scrut" : "pope";
     add(S.byScrutiny?260:230,"Elected Supreme Pontiff");
@@ -2132,6 +2225,7 @@ function validateSavedState(raw,version){
       new Set([call.sender,call.patient,X.playerId]).size!==3||call.patient===call.heard||
       (call.choice!=null&&!["promise","visit","decline"].includes(call.choice))))saveError("invalid household request");
   if(typeof X.historicalMode!=="boolean") saveError("invalid historical mode");
+  if(X.wideCompact!==undefined&&typeof X.wideCompact!=="boolean") saveError("invalid compact rule");
   if(!Array.isArray(X.scrutinies) || !Array.isArray(X.log) || !Array.isArray(X.votedBallots) || !Array.isArray(X.ach)) saveError("invalid history");
   X.scrutinies.forEach(function(P){validateSavedScrutiny(P,X.ids);});
   X.log.forEach(function(e){
@@ -2140,10 +2234,16 @@ function validateSavedState(raw,version){
   });
   X.votedBallots.forEach(function(b){if(!Array.isArray(b) || b.length>3) saveError("invalid player ballot history");});
   if(X.pendingScrutiny) saveError("unfinished scrutiny cannot be restored");
+  if(X.compact.letter&&!X.compact.formed)saveError("undertaking before compact");
   if(X.compact.formed){
     var six=X.compact.six, progress=X.compact.progress;
     if(!Array.isArray(six) || six.length!==6 || new Set(six).size!==6 || !six.every(id=>canBeElected(X,id))) saveError("invalid committee");
     if(!!X.flags.onCommittee!==six.includes(X.playerId)) saveError("invalid committee membership");
+    const letter=X.compact.letter;
+    if(letter&&(!plainObject(letter)||X.flags.onCommittee||!six.includes(letter.sponsor)||letter.sponsor===letter.target||
+      ![1,2].includes(letter.needed)||![null,1,2,3].includes(letter.round)||
+      !(committeeCandidates(X).includes(letter.target)||(["bonaventure","benizi"].includes(letter.target)&&X.compact.excluded?.[letter.target]))))
+      saveError("invalid last undertaking");
     if(progress){
       if(!plainObject(progress) || !["compact","committee","spectator"].includes(progress.phase)) saveError("invalid compact phase");
       if(progress.phase!=="compact"){
@@ -2231,7 +2331,7 @@ function vigWord(v){ return v>=4.5?"hale":v>=3?"holding":v>=2?"worn":v>0.8?"fail
 function relWord(r){ return r>=3?"devoted":r>=2?"warm":r>=1?"friendly":r<=-3?"hostile":r<=-2?"cold":r<=-1?"wary":"civil"; }
 
 /* ---------- selection screen ---------- */
-var extraSel={}, historicalModeSel=false;
+var extraSel={}, historicalModeSel=false, wideCompactSel=false;
 
 function tierOf(c){ return TIER[c.id]||["standard",""]; }
 function renderSelect(){
@@ -2243,7 +2343,7 @@ function renderSelect(){
       "<div class='nm'>"+c.name+"</div>"+
       "<div class='ttl'>"+ORDERS[c.order]+" of "+c.title+"</div>"+
       "<div class='meta'><span>"+c.nation+" · aged c. "+c.age+"</span><span class='stars'>Prospects "+Math.round(c.papabile/2)+"/5"+"</span></div>"+
-      "<div class='tier "+(t[0]==="forgiving"?"forgiving":t[0]==="memento"?"memento":t[0]==="demanding"?"active":"")+"'>"+t[0][0].toUpperCase()+t[0].slice(1)+(ROLEHINT[c.id]?" · "+ROLEHINT[c.id]:"")+(t[1]?" — "+t[1]:"")+"</div>"+
+      "<div class='tier "+(t[0]==="forgiving"?"forgiving":t[0]==="memento"?"memento":t[0]==="demanding"?"active":"")+"'>"+(ROLEHINT[c.id]||"")+(t[1]?" — "+t[1]:"")+"</div>"+
       "<div class='hook'>“"+c.hook+"”"+(c.dies?"<div class='caution'>History records his death during the vacancy. This run is scored on legacy, not survival.</div>":"")+"</div>";
     function pick(){ pickedId=c.id;
       document.querySelectorAll(".ccard").forEach(function(x){x.classList.remove("sel");x.setAttribute("aria-pressed","false");});
@@ -2252,6 +2352,7 @@ function renderSelect(){
     }
     card.addEventListener("click",pick);
     card.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}});
+    globalThis.window?.EORoles?.attach(1268,card,c,OBJECTIVES[c.id]);
     grid.appendChild(card);
   });
   var ab=$("#absentlist"); ab.innerHTML="<b>Absent cardinals</b> · Invite either or both to take part.";
@@ -2269,13 +2370,19 @@ function renderSelect(){
   histLab.appendChild(histCb);
   histLab.appendChild(h("span",{html:"<b>Strict chronicle ending</b><small>If the Six remain divided after three rounds, enforce their documented settlement on Tebaldo Visconti. With this off, Visconti keeps a strong advantage but counterfactual settlements remain possible.</small>"}));
   opts.appendChild(histLab);
+  var wideLab=h("label",{for:"widecompact"}), wide=h("input",{type:"checkbox",id:"widecompact"});
+  wide.checked=wideCompactSel;
+  wide.addEventListener("change",function(){ wideCompactSel=wide.checked; });
+  wideLab.appendChild(wide);
+  wideLab.appendChild(h("span",{html:"<b>Wider reading of the compact</b><small>Allow the Six to choose another eligible cardinal by unanimous agreement. The Latin instrument appears to allow this. The default follows the narrower reading in the modern commentary.</small>"}));
+  opts.appendChild(wideLab);
   ab.appendChild(opts);
 }
 function startGame(){
   if(!pickedId) return;
   var seed=$("#seedin").value.trim();
   var extra=Object.keys(extraSel).filter(function(k){return extraSel[k];});
-  S=initState(pickedId, seed||undefined, extra,{historicalMode:historicalModeSel});
+  S=initState(pickedId, seed||undefined, extra,{historicalMode:historicalModeSel,wideCompact:wideCompactSel});
   if(DEBUG) window.S=S;
   log(S,"You take your bench as <b>"+byId[pickedId].name+"</b>, "+ORDERS[byId[pickedId].order]+" of "+byId[pickedId].title+". "+byId[pickedId].bio,"holy");
   (TURNS[1].ev||[]).forEach(function(eid){ EVENTS[eid](S); });
@@ -2417,6 +2524,8 @@ function renderLog(){
 }
 function renderDaybtn(){
   var b=$("#daybtn");
+  $("#repeat-report").textContent="";
+  $("#repeatbtn").hidden=!!repeatPaperStop(S,S.scrutinies.at(-1)?.votes?.[S.playerId]);
   if(S.over){ b.textContent="To the reckoning"; return; }
   if(S.compact.formed){ b.textContent="Return to the Six"; return; }
   if(!S.scrutinyDone) b.textContent="Call scrutiny "+roman(S.scrutinies.length+1)+" — "+turnLabel(S.turn);
@@ -2472,7 +2581,7 @@ function coach(key){
     sealed:["Cum clave","The gates are locked and rations are short. A cardinal with less than <b>2 vigour</b> misses the vote. Use <b>Tend the sick</b> to get an ally back to the bench. Check whether that raises the majority you need."],
     roofless:["The open sky","The roof is off. Check the <b>Palace</b> panel for the weather. Heat and rain will cost the cardinals vigour."],
     kings:["Royal patience","The kings have arrived. Use <b>Treat with the powers</b> to ask for an audience. You can now propose that six cardinals settle the election."],
-    compromise:["The Via Compromissi","Five of the Six can elect a fellow member. All six must agree to elect someone outside the College. If you’re a cardinal and you want to be pope, you’ll need a seat on the committee."],
+    compromise:["The Via Compromissi","Five of the Six can elect a fellow member. All six must agree to elect someone outside the College. "+compactRule(S)],
     memento:["Scored on legacy","Your cardinal dies before the end of the historical vacancy. You can still earn points by tending the sick, reconciling rivals and keeping the registers."]
   };
   if(!S || !TIPS[key]) return;
@@ -2947,10 +3056,7 @@ function actNight(){
     opt("A secret offer","As an offer, but by candle-end and private word only.",function(){
       pickTarget("A secret offer — to whom?",null,function(id){ doOffer(id,true); });
     },true);
-    opt("Sleep","Vigour recovers. Even conclaves must.",function(){
-      S.cards[me].vig=clamp(S.cards[me].vig+0.9,0,6);
-      log(S,"You sleep, actually and deliberately. In the third year of anything, this is strategy.","holy");
-    });
+    opt("Sleep","Vigour recovers. Even conclaves must.",function(){sleepAtViterbo(S);});
     if(me==="pironti") opt("Keep the registers","The chancery must not stop. Your legacy, kept in ink.",function(){
       S.flags.chancery=(S.flags.chancery||0)+1;
       log(S,"Candles in the chancery past Lauds. The registers of a headless Church, kept current by a dying clerk — because someone must, and you are still someone.","holy");
@@ -2964,6 +3070,29 @@ function actNight(){
 }
 
 /* ---------- the scrutiny (interactive) ---------- */
+function repeatPaperDialog(){
+  const picks=S.scrutinies.at(-1)?.votes?.[S.playerId];
+  if(repeatPaperStop(S,picks))return;
+  openModal(function(mo,close){
+    mo.appendChild(h("h3",null,"Leave standing instructions"));
+    mo.appendChild(h("p",{class:"body"},"Repeat "+(picks.length?picks.map(nameOf).join(" and "):"a blank paper")+" without visits. Sleep at night. Stop for illness, a request, new restrictions, a close count or the arrival of the kings."));
+    const choices=h("div",{class:"choices"});
+    function repeat(watch){
+      close();
+      const report=repeatUntilChange(S,watch);
+      if(S.pendingScrutiny){runCeremony(undefined,true);return}
+      if(playerGoneCheck())return;
+      if(S.stage>=1)coach("sealed");
+      renderAll();
+      $("#repeat-report").textContent=(report.counts?report.counts+(report.counts===1?" count. ":" counts. "):"")+report.reason;
+      pendingBeats();
+    }
+    choices.appendChild(h("button",{id:"repeat-all",onclick:()=>repeat("all")},"Stop at any change in the tally"));
+    choices.appendChild(h("button",{id:"repeat-leaders",onclick:()=>repeat("leaders")},"Watch the leaders and my paper",h("small",null,"Stop if the lead, your own total or the votes for any name on your paper change.")));
+    choices.appendChild(h("button",{id:"repeat-decisions",onclick:()=>repeat("decisions")},"Wait for a decision",h("small",null,"Ignore changes to the tally until a man comes within three votes of election. I still want to hear about illness, proposals and restrictions.")));
+    mo.appendChild(choices);
+  });
+}
 function dayButton(){
   if(S.over){ showEnd(); return; }
   if(S.compact.formed){ if(!modalStack.length) resumeCompact(); return; }
@@ -3007,8 +3136,8 @@ function startScrutinyUI(){
   });
 }
 var CER={};
-function runCeremony(picks){
-  if(picks===undefined) beginScrutiny(S); else beginScrutiny(S,picks);
+function runCeremony(picks,resumingCount){
+  if(!resumingCount)beginScrutiny(S,picks);
   var P=S.pendingScrutiny;
   CER={phase:"counting", accBudget: (votingToday(S).indexOf(S.playerId)>=0 && !S.cards[S.playerId].accession)?1:0};
   $("#screen-game").classList.add("hidden");
@@ -3018,7 +3147,8 @@ function runCeremony(picks){
   $("#cer-lat").textContent="Eligo in summum pontificem…";
   $("#cer-thresh").textContent="TWO-THIRDS TODAY: "+P.threshold+" OF "+votingToday(S).length;
   $("#acczone").innerHTML=""; $("#tallysummary").innerHTML="";
-  startScrutinyCountViterbo();
+  if(resumingCount){drawTally(P.running,true);CER.phase="tally";cerControls()}
+  else startScrutinyCountViterbo();
 }
 function drawTally(displayCounts,showDelta){
   var P=S.pendingScrutiny; if(!P) return;
@@ -3319,11 +3449,27 @@ function compactScene(){
     });
     list+="</div>";
     mo.appendChild(h("div",{class:"body",html:
-      "<p>The <a target='_blank' rel='noopener noreferrer' href='https://www.csun.edu/~hcfll004/SV1268.html'>compact of 1 September 1271</a> gave the Six two days. In the game, <b>five of the six</b> may elect one of the six; <b>all six as one</b> may reach any man outside — outside the College itself, even. The game restricts cardinal candidates to the Six. A separate save keeps your place at this table.</p>"+list+
+      "<p>The <a target='_blank' rel='noopener noreferrer' href='https://www.csun.edu/~hcfll004/SV1268.html'>compact of 1 September 1271</a> gave the Six two days. In the game, <b>five of the six</b> may elect one of the six; <b>all six as one</b> may reach any man outside — outside the College itself, even. "+compactRule(S)+" A separate save keeps your place at this table.</p>"+list+
       (S.flags.onCommittee?"<p class='goldtx'>You are of the Six. Whatever happens next, you are in the room where it happens.</p>":
-       "<p class='dim'>You are not of the Six. The compact's cruellest clause is aimed at men exactly like you: outside that table, no cardinal can now be pope.</p>")}));
+       "<p class='dim'>You are outside the committee. Once the door closes you can only wait for news.</p>")}));
     var ch=h("div",{class:"choices"});
-    if(!S.flags.onCommittee && me && S.cards[me] && !S.cards[me].dead && !S.cards[me].away && !S.cards[me].renounced){
+    if(!S.flags.onCommittee && me && canBeElected(S,me) && !S.compact.letter){
+      ch.appendChild(h("button",{id:"final-appeal",onclick:function(){
+        openModal(function(paper,dismiss){
+          paper.appendChild(h("h3",null,"One last undertaking"));
+          paper.appendChild(h("p",{class:"body"},"In return for a voice in committee, pledge to defend the new pope’s election in public. You give up your bid for a seat and lose 4 integrity. Earn 30 points if your correspondent keeps his word and your man wins. This negotiation is imagined."));
+          const list=h("div",{class:"choices"});
+          committeeCandidates(S).forEach(function(target){
+            const t=finalTerms(S,target);
+            if(!t)return;
+            list.appendChild(h("button",{"data-final":target,onclick:function(){
+              signFinalLetter(S,target);
+              dismiss();close();compactProceed();
+            }},nameOf(target),h("small",null,nameOf(t.sponsor)+" will join "+(t.needed===1?"one other voice":"two other voices")+" for him.")));
+          });
+          paper.appendChild(list);
+        });
+      }},"Ask for an undertaking",h("small",null,"A member of the Six may follow a colleague in naming your candidate.")));
       var p=clamp(0.12+0.05*byId[me].eloquence+0.05*byId[me].cunning
         + 0.02*S.compact.six.reduce(function(a,x){return a+rel(S,x,me);},0)
         - (byId[me].ang>=2?0.18:0), 0.05, 0.6);
@@ -3379,6 +3525,8 @@ function spectateScene(round,savedTops){
     mo.appendChild(h("h3",null,"Behind the door — round "+round));
     mo.appendChild(h("div",{class:"body",html:
       "<p>The Six withdraw; the College waits in the body of the hall, counting flagstones. What leaks out, in the way such things leak:</p>"+topsList(att.tops)}));
+    const pact=S.compact.letter;
+    if(pact)mo.appendChild(h("p",{class:"body"},nameOf(pact.sponsor)+(pact.round?" honoured your undertaking in round "+pact.round+".":" still awaits support for "+nameOf(pact.target)+".")));
     var ch=h("div",{class:"choices"});
     if(att.res){
       ch.appendChild(h("button",{class:"primary",onclick:function(){close(); resolveCommitteeResult(att.res, null);}},"The door opens —"));
@@ -3622,7 +3770,7 @@ function endNarrative(E){
       ? "You won two-thirds of the votes in an ordinary scrutiny. In the actual election nobody managed it, despite nearly three years of trying."
       : "Five votes were needed to elect a member of the committee. Your five colleagues gave you theirs.");
   }
-  if(E.kind==="architect") p.push("You helped persuade the cardinals to entrust the election to the Six. "+(S.electedOutsider?"They had to agree unanimously to go outside the College.":"Five of them agreed on one of their own."));
+  if(E.kind==="architect") p.push("You helped persuade the cardinals to entrust the election to the Six. "+(S.electedOutsider?"They had to agree unanimously to go outside the College.":S.compact.six.includes(w)?"Five of them agreed on one of their own.":"All six agreed on a cardinal outside the committee."));
   if(E.kind==="kingmaker") p.push("You backed the successful candidate while he still needed your help."+(E.spoils?" His first appointments will be of some interest to you. He promised you "+E.spoils+".":""));
   if(E.kind==="canonist") p.push("You gave up your vote, but the College still needed your consent to the compact.");
   if(E.kind==="memento") p.push("The College sang the Office for you. Your score reflects what you did for the others while the see was vacant.");
@@ -3705,9 +3853,9 @@ function backToSelect(){
 }
 function replaySeed(){
   if(!S) return;
-  var seed=S.seed, pid=S.playerId, extras=S.extra.slice(), historicalMode=!!S.historicalMode;
+  var seed=S.seed, pid=S.playerId, extras=S.extra.slice(), historicalMode=!!S.historicalMode,wideCompact=!!S.wideCompact;
   $("#screen-end").classList.add("hidden");
-  S=initState(pid,seed,extras,{historicalMode:historicalMode});
+  S=initState(pid,seed,extras,{historicalMode:historicalMode,wideCompact:wideCompact});
   if(DEBUG) window.S=S;
   log(S,"You take your bench once more as <b>"+byId[pid].name+"</b> — the same providence, replayed.","holy");
   (TURNS[1].ev||[]).forEach(function(eid){ EVENTS[eid](S); });
@@ -3723,7 +3871,7 @@ function openBriefing(){
     mo.appendChild(h("div",{class:"body manual",html:
       "<p><b>1268.</b> Clement IV has died. Nineteen cardinals have gathered in Viterbo. They need a two-thirds majority, which means that even a fairly small group can block an election.</p>"+
       "<h4>Each turn (a month or two)</h4><p>Spend <b>three actions</b> and <b>call the scrutiny</b>. You can write up to three names in the first three rounds and two thereafter. After the count you have time for one <b>night errand</b>.</p>"+
-      "<h4>If nobody wins</h4><p>The city can lock the doors, cut your rations and even <b>remove the roof</b>. If the College hands the election to <b>six cardinals</b>, they can elect one of their own with five votes or someone outside the College with all six. The remaining cardinals become ineligible.</p>"+
+      "<h4>If nobody wins</h4><p>The city can lock the doors, cut your rations and even <b>remove the roof</b>. If the College hands the election to <b>six cardinals</b>, they can elect one of their own with five votes or someone outside the College with all six. "+compactRule(S)+"</p>"+
       "<h4>Winning</h4><p>You can do well by brokering a compromise, helping someone else win or keeping your vote free. Each role has its own scale, with a bonus for your private objective. Use the <b>Series score</b> (out of 100) to compare elections. If you play Pironti or Báncsa, your score reflects what you achieved before your death.</p>"}));
   });
 }
@@ -3739,11 +3887,11 @@ function openManual(){
       "<h4>Vigour, the palace, the weather</h4><p>Every cardinal has vigour. Enclosure, thin rations, age and weather drain it; below 2 a man is too ill to vote. At 0.4 or less, men aged 60 and over risk death. Once the roof is off, the summer heat and winter snow reach the benches. Tending a sick man can bring him back for the next vote. Two deaths are fixed by history — Pironti (October 1269) and Báncsa (July 1271) — and playing either man scores you on legacy, not survival.</p>"+
       "<h4>Promises & blame</h4><p>Offers are era-true: legations, rectorates, rich sees, red hats, the vacant Vice-Chancellorship — payable only if you are elected — plus small gifts in hand. Sealed words pull hardest and leak worst. <b>Blame</b> is the College's and the city's sense that <i>you</i> are the deadlock; the upright shun the blamed, and it is scored against you.</p>"+
       "<h4>The powers</h4><p>Charles works the French benches by envoy and arrives in person only in March 1271 — with the new French king, Philip. Castile's claimant flatters the imperial bench; Edward's letters from Acre slowly give the name <b>Visconti</b> substance; and the Commune of Viterbo has a patience meter with consequences.</p>"+
-      "<h4>The Via Compromissi</h4><p>From the kings' visit onward the compromise can be moved — by you, by the elders, or (on 1 September 1271) by sheer force of circumstance. The compact seats <b>six named men</b> (history's six, unless death or your ambition intervenes) under exact terms: <b>five of the six</b> elect one of the six; <b>all six as one</b> elect anyone outside — even outside the College. A cardinal not of the six cannot be chosen at all. On the committee you get three rounds and two efforts per round: advocate, buy a voice, invoke Acre, or stand aside.</p>"+
+      "<h4>Repeating a paper</h4><p>After voting, choose <b>Repeat my ballot</b> to use the same names, take no visits and sleep each night. Choose which changes matter to you. Every paper still counts. You regain control before a possible accession or when a household calls. These instructions lapse when the kings arrive.</p><h4>The Via Compromissi</h4><p>From the kings' visit onward the compromise can be moved — by you, by the elders, or (on 1 September 1271) by sheer force of circumstance. The compact seats <b>six named men</b> (history's six, unless death or your ambition intervenes). Five can elect their sixth colleague. All six must agree on an outsider. "+compactRule(S)+" The <a href='https://www.csun.edu/~hcfll004/SV1268.html' target='_blank' rel='noopener noreferrer'>compact of 1271</a> mentions <i>aliquo alio de collegio</i>, another member of the College, but the commentary below the text suggests the remaining cardinals were excluded. Choose the wider reading in Game options to allow a unanimous vote for any eligible cardinal. On the committee you get three rounds and two efforts per round: advocate, buy a voice, invoke Acre, or stand aside.</p>"+
       "<h4>Endings</h4><p>Pope (by compact, or — against history — by scrutiny), Architect, Kingmaker, Canonist (Hostiensis's renunciation arc), Memento Mori, Conscience, Survivor, Vae Victis. Each is graded on its own scale; your cardinal's objective adds its bonus; the <b>Chronicle against the Record</b> panel shows where your run held or left the documented road. The optional <b>Strict chronicle ending</b> forces the divided Six back to Visconti after three rounds; otherwise he remains strongly favoured, not inevitable.</p>"+
       "<h4>Provenance — what is documented, modelled, and legend</h4>"+
       "<ul>"+
-      "<li><b>Documented:</b> the elector list, factions and family blocs; the enclosure, bread-and-water and roof (palace already <i>discooperto</i> by 8 June 1270); the College's excommunication of the podestà (8 Jan 1270) and anathemas of June 1270; Hostiensis's renunciation of 8 June 1270, his return and his consent; the deaths of Pironti and Báncsa; de Brie and Annibaldi ill (1270); the officials' oath of 22 Aug 1270; Gatti's death that summer; the theft of Clement IV's body; the kings at Viterbo and Henry of Almain's murder (13 March 1271); the compact of 1 September 1271, its exact five-of-six / all-six terms, and the Six by name; Visconti's election, journey and Ubi periculum.</li>"+
+      "<li><b>Documented:</b> the elector list, factions and family blocs; the enclosure, bread-and-water and roof (palace already <i>discooperto</i> by 8 June 1270); the College's excommunication of the podestà (8 Jan 1270) and anathemas of June 1270; Hostiensis's renunciation of 8 June 1270, his return and his consent; the deaths of Pironti and Báncsa; de Brie and Annibaldi ill (1270); the officials' oath of 22 Aug 1270; Gatti's death that summer; the theft of Clement IV's body; the kings at Viterbo and Henry of Almain's murder (13 March 1271); the compact of 1 September 1271, its disputed scope, and the Six by name; Visconti's election, journey and Ubi periculum.</li>"+
       "<li><b>Corrected against popular retellings:</b> Charles of Anjou was <i>not</i> resident at Viterbo throughout; his one election-period visit is March 1271 (Durrieu's itinerary). The roof was off <i>before</i> the kings ever came.</li>"+
       "<li><b>Modelled, not recorded:</b> every tally (no scrutiny counts survive; ballots are simulated from documented alignments); the weather (seasonal climatology, invented day-to-day); vigour numbers; personalities and dialogue; the one-scrutiny-per-turn abstraction of 137+ ballots.</li>"+
       "<li><b>Legend, and labelled in play:</b> John of Toledo's roof quip (told by Panvinio, three centuries later); Philip Benizi's flight to Monte Amiata; Bonaventure's 'great refusal'; Ayglier's cardinalate (the doubtful hat); Visconti's Jerusalem-psalm farewell (attributed).</li>"+
@@ -3766,7 +3914,7 @@ function resumeGame(key){
   var raw=null; try{ raw=(globalThis.window?.EOBinding?.source ?? localStorage.getItem(key||SAVE_KEY)); }catch(e){}
   if(!raw) return toast("No sealed vacancy found.");
   try{
-    S=restoreState(JSON.parse(raw)); pickedId=S.playerId; historicalModeSel=!!S.historicalMode; if($("#histmode")) $("#histmode").checked=historicalModeSel; if(DEBUG) window.S=S;
+    S=restoreState(JSON.parse(raw)); pickedId=S.playerId; wideCompactSel=!!S.wideCompact; if($("#widecompact")) $("#widecompact").checked=wideCompactSel; historicalModeSel=!!S.historicalMode; if($("#histmode")) $("#histmode").checked=historicalModeSel; if(DEBUG) window.S=S;
     $("#screen-select").classList.add("hidden"); $("#screen-end").classList.add("hidden");
     $("#ceremony").classList.add("hidden"); $("#screen-game").classList.remove("hidden");
     try{window.scrollTo(0,0);}catch(e){}
@@ -3786,7 +3934,7 @@ function exportChronicle(){
   var lines=["Extra Omnes — Viterbo 1268 · The Longest Election","Seed: "+S.seed,
     "Played as: "+(byId[S.playerId]?byId[S.playerId].name:String(S.playerId)),
     "Electors: "+S.ids.length+(S.extra.length?" (including "+S.extra.map(function(id){return byId[id].short;}).join(", ")+")":""),
-    "Ending mode: "+(S.historicalMode?"strict chronicle":"counterfactual with historical gravity"),""];
+    "Ending mode: "+(S.historicalMode?"strict chronicle":"counterfactual with historical gravity"),compactRule(S),""];
   (S.log||[]).forEach(function(e){ lines.push(turnLabel(e.t)+": "+stripHTML(e.html)); });
   if(S.electedId) lines.push("","Elected: "+fullNameOf(S.electedId)+(S.regnal?" — "+S.regnal:""));
   var blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
@@ -3807,6 +3955,7 @@ function init(){
   $("#compactbtn").addEventListener("click",function(){resumeGame(COMPACT_KEY);});
   updateResumeButton();
   $("#daybtn").addEventListener("click",dayButton);
+  $("#repeatbtn").addEventListener("click",repeatPaperDialog);
   $("#a-coll").addEventListener("click",function(){actColloquy();});
   $("#a-addr").addEventListener("click",actAddress);
   $("#a-dev").addEventListener("click",actDevotions);
@@ -3865,8 +4014,9 @@ window.__om = {
   present:present, canVote:canVote, canBeElected:canBeElected, votingToday:votingToday, threshold:threshold, utility:utility,
   chooseBallot:chooseBallot, beginScrutiny:beginScrutiny, playerAccede:playerAccede, npcAccessusPass:npcAccessusPass,
   finalizeScrutiny:finalizeScrutiny, runNight:runNight, advanceTurn:advanceTurn,
-  answerSickCall:answerSickCall,
+  answerSickCall:answerSickCall, repeatUntilChange:repeatUntilChange, sleepAtViterbo:sleepAtViterbo,
   attemptCompromise:attemptCompromise, formCompact:formCompact,
+  committeeCandidates:committeeCandidates, finalTerms:finalTerms, signFinalLetter:signFinalLetter,
   committeeTops:committeeTops, committeeCheck:committeeCheck, committeeSettlementResult:committeeSettlementResult, runCommitteeHeadless:runCommitteeHeadless,
   serialiseState:serialiseState, restoreState:restoreState, mulberry:mulberry, hashSeed:hashSeed,
   electorPool:electorPool, rollWeather:rollWeather, exposure:exposure

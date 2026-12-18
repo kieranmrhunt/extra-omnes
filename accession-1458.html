@@ -254,6 +254,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
+<script src="./assets/roles.js"></script>
 </head>
 <body>
 <a class="skip" href="#centre">Skip to the decision</a>
@@ -1657,7 +1658,7 @@ function runHeadless(seed,playerId,mode,maxBallots){
 		winner:S.electedId,electedId:S.electedId,electedName:S.electedName,
 		ballots:S.history.length,history:S.history,accession:S.accession,
 		finale:S.finale,metrics:S.metrics,flags:S.flags,conscience:S.conscience,
-		playerStats:S.playerStats,promises:S.promises,exposures:S.exposures,
+		playerStats:S.playerStats,promises:S.promises,exposures:S.exposures,holds:S.holds,
 		epilogue:S.epilogue,playerId:S.playerId,mode:S.mode,seed:S.seed,log:S.log,over:S.over
 	};
 }
@@ -2536,7 +2537,7 @@ function buildCards(){
 		card.innerHTML="<span class='selname'>"+esc(c.name)+"</span>"+
 			"<span class='selsee'>"+esc(c.see)+"</span>"+
 			"<span class='selhook'>"+esc(c.hook)+"</span>"+
-			"<span class='selmeta'><span class='chip chip-"+c.faction+"'>"+esc(FACTIONS[c.faction].label)+"</span><span class='stars' role='img' aria-label='Difficulty "+c.stars+" of 3' title='Difficulty "+c.stars+" of 3'><span aria-hidden='true'>"+"★".repeat(c.stars)+"<span class='dimstar'>"+"★".repeat(3-c.stars)+"</span></span></span> <span class='age'>æt. "+c.age+"</span></span>";
+			"<span class='selmeta'><span class='chip chip-"+c.faction+"'>"+esc(FACTIONS[c.faction].label)+"</span><span class='age'>æt. "+c.age+"</span></span>";
 		card.onclick=function(){
 			const keyboard=document.activeElement===card;
 			UI.selected=c.id;
@@ -2544,6 +2545,7 @@ function buildCards(){
 			buildCards();
 			if(keyboard)grid.querySelector(".on")?.focus({preventScroll:true});
 		};
+		globalThis.window?.EORoles?.attach(1458,card,c,objectiveFor(c));
 		grid.appendChild(card);
 	});
 	const sel=ID[UI.selected];

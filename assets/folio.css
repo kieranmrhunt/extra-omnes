@@ -37,6 +37,11 @@ button.eo-small{font-size:13px;padding:5px 9px;min-height:30px}
 .eo-archive p,.eo-brief{color:#ddccb0;line-height:1.45;font-size:16px;margin:12px 0}
 dialog.eo-dialog{position:fixed;inset:0;width:min(500px,94vw);max-height:85dvh;overflow:auto;margin:auto;z-index:10000;overscroll-behavior:contain}
 dialog.eo-dialog::backdrop{background:#090504ce}
+.eo-rating{display:flex;align-items:baseline;justify-content:space-between;gap:2px 12px;flex-wrap:wrap;width:100%;margin-top:9px;font:14px/1.35 Georgia,serif;letter-spacing:normal;text-transform:none;text-align:left}
+.eo-rating .eo-stars{white-space:nowrap;color:var(--gold-bright,var(--gold,inherit))}
+.eo-aim{display:none;margin-top:7px;font:15px/1.4 Georgia,serif;letter-spacing:normal;text-transform:none;text-align:left}
+[aria-pressed=true]>.eo-aim,:focus-visible>.eo-aim{display:block}
+.eo-shared-aim,.eo-role-guide{margin:6px 0 12px;max-width:74ch;font:15px/1.4 Georgia,serif;text-align:left}
 .eo-notice{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);box-sizing:border-box;max-width:94vw;width:max-content;z-index:99999;padding:12px 18px;color:#f6e5ba;background:#241c16;font:16px/1.45 Georgia,serif;border:1px solid #9e7e48;pointer-events:none}
 .eo-setup :focus-visible,.eo-archive :focus-visible,button.eo-small:focus-visible{outline:2px solid #f5cc73;outline-offset:2px}
 @media(max-width:640px){.eo-setup button,.eo-archive button{min-height:42px}.eo-archive{padding:12px}.eo-setup{padding:0}.eo-setup .eo-row{gap:6px}.eo-setup .eo-resume:empty{display:none}button.eo-small{padding:5px;font-size:12px}}

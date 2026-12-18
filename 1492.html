@@ -365,6 +365,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
 <link rel="stylesheet" href="./assets/college.css">
+<script src="./assets/roles.js"></script>
 </head>
 <body>
 <script>
@@ -2921,8 +2922,8 @@ function renderSelect(){
       h("div",{class:"nm"},c.name),
       h("div",{class:"ttl"},ORDERS[c.order]+" of "+c.title+(c.office?" · "+c.office.split("·")[0].trim():"")),
       h("div",{class:"meta"},h("span",null,ROLEHINT[c.id]||""),h("span",null,"æt. "+c.age)),
-      tierOf(c)[0]==="standard"?null:h("div",{class:"tier"},tierOf(c)[0]==="forgiving"?"Good for a first game":"Demanding"),
       h("div",{class:"hook",html:c.hook+(tierOf(c)[1]?"<br><span>"+tierOf(c)[1]+"</span>":"")+"<br><span class='mono goldtx'>"+(ROUTEHINT[c.id]||"Possible papacy")+"</span>"}));
+    globalThis.window?.EORoles?.attach(1492,card,c,OBJECTIVES[c.id]);
     grid.appendChild(card);
   });
   const absent=$("#absentlist");absent.innerHTML="";

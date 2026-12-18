@@ -1,4 +1,17 @@
-# Extra Omnes · A promise for the next conclave
+# Extra Omnes · Choosing a cardinal
+
+[The Borgia campaign](borgia.html), [April 1378](april-1378.html) and [September 1503](1503.html) are complete. The stars beside each name now refer to the work involved in meeting your own aim. Your chances of becoming pope appear alongside them. [How the ratings work](docs/role-ratings.md)
+
+* In [1061](in-nomine-domini-1061.html), save some time for the council at Mantua. A poorly prepared case can cost your pope recognition. In Open, the council hears the case of the man you actually elected.
+* At [Viterbo](viterbo-1268.html), leave standing instructions to repeat your paper. You can ask for every change in the count or wait until someone needs a decision. If you miss out on a place among the Six, you can still ask for a final undertaking. Game options offers a second reading of [the compact of 1271](https://www.csun.edu/~hcfll004/SV1268.html).
+* In [April 1378](april-1378.html), Tebaldeschi can leave a deposition in August. His words are invented. He [died before the September meeting](https://www.csun.edu/~hcfll004/SV1378.html), so another man reports what happens at Fondi.
+* At [Constance](constance-1417.html), Bertrands gets credit for attracting support from three colleges, even when someone else wins.
+* In the [Borgia campaign](borgia.html?seed=last-2), you can try to settle a divided fifth ballot. Your offer costs money even if the College refuses it.
+* Soderini needs a French concession that still stands. In [October 1503](1503.html?month=october), find allies before you ask Sangiorgio to stay away. [The two vacancies](docs/1503.md) explains who might join you.
+* In [Venice](venice-1800.html), Herzan remembers your first request. In [October 1978](october-1978.html), even the favourites have to find support. In [May 2025](may-2025.html), you can begin on 7 May or spend the fortnight in Rome. Take your case to a new listener each time. [The modern elections](docs/modern-elections.md) gives the sources and the results of the paired games.
+* [What if…](sandbox.html?year=1503) now gives each draw a distinct seed in both 1503 games, even when the starting seed is very long.
+
+## A promise for the next conclave
 
 [September 1503](https://kieranmrhunt.github.io/extra-omnes/1503.html) opens with a vacancy and a French army close by. As Ascanio Sforza, try to keep faith with the French on your first paper and keep their candidate out of the papacy. If you manage it, see which promises follow you into October. You can also [start in October](https://kieranmrhunt.github.io/extra-omnes/1503.html?month=october).
 

@@ -1760,7 +1760,7 @@ const ENGINE = (() => {
     if(list.includes("simony")){ shiftOb("germany",1); }
     if(list.includes("violence")){ pillar("rome",4); shiftOb("romanPeople",1); }
     S.flags.synodCharges=list;
-    log("The synod excommunicates Cadalus as "+(list.length>2?"simoniac, invader and counsellor of homicide":"guilty above all of "+list.join(" and "))+". Parma's counter-synod answers with its own ban and argues that Alexander was imposed by Norman force without the proper consent of Rome. Both texts circulate widely.","D");
+    log("The synod excommunicates Cadalus as "+(list.length>2?"simoniac, invader and counsellor of homicide":"guilty above all of "+list.join(" and "))+". Parma's counter-synod answers with its own ban and argues that "+S.papalName+" was imposed by Norman force without the proper consent of Rome. Both texts circulate widely.","D");
   }
   function doSantangelo(){
     if(S.flags.noSchism || S.flags.cadalusDead){ return; }
@@ -1788,9 +1788,32 @@ const ENGINE = (() => {
   /* ============================================================
      SET-PIECE: MANTUA
      ============================================================ */
+  // Model three questions hostile bishops can ask. No extra random draws or
+  // commands: a saved election and its subsequent correspondence suffice.
+  function mantuaCase(){
+    const f=S.flags, gaps=[];
+    const signatures=f.countersigned||0;
+    const court=f.stephenSent||f.petitionsToAgnes||f.courtLetters||S.lettersSent.some(id=>["agn","anno","ger"].includes(id));
+    if(f.liturgy?.forced&&signatures<2)gaps.push({
+      reason:"The election went ahead at the deadline.",remedy:"Collect two sets of subscriptions to answer the charge of haste.",weight:16-8*signatures
+    });
+    if(!signatures)gaps.push({
+      reason:"No cardinal-bishop countersigned your acts.",remedy:"Ask them to countersign.",weight:14
+    });
+    if(!court)gaps.push({
+      reason:"The royal court has no formal account from you.",remedy:"Write to the German bishops or the court.",weight:16
+    });
+    // In open play the council cannot rely on the recorded exoneration.
+    const loss=gaps.reduce((sum,g)=>sum+g.weight,0);
+    return {gaps,loss:S.mode==="open"?Math.round(loss*1.22):loss};
+  }
   function beginMantua(){
     if(S.flags.noSchism){ finale(88); return; }
     S.flags.mantuaStage=0; S.flags.mantuaScore=0;
+    const file=mantuaCase();
+    S.flags.mantuaLoss=file.loss;
+    if(file.loss)log("The bishops raise objections. "+file.gaps.map(g=>g.reason).join(" ")+" Support at Mantua falls by "+file.loss+" points.","M");
+    else log("The subscriptions and correspondence answer the bishops’ preliminary objections. They turn to the oath.","M");
     mantuaStage();
   }
   function mantuaStage(){
@@ -1798,11 +1821,11 @@ const ENGINE = (() => {
     if(stg===0){
       const regentName = S.flags.kaiserswerth ? "with Anno of Cologne prominent" : "under continued influence from Agnes's court";
       push({ id:"man0", title:"Pentecost 1064 — Mantua", tag:"R", setpiece:"mantua",
-        body:"German and Italian bishops assemble at Mantua "+regentName+". Before the merits are heard, the council must settle who presides. Alexander cannot accept language that makes a council his canonical superior, but refusing to appear would weaken his claim.",
+        body:"German and Italian bishops assemble at Mantua "+regentName+". Before the merits are heard, the council must settle who presides. "+S.papalName+" cannot accept language that makes a council his canonical superior, but refusing to appear would weaken his claim.",
         choices:[
           { id:"insist", label:"The pope presides; the regent is honoured", detail:"The historical needle: primacy preserved, the court satisfied.",
             fx(){ const c=check(S.pillars.crown + S.npc.anno/3 + S.npc.godfrey/4, [], "The presidency");
-              if(c.tier!=="fail"){ S.flags.mantuaScore+=18; pillar("decree",6); log("The pope presides while the regent's representative receives a place of conspicuous honour. The compromise preserves Alexander's claim and allows the inquiry to begin.","R"); }
+              if(c.tier!=="fail"){ S.flags.mantuaScore+=18; pillar("decree",6); log("The pope presides while the regent's representative receives a place of conspicuous honour. The compromise preserves "+S.papalName+"'s claim and allows the inquiry to begin.","R"); }
               else { S.flags.mantuaScore-=8; pillar("crown",-5); log("The demand is poorly received and the opening session is delayed. A late compromise allows proceedings to begin, but court support is weaker.","M"); }
               S.flags.mantuaStage=1; mantuaStage(); } },
           { id:"concede", label:"Let the regent's president preside", detail:"Peace with the court; a precedent your successors will curse.",
@@ -1831,7 +1854,7 @@ const ENGINE = (() => {
       return;
     } else if(stg===2){
       push({ id:"man2", title:"The tumult", tag:"R", setpiece:"mantua",
-        body:"Accounts report an armed disturbance by supporters of Cadalus during the council. Your guards must keep the session in order without making Alexander appear dependent on force.",
+        body:"Accounts report an armed disturbance by supporters of Cadalus during the council. Your guards must keep the session in order without making "+S.papalName+" appear dependent on force.",
         choices:[{ id:"hold", label:"Hold the doors, hold the session", detail:"", fx(){
           const c = check(S.pillars.sword/2 + S.pillars.rome/4 + S.npc.godfrey/3 + 20, [], "The tumult");
           if(c.tier!=="fail"){ S.flags.mantuaScore+=14; log("The guards hold the entrances and the pope remains in place while the disturbance is dispersed. Several undecided bishops take his composure as evidence of authority.","R"); }
@@ -1841,7 +1864,7 @@ const ENGINE = (() => {
       return;
     } else {
       const ms = S.flags.mantuaScore;
-      finale( clamp(35 + ms, 0, 100) );
+      finale(Math.max(0,clamp(35+ms,0,100)-S.flags.mantuaLoss));
       return;
     }
   }
@@ -1931,6 +1954,7 @@ const ENGINE = (() => {
       npc:{...S.npc}, flags:{...S.flags},
       intelligence:{turn:S.intelligence.turn,candidate:S.intelligence.candidate,stale:!!S.intelligence.stale,rows:Object.fromEntries(Object.entries(S.intelligence.rows).map(([id,row])=>[id,{...row}]))},
       met:{...S.met},
+      mantuaCase:S.elected?mantuaCase():null,
       record: S.record.map(r=>({...r})),
       obedience:{...S.obedience},
       chronicle: S.chronicle.slice(),
@@ -2404,7 +2428,7 @@ const UI = (() => {
 
     /* right rail */
     const objective = c.act===1
-      ? "Bring four cardinal-bishops to Rome and propose a candidate. You may have to defend the conduct of the election at Mantua."
+      ? "Bring four cardinal-bishops to Rome, notify the court and call the election yourself. Waiting until the deadline leaves you more to prove at Mantua."
       : c.act===2
       ? "Prepare Rome for an attack by Cadalus. You’ll also need allies at the German court when the two sides sit down to negotiate."
       : "At Augsburg and Mantua you’ll need to account for the election and the concessions you made. Burchard is already making enquiries.";
@@ -2424,7 +2448,10 @@ const UI = (() => {
         ${v.elected? `<p class="obj-sub mono">Elected: ${esc(v.papalName||"")} · form ${v.electionQuality}/100</p>`:""}</div>
       <div class="panel"><div class="panel-h">The obediences <span class="ob-key"><span class="ob-a-key"></span> yours &middot; <span class="ob-h-key"></span> Cadalan</span></div>${obRows}</div>
       <div class="panel"><div class="panel-h">The record</div><div class="rec-scroll">${recRows}</div>
-        <p class="panel-foot">Burchard will read this. So will Mantua.</p></div>
+        <p class="panel-foot">${v.mantuaCase
+          ? v.mantuaCase.loss?"Objections at Mantua (−"+v.mantuaCase.loss+"). "+v.mantuaCase.gaps.map(g=>esc(c.act===2?g.remedy:g.reason)).join(" ")
+            :"The bishops have your subscriptions and letters for Mantua."
+          :"Burchard will read this. So will Mantua."}</p></div>
       <div class="panel"><div class="panel-h">Dossiers</div>
         <div class="doss-list">${DATA.roster.map(r=>`<button class="doss-b" data-doss="${r.id}" style="--side:${DATA.sideColours[r.side]||"var(--dim)"}">${esc(r.name)}</button>`).join("")}</div>
         <div id="dossOut">${dossierOpen? dossierHtml(dossierOpen):"<p class='dim'>Choose a name to read about his part in the dispute.</p>"}</div></div>
@@ -2486,6 +2513,7 @@ const UI = (() => {
     app().innerHTML = `
       <div class="end-wrap">
         <h1 class="end-h ${bannerCls}">${heads[v.ending]||"FINIS"}</h1>
+        ${v.flags.mantuaLoss?`<p>Objections at Mantua (−${v.flags.mantuaLoss} council support). ${v.mantuaCase.gaps.map(g=>esc(g.reason)).join(" ")}</p>`:""}
         ${typeof v.finalScore==="number"? `<p class="mono end-score">series score ${v.finalScore}/100 &middot; seed ${esc(v.seed)} &middot; ${v.mode}</p>`:`<p class="mono end-score">seed ${esc(v.seed)} &middot; ${v.mode}</p>`}
         <p class="end-text">${esc(v.endingText)}</p>
         <blockquote class="q"><p>&ldquo;${esc(q.text)}&rdquo;</p><cite>${esc(q.who)}</cite></blockquote>

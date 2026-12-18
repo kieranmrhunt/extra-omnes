@@ -551,6 +551,7 @@ function renderSetup(){
     level.onchange=()=>{window.EOOptions={...window.EOOptions,difficulty:level.value}};
     const label=html("label","eo-difficulty","Difficulty ");
     label.append(level);controls.prepend(label);
+    panel.insertBefore(html("p","eo-role-guide","The stars estimate how hard it is to meet your own aim on Cardinal. One star is forgiving, five very hard. Papacy rates your chances of being elected."),controls);
   }
   const regular=people.filter(c=>!c.optional&&c.playable!==false);
   const random=picker.querySelector(".eo-random");

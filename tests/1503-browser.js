@@ -32,6 +32,17 @@ async function play(browser,url,compact){
         if(compact){
             await page.goto(root+"?month=september&seed=1503");
             await fits();
+            assert.ok(await button("start").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+            assert.match(await page.innerText(".role-rating"),/Papacy/);
+            await page.selectOption("#role","medici");
+            assert.equal(await page.locator(".role-stars").getAttribute("aria-label"),"2 out of 5");
+            await page.check("#secret");
+            assert.match(await page.innerText(".aim"),/Colonna friendly/);
+            assert.equal(await page.locator(".role-stars").getAttribute("aria-label"),"3 out of 5");
+            await page.selectOption("#mode","open");await fits();
+            assert.equal(await page.locator(".role-stars").getAttribute("aria-label"),"4 out of 5");
+            await page.uncheck("#secret");await page.selectOption("#mode","historical");
+            await page.selectOption("#role","sforza");
             await click("sources");
             assert.ok(await page.locator("dialog a").count()>=8);
             await page.keyboard.press("Escape");await click("start");
@@ -92,6 +103,20 @@ async function play(browser,url,compact){
             }
             const end=await checkWin("carafa");
             assert.ok(end.rounds.every(r=>Object.keys(r.roll).length===1));
+            await page.goto(root+"?month=october&seed=review-0");
+            await click("start");
+            await page.selectOption("#sponsor","carafa");
+            await choose(1);
+            await click("choice",2);
+            await click("college");await click("meet","sangiorgio");await click("visit","pledge");
+            const late=await read();
+            assert.equal(late.actions,0);assert.ok(late.appeal);
+            await page.goto(root+"?resume=1");assert.deepEqual(await read(),late);
+            await click("reply","promise");assert.equal((await read()).appeal,null);
+            await click("finish");await choose(1);
+            assert.match(await button("choice",1).innerText(),/Sangiorgio and Sanseverino/);
+            await click("choice",1);await fits();
+            assert.match(await page.innerText(".writing"),/Curia and the Italian courts/);
             await page.evaluate(()=>localStorage.setItem("eo.legacy.1503",JSON.stringify({
                 winners:["siena","pietro","friar","giuliano","sforza"],mode:"open",seed:'"><img src=x onerror=alert(1)>',
                 house:{kin:{cesare:true}},owed:{riario:1492}

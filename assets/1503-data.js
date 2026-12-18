@@ -53,7 +53,7 @@ const roles = {
  sforza: {title:"Vice-Chancellor",rival:"amboise",contact:"sanseverino",
     aim:"Give d’Amboise a place on your first paper, as he expects. Keep him out of the papacy and Milan may yet be yours."},
  medici: {title:"Cardinal of Florence",rival:"amboise",contact:"colonna",
-    aim:"Win a Roman ally for your return to Florence. Get Colonna to back the winner and keep Rouen out."},
+    aim:"You need a Roman ally to return to Florence. Name the winner on your last paper, get Colonna to do the same and keep d’Amboise out."},
  grimani: {title:"Patriarch of Aquileia",rival:"carvajal",contact:"cornaro",
     aim:"Carry both Venetian voices. Get Cornaro to back the winner with you and keep Carvajal out."},
  soderini: {title:"Cardinal of Volterra",rival:"medici",contact:"amboise",

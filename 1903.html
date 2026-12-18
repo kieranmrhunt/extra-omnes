@@ -503,6 +503,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/modern-memory.css">
 <link rel="stylesheet" href="./assets/modern-type.css">
 <script src="./assets/modern-memory.js"></script>
+<script src="./assets/roles.js"></script>
 </head>
 <body class="modern-edition">
 <a class="skip-link" href="#main">Skip to the conclave</a>
@@ -787,9 +788,6 @@ function roman(number){
 		}
 	});
 	return out || "0";
-}
-function stars(number){
-	return "★".repeat(number)+"☆".repeat(5-number);
 }
 function hasTag(electorRecord,tag){
 	return electorRecord.tags.includes(tag);
@@ -2151,13 +2149,14 @@ function renderSelect(){
 				item.setAttribute("aria-pressed",String(item===card));
 			}
 		}},
-			el("div",{class:"meta"},el("span",null,ORDER_NAME[electorRecord.order]+" · age "+electorRecord.age),el("span",{title:"Player difficulty"},stars(electorRecord.difficulty))),
+			el("div",{class:"meta"},el("span",null,ORDER_NAME[electorRecord.order]+" · age "+electorRecord.age)),
 			el("div",{class:"selection-identity",html:portraitMarkup(electorRecord.id,"selection")+"<div><div class='name'>"+esc(electorRecord.name)+"</div><div class='office'>"+esc(electorRecord.office)+"</div></div>"}),
 			el("div",{class:"chips"},primaryTags(electorRecord).map(function(tag){
 				return el("span",{class:"chip"+(tag==="Papabile" ? " hot" : "")},displayTag(tag));
 			})),
 			el("div",{class:"role"},electorRecord.role)
 		);
+		globalThis.window?.EORoles?.attach(1903,card,electorRecord,objectiveFor(electorRecord));
 		grid.appendChild(card);
 	});
 }

@@ -39,6 +39,43 @@ async function test(browser,url){
       }
     }
     assert.deepEqual(await p.evaluate(()=>Object.keys(localStorage).sort()),["eo.history.v1"]);
+    // The suffix must survive both the observer and the playable game. An
+    // earlier 64-character truncation produced 100 copies of one scrutiny.
+    for(const y of ["1503","1503b"]){
+      await p.selectOption("#year",y);
+      await p.locator("#observe").waitFor();
+      const base="V".repeat(y==="1503"?64:80);
+      await p.fill("#seed",base);await p.selectOption("#history","0");
+      await p.selectOption("#batch","100");
+      const inspect=async()=>{
+        await p.click("#simulate");await p.waitForSelector("#result .score");
+        const picker=p.getByRole("combobox",{name:"Inspect a run"});
+        const choices=await picker.locator("option").allTextContents();
+        assert.equal(choices.length,100);
+        assert.ok(new Set(choices.map(v=>v.split(" · ")[1])).size>1);
+        const links=[];
+        for(const index of [0,99]){
+          await picker.selectOption(String(index));
+          await p.getByRole("button",{name:"Inspect",exact:true}).click();
+          const href=await p.getByRole("link",{name:/Play this draw/}).getAttribute("href");
+          assert.equal(new URL(href).searchParams.get("seed"),index?base+"-100":base);
+          assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=376));
+          links.push(href);
+        }
+        return {choices,links};
+      };
+      const first=await inspect();assert.deepEqual(await inspect(),first);
+      const replay=await context.newPage();
+      for(const href of first.links){
+        await replay.goto(href);
+        const draw=new URL(href).searchParams.get("seed");
+        assert.equal(await replay.inputValue("#seed"),draw);
+        await replay.click('[data-do="start"]');
+        assert.equal(await replay.evaluate(()=>window.EO1503Game.read().seed),draw);
+      }
+      await replay.close();
+    }
+    await p.fill("#seed","vespers");
     await p.selectOption("#year","1492");
     await p.selectOption("#batch","10");
     await p.click("#simulate");

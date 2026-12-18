@@ -300,6 +300,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
+<script src="./assets/roles.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to the conclave</a>
@@ -676,19 +677,19 @@ const FEAST_NAMES_1417={
 
 function objectiveFor(electorRecord){
 	const id=electorRecord.id;
-	if(id==="colonna")return {kind:"colonna",title:"Promise nothing",text:"Take the tiara with clean hands: win without a single purchased pledge, or keep the union above your own name."};
+	if(id==="colonna")return {kind:"colonna",title:"Promise nothing",text:"Win without issuing a public programme. A quick election of another man still earns you some credit."};
 	if(id==="saluzzo")return {kind:"papabile",title:"The reader of ballots",text:"Win the throne you must announce vote by vote — or see the union made within four scrutinies."};
-	if(id==="brogny")return {kind:"papabile",title:"The Dean's last office",text:"Win, or preside over a swift and unanimous union worthy of forty years' labour."};
-	if(id==="correr")return {kind:"gregorian",title:"The old obedience vindicated",text:"Win, or see the union honour Gregory's line: a Gregorian pope, or your bench decisive in the locks."};
+	if(id==="brogny")return {kind:"papabile",title:"The Dean's last office",text:"Win, or preside over a unanimous election within four scrutinies."};
+	if(id==="correr")return {kind:"gregorian",title:"The old obedience vindicated",text:"Take the tiara, elect a Gregorian or have the cardinals supply the decisive votes."};
 	if(id==="adimari")return {kind:"broker",title:"Spokesman for twenty",text:"You warned the rule could jam. Prove yourself its locksmith: broker the accession that ends the Schism."};
 	if(id==="fillastre")return {kind:"college",title:"The College's honour",text:"See the union made — but made by the cardinals: sixteen red hats freely given, not dragged by the nations."};
 	if(id==="foix")return {kind:"consummation",title:"Accedimus nos duo",text:"Be the last accession, not the first: let the union wait for your word, then give it."};
-	if(id==="dailly")return {kind:"doctors",title:"The doctors' pope",text:"Win, or crown a doctor of the schools — and bind whoever wins to Frequens and the reform canon."};
-	if(id==="cramaud")return {kind:"doctors",title:"The unmaker of popes",text:"You broke two obediences. Make one pope — any pope — and be seen at the centre of the making."};
+	if(id==="dailly")return {kind:"doctors",title:"The doctors' pope",text:"Win, or crown a doctor of the schools. A public pledge to Frequens or the reform canon earns partial credit."};
+	if(id==="cramaud")return {kind:"doctors",title:"The unmaker of popes",text:"A man of the schools for the papacy. If the doctors cannot agree on a name, put your seal to Frequens or the reform canon."};
 	if(id==="traba")return {kind:"traba",title:"Poland's dignity",text:"Win — the chroniclers will say you could have — or bind the new pope to hear the Falkenberg cause."};
 	if(id==="wallenrode")return {kind:"order",title:"The Order's shield",text:"Serve the King, keep Germania's four votes from becoming Poland's weapon, and stand well with the new pope."};
 	if(id==="scarampi")return {kind:"courts",title:"The King's eyes",text:"Sigismund waits beyond the wall. Deliver him a pope who owes the King of the Romans a candle at least."};
-	if(id==="bertrands")return {kind:"papabile",title:"A crown without a hat",text:"Draw real votes across three colleges — or, against all precedent, take the throne itself."};
+	if(id==="bertrands")return {kind:"papabile",title:"A crown without a hat",text:"Draw votes from at least three colleges in one scrutiny, including accessions, or win the papacy."};
 	if(id==="anaya")return {kind:"hispania",title:"Spain arrived last",text:"Make Hispania's four votes the ones that turn the final lock — the kingmaker bench of Christendom."};
 	if(id==="divitis")return {kind:"healing",title:"The wound he knows",text:"Seal the union so completely that the rock of Peñíscola withers to a curiosity."};
 	if(electorRecord.college==="anglia")return {kind:"anglia",title:"The King's instruction",text:"Vote as one man: an Italian pope, never a Frenchman, and the English bloc unbroken to the end."};
@@ -2061,6 +2062,13 @@ function failAction(S,message){
 }
 
 /* ---------- scoring ---------- */
+function bestCollegeSupport(S){
+	return S.history.reduce(function(best,record){
+		const counts=collegeTallies(record.votes,record.accessions);
+		const benches=COLLEGES.filter(c=>counts[c.key][S.playerId]>0).length;
+		return Math.max(best,benches);
+	},0);
+}
 function objectivePoints(S){
 	const kind=S.player.objective.kind;
 	const winner=S.electedId;
@@ -2068,6 +2076,15 @@ function objectivePoints(S){
 	const union=!!winner;
 	const fast=union&&S.ballotNo<=4;
 	if(kind==="colonna")return winner==="colonna" ? (S.flags.playerProgramme ? 20 : 30) : (fast ? 12 : 4);
+	// Use the seat ID here so earlier saves with a generic papabile objective still work.
+	if(S.playerId==="bertrands"){
+		if(winner===S.playerId)return 30;
+		const benches=bestCollegeSupport(S);
+		return benches>=3?26:benches*6;
+	}
+	if(S.playerId==="brogny"&&winner!==S.playerId&&S.flags.unanimous&&fast)return 26;
+	if(S.playerId==="correr"&&(winner==="correr"||(union&&S.flags.finalLockCollege==="cardinals")))return 26;
+	if(S.playerId==="dailly"&&winner==="dailly")return 30;
 	if(kind==="papabile")return winner===S.playerId ? 30 : (fast ? 14 : 6);
 	if(kind==="gregorian")return winnerRecord&&hasTag(winnerRecord,"Gregorian") ? 26 : (union ? 10 : 0);
 	if(kind==="broker")return (S.flags.adimariCascade&&union) ? 26 : (S.playerStats.deals>=3&&union ? 22 : (union ? 10 : 2));
@@ -2383,11 +2400,6 @@ function collegeFilterOptions(){
 		select.appendChild(option);
 	});
 }
-function difficultyStars(difficulty){
-	let stars="";
-	for(let i=0;i<5;i++)stars+=i<difficulty ? "★" : "☆";
-	return stars;
-}
 function cardMatches(record){
 	if(UI.filter!=="all"&&record.college!==UI.filter)return false;
 	if(!UI.search)return true;
@@ -2405,12 +2417,7 @@ function renderSelect(){
 		card.setAttribute("aria-pressed",UI.selPlayer===record.id ? "true" : "false");
 		if(UI.selPlayer===record.id)card.className+=" selected";
 		const objective=objectiveFor(record);
-		const meta=el("div","meta",COLLEGE_KEY[record.college].label+(record.age ? " · age "+record.age : " · age unrecorded")+" · ");
-		const stars=el("span","stars",difficultyStars(record.difficulty));
-		stars.setAttribute("role","img");
-		stars.setAttribute("aria-label","Difficulty "+record.difficulty+" of 5");
-		stars.title="Difficulty "+record.difficulty+" of 5";
-		meta.appendChild(stars);
+		const meta=el("div","meta",COLLEGE_KEY[record.college].label+(record.age ? " · age "+record.age : " · age unrecorded")+" ");
 		const name=el("div","name",record.short);
 		const office=el("div","office",record.office);
 		const chips=el("div","chips");
@@ -2429,6 +2436,7 @@ function renderSelect(){
 			updateStartButton();
 			grid.querySelector(".selected")?.focus({preventScroll:true});
 		});
+		globalThis.window?.EORoles?.attach(1417,card,record,objective);
 		grid.appendChild(card);
 	});
 }
@@ -2551,8 +2559,9 @@ function togglePick(id){
 	renderBallotBox();
 }
 function renderObjective(){
-	const objective=S.player.objective;
+	const objective=objectiveFor(ID[S.playerId]);
 	$("objectiveBox").innerHTML="<b>"+escapeHtml(objective.title)+"</b><br>"+escapeHtml(objective.text);
+	if(S.playerId==="bertrands"&&S.history.length)$("objectiveBox").appendChild(el("p","hint","Most colleges backing you at once · "+bestCollegeSupport(S)+" of 6"));
 }
 function renderIntelLedger(){
 	const box=$("intelLedger");
@@ -3373,6 +3382,7 @@ function showEnd(){
 		["Role verdict",score.verdict.grade],
 		["Role points",String(score.total)]
 	];
+	if(S.playerId==="bertrands")statPairs.push(["Most colleges backing you at once",bestCollegeSupport(S)+" of 6"]);
 	statPairs.forEach(function(pair){
 		const stat=el("div","stat",pair[0]);
 		stat.appendChild(el("b","",pair[1]));

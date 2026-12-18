@@ -50,12 +50,28 @@ function popup(title,content){
 function aim(state) {
     const role=E.roles[state.player];
     if(state.player==="sforza"&&!state.ids.includes("amboise"))return "Back the winner and keep the French court out of the papacy.";
-    if(state.player==="medici"&&!state.ids.includes("amboise"))return "Win Colonna over and back the winner with him.";
-    if(!state.ids.includes(role.contact)&&state.player==="medici")
-        return "Colonna is absent. Keep d’Amboise out and back the winner yourself.";
-    if(state.secret&&["medici","grimani"].includes(state.player))
-        return "Win "+name(role.contact)+"’s confidence, keep "+name(role.rival)+" out and back the winner yourself.";
+    if(["medici","grimani"].includes(state.player)){
+        const ally=name(role.contact),avoid=state.ids.includes(role.rival)?" Keep "+name(role.rival)+" out.":"";
+        if(!state.ids.includes(role.contact))return ally+" is absent. Name the winner on your paper."+avoid;
+        if(state.secret)return "Name the winner and keep "+ally+" friendly. Nobody will see his vote."+avoid;
+        if(!state.ids.includes(role.rival))return "You and "+ally+" must both name the winner on your last papers.";
+    }
     return role.aim;
+}
+function rating(state){
+    const {level,papacy}=E.roleGuide(state);
+    const difficulty=["","Forgiving","Manageable","Moderate","Demanding","Very hard"][level];
+    return '<span title="Difficulty of the household aim">Role <span class="role-stars" role="img" aria-label="'+level+' out of 5">'+
+        '★'.repeat(level)+'☆'.repeat(5-level)+'</span> '+difficulty+'</span><span>Papacy · '+papacy+'</span>';
+}
+function terms(){
+    const role=E.roles[s.player];
+    if(s.player==="soderini")return p(E.frenchConcession(s)?
+        "You have secured a French concession.":"France still wants a hearing. A broken promise will not count.");
+    if(s.secret&&["medici","grimani"].includes(s.player)&&s.ids.includes(role.contact))
+        return p(name(role.contact)+" is "+attitude(role.contact).toLowerCase()+". "+(s.trust[role.contact]>=2?
+            "You have his confidence.":"He needs to be friendly when a pope is chosen."));
+    return "";
 }
 function inheritance(state) {
     const l=state.legacy;
@@ -83,12 +99,12 @@ function setup(resetFocus=true) {
        introArt+'<div class="motto">Roma · '+(sep?"September":"October")+' 1503</div></article>'+
        '<section class="writing"><div class="rubric">Choose your election</div>'+
        '<div class="tabs">'+["september","october"].map((m,i)=>'<button data-do="month" data-id="'+m+'" aria-pressed="'+(d.month===m)+'">'+(i?"II":"I")+' · '+monthLabel(m)+'</button>').join("")+'</div>'+
-       '<p class="muted">'+(sep?(d.legacy?.alternate?"Take over the Borgia papers in your own version of Rome. You can continue into October.":"Start after Alexander VI’s death. Take your alliances into October if you wish."):"Begin the October election on its own, with two late arrivals.")+'</p>'+
+       '<p class="muted">'+(sep?(d.legacy?.alternate?"Take over the Borgia papers in your own version of Rome. You can continue into October.":"Take your alliances into October if you wish."):"Start afresh after the death of Pius III.")+'</p>'+
        '<label for="role">Your place in the College</label><select id="role">'+Object.keys(E.roles).filter(id=>d.ids.includes(id)).map(id=>selectOption(id,C[id].name,d.player)).join("")+
-       '</select><p class="aim">'+escape(aim(d))+'</p>'+
+       '</select><div aria-live="polite"><div class="role-rating">'+rating(d)+'</div><p class="aim">'+escape(aim(d))+'</p></div>'+
        '<label for="initial">Whom will you work for?</label>'+picker({...d,sponsor:d.ids.includes(params.sponsor)?params.sponsor:d.sponsor},"initial")+
        '<div class="split"><div><label for="mode">Course of play</label><select id="mode">'+selectOption("historical","Historical",d.mode)+selectOption("open","Open",d.mode)+'</select></div>'+
-       '<div><label for="seed">Seed</label><input id="seed" maxlength="64" value="'+escape(d.seed)+'"></div></div>'+
+       '<div><label for="seed">Seed</label><input id="seed" maxlength="'+E.seedLimit+'" value="'+escape(d.seed)+'"></div></div>'+
        '<label class="check"><input type="checkbox" id="secret"'+(d.secret?' checked':'')+'> Keep the papers secret after counting</label>'+
        inheritance(d)+(search.get("career")==="1"&&!d.legacy?note("No Borgia career found in this browser. You can still play either election."):"")+
        btn("start","Enter Rome &nbsp; →","","primary full")+(book?btn("resume","Resume "+monthLabel(book.state.month)+" · "+name(book.state.player)+" · "+escape(book.state.seed),"","full quiet"):"")+
@@ -105,7 +121,7 @@ function calendar(){
     return '<div class="calendar" aria-label="Course of the election">'+labels.map((l,i)=>'<span class="'+(i<=index?"past":"")+'"'+(i===index?' aria-current="step"':'')+'>'+l+'</span>').join("")+'</div>';
 }
 function memo() {
-    return '<div class="notebook"><div class="rubric">Your household</div><h2>'+name(s.player)+'</h2>'+p(aim(s))+
+    return '<div class="notebook"><div class="rubric">Your household</div><h2>'+name(s.player)+'</h2>'+p(aim(s))+(s.phase==="ballot"?"":terms())+
         '<dl><div><dt>Ducats</dt><dd>'+s.money+'</dd></div><div><dt>Favours</dt><dd>'+s.credit+'</dd></div><div><dt>Needed</dt><dd>'+E.goal(s)+'/'+s.ids.length+'</dd></div></dl>'+
         (s.phase==="scene"||s.phase==="audience"?'<label for="sponsor">Canvass for</label>'+picker(s,"sponsor"):'<p>Canvassing for <b>'+name(s.sponsor)+'</b></p>')+
         '<div class="buttons">'+btn("college","The College")+btn("book","Your papers")+'</div>'+
@@ -124,7 +140,8 @@ function carried() {
 function scene() {
     const ev=E.current(s);
     return head(ev.date+" · 1503",escape(ev.title))+(s.scene===0?carried():"")+
-        p(escape(ev.text))+'<div class="choices">'+ev.options.map((o,i)=>btn("choice",
+        p(escape(ev.text))+(!isSep()&&s.scene===0?note("If you mean to resist the favourite, get men from different circles to promise their votes before 31 October."):"")+
+        '<div class="choices">'+ev.options.map((o,i)=>btn("choice",
          '<b>'+escape(o.title)+'</b><span>'+escape(o.hint)+(o.cost>s.money?" You cannot afford this.":"")+'</span>',i,"choice",o.cost>s.money)).join("")+
         '</div><small>Each decision leaves time for '+(s.scene===0||s.scene===3?"two visits.":"one visit.")+'</small>';
 }
@@ -141,8 +158,10 @@ function audience() {
     const options=s.ids.filter(id=>E.available(s,id)&&!s.spent.includes(id));
     const favoured=[...new Set([...s.oldDebts,E.roles[s.player].contact,"carvajal","amboise","riario","sangiorgio","medici","soderini",...options])].filter(id=>options.includes(id)).slice(0,4);
     const latest=s.visits.filter(v=>v.scene===s.scene);
+    const allies=!isSep()&&s.scene<3?E.delegation(s,s.sponsor):null;
     return head(E.current(s).date,(s.actions?s.actions===1?"One visit left":"Two visits left":"The hour is up"))+
         (notice?note(escape(notice)):"")+
+        (allies?.men.length?p("Willing to speak for "+name(s.sponsor)+" on 31 October · "+join(allies.men)+"."):"")+
         (ap?'<section class="request"><div class="rubric">'+(ap.old?"A promise from September":"A caller · no visit required")+'</div>'+(ap.old?p("His petition went unanswered when the pope died. Refuse him again and his friends will hear about it."):"")+p('<b>'+name(ap.who)+'</b> will canvass for '+name(ap.for)+' if you put '+name(ap.id)+' on your next paper. His steward would also accept money for expenses.')+
         '<div class="buttons">'+btn("reply","Give your word","promise")+btn("reply","Pay 200 ducats","pay","",s.money<200)+btn("reply","Decline","decline")+'</div></section>':"")+
         (s.actions?'<h3>Whom will you see?</h3><div class="people">'+favoured.map(approach).join("")+'</div>'+
@@ -182,7 +201,7 @@ function ballot() {
     const owed=s.promises.filter(p=>!p.status&&p.kind==="paper").map(p=>p.id);
     const priority=[...new Set([...owed,s.sponsor,...E.rank(lastRound()?.counts||{}),"francesco","giuliano","carafa","amboise","carvajal","pallavicini","costa","riario"])].filter(id=>s.ids.includes(id)&&id!==s.player);
     return head(E.scrutinyDate(s),"Your paper")+
-        p("Write up to "+E.cap(s)+" names, in order. Each counts once. "+E.goal(s)+" papers elect.")+
+        p("Write up to "+E.cap(s)+" names, in order. Each counts once. "+E.goal(s)+" papers elect.")+terms()+
         (owed.length?'<div class="note">You gave your word to name '+join([...new Set(owed)])+'.</div>':"")+
         '<section class="slip"><div class="rubric">'+(s.secret?"Unsigned paper":C[s.player].name)+'</div>'+
         '<div class="chips">'+(paper.map((id,i)=>btn("omit",(i+1)+". "+name(id)+" ×",id)).join("")||"<em>Choose the first name below.</em>")+'</div>'+
@@ -326,10 +345,12 @@ document.addEventListener("click",e=>{
     if(button&&!button.disabled)act(button.dataset.do,button.dataset.id);
 });
 document.addEventListener("change",e=>{
-    if(e.target.id==="role"){
-        readSettings();$(".aim").textContent=aim(E.initState(params));
+    if(["role","mode","secret"].includes(e.target.id)){
+        readSettings();
+        const preview=E.initState(params);
+        $(".aim").textContent=aim(preview);
+        $(".role-rating").innerHTML=rating(preview);
     }
-    if(e.target.id==="secret"){readSettings();$(".aim").textContent=aim(E.initState(params));}
     if(e.target.id==="sponsor"||e.target.id==="approach"){
         E.sponsor(s,e.target.value);save();render(false);
         if(e.target.id==="approach"){meet(active);$("#approach").focus({preventScroll:true});}

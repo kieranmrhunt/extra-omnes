@@ -58,6 +58,8 @@ footer{margin:1.6rem auto;padding-bottom:1rem;font:500 .76rem var(--sans);color:
 .gate .writing{padding-block:clamp(1.25rem,3vw,2.15rem)}
 label{display:block;letter-spacing:.055em;margin:.9rem 0 .34rem}
 .aim{color:var(--muted);font-style:italic;margin:.54rem 0 1.25rem;line-height:1.32}
+.role-rating{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.1rem .65rem;margin-top:.42rem;font-size:.85rem;line-height:1.35}
+.role-stars{color:var(--wine);letter-spacing:.04em}
 .check{display:flex;align-items:center;gap:.55rem;text-transform:none;letter-spacing:normal;font-size:.81rem;color:var(--ink);font-weight:500;min-height:2rem;margin-bottom:0}
 .check input{width:1.1rem;height:1.1rem;min-height:0;flex-shrink:0;accent-color:var(--wine)}
 .split,.tabs,.people{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
@@ -142,7 +144,7 @@ dialog::backdrop{background:#210e17ac}
   .illumination .lead{font-size:1rem;line-height:1.34;margin:.35rem auto}
   .illumination h1{font-size:clamp(2rem,8vw,2.8rem);letter-spacing:-.03em;margin:.23em auto}
   .illumination h1 br{display:none}
-  .illumination .crest,.illumination>.motto,.ornament{display:none}
+  .illumination .crest,.illumination .motto,.ornament{display:none}
   .rome{height:4.8rem;margin:auto}
   .gate .aim,.gate .muted{margin:.4rem 0}
   .gate .writing label{margin-top:.65rem}
@@ -178,5 +180,10 @@ dialog::backdrop{background:#210e17ac}
   nav{margin-left:auto}
   body:not([data-place=gate]) nav{width:100%;border-top:1px solid #b7946380;justify-content:space-between}
   body:not([data-place=gate]) .brand{margin:auto}
+}
+@media(max-width:360px){
+  .brand svg{display:none}
+  .brand{font-size:1rem}
+  .rome{height:3rem}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

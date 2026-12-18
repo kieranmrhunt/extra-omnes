@@ -22,6 +22,8 @@ const option=(p,id,label)=>{const o=add(p,"option",label);o.value=id;return o};
 const prettify=s=>s?String(s).replaceAll("_"," ").replace(/^./,x=>x.toUpperCase()):"No election";
 const y=$("year"),result=$("result"),report=$("report"),form=$("options");
 const query=new URL(location.href).searchParams;
+const maxBaseSeed=$("seed").maxLength;
+const suffixLength=("-"+Math.max(...Array.from($("batch").options,o=>Number(o.value)))).length;
 const sorted=Object.keys(years).sort((a,b)=>parseInt(a)-parseInt(b));
 for(const id of sorted)option(y,id,id.startsWith("1503")?years[id][1]:id+" · "+years[id][1]);
 y.value=Object.hasOwn(years,query.get("year"))?query.get("year"):"1492";
@@ -66,7 +68,10 @@ function controls(q){
   const root=$("rules");root.replaceChildren();
   const supports=k=>api.supports.includes(k);
   $("batch").value=["10","25","50","100"].includes(q.get("batch"))?q.get("batch"):"100";
-  $("seed").value=q.get("seed")?.trim().slice(0,80)||"vespers";
+  // Reserve the longest draw suffix even when the player changes batch size.
+  const limit=Math.min(maxBaseSeed,(api.seedLimit??Infinity)-suffixLength);
+  $("seed").maxLength=limit;
+  $("seed").value=q.get("seed")?.trim().slice(0,limit).replace(/[\uD800-\uDBFF]$/,"")||"vespers";
   if(supports("history"))pick(root,"history",modern()?"Historical pull":"Course",modern()?
     [[0,"None"],[.5,"Weaker"],[1,"Usual"],[1.5,"Stronger"],[2,"Double"]]:
     [[1,"Historical"],[0,"Open"]],q.get("history")??(q.get("mode")==="open"?"0":"1"));
@@ -108,6 +113,8 @@ function link(seed){
   return u.href;
 }
 function update(who){
+  // A seed field can lose focus while a different election is still loading.
+  if(!api)return;
   const {extra,ill}=ruleSet(),picker=$("player"),id=who||picker.value;
   for(const box of document.querySelectorAll('input[name="ill"]'))box.disabled=!box.checked&&ill.length>=2;
   picker.replaceChildren();

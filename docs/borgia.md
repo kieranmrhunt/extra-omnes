@@ -4,7 +4,9 @@ Start at [borgia.html](../borgia.html). In 1458 your uncle has just died and som
 
 ## The elections
 
-The campaign takes the attendance lists, major candidates and disputed accounts from John Paul Adams’s collections of contemporary evidence. The five chapters use a common short ballot, one other name or a blank paper. Two thirds elect. Five inconclusive counts leave an unresolved chapter. A man elected in your game drops out of every later list. The remaining arrivals and dates of vacancies follow the historical calendar, including after an unresolved election. This keeps a recognisable College at each of the five dates.
+The campaign takes the attendance lists, major candidates and disputed accounts from John Paul Adams’s collections of contemporary evidence. The five chapters use a common short ballot, one other name or a blank paper. Two thirds elect. After five inconclusive counts, you can leave the chapter unresolved or pay for one last attempt. A man elected in your game drops out of every later list. The remaining arrivals and dates of vacancies follow the historical calendar, including after an unresolved election. This keeps a recognisable College at each of the five dates.
+
+A sixth ballot costs 450 ducats or the copying fees from your chancery, if you still have them. The fees bring in 16 ducats a year. Give them away in 1471 and you will have lost 336 ducats by 1492. In the last chapter you can only offer cash. You have to vote for the man you back, and he can still lose. This last offer is an invented bargain for the short campaign. The full 1492 game keeps its own rules.
 
 | Year | What to look for in the sources |
 | --- | --- |

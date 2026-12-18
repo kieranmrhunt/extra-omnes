@@ -6,19 +6,19 @@ Play thirteen historical papal elections in your browser. Start with [1492 as Ol
 
 [What if…](https://kieranmrhunt.github.io/extra-omnes/sandbox.html) lets you watch individual elections or repeat a batch with one change. Try sending Mendoza to Rome in 1492. He was archbishop of Toledo and [one of the absentees](https://www.csun.edu/~hcfll004/SV1492.html).
 
-[Sources and experiments](docs/experiments.md) · [The Borgia household](docs/borgia.md) · [Rome in 1503](docs/1503.md) · [The modern elections](docs/modern-elections.md)
+[Sources and experiments](docs/experiments.md) · [The Borgia household](docs/borgia.md) · [Role ratings](docs/role-ratings.md) · [Rome in 1503](docs/1503.md) · [The modern elections](docs/modern-elections.md)
 
 ## Variant Status
 
-The [Borgia campaign](borgia.html) is in beta. Its five short chapters include three elections unique to the campaign, in 1464, 1471 and 1484. The thirteen elections below can be played separately. September and October 1503 share a page.
+The [Borgia campaign](borgia.html) is complete. Its five short chapters include three elections unique to the campaign, in 1464, 1471 and 1484. The thirteen elections below can be played separately. September and October 1503 share a page.
 
 - `1492.html` — complete.
 - `in-nomine-domini-1061.html` — beta.
 - `viterbo-1268.html` — beta.
-- `april-1378.html` — beta.
+- `april-1378.html` — complete.
 - `constance-1417.html` — complete.
 - `accession-1458.html` — complete.
-- `1503.html` — September and October, both in beta.
+- `1503.html` — September complete, October in beta.
 - `carafa-winter-1559.html` — complete.
 - `venice-1800.html` — beta.
 - `1903.html` — complete.
@@ -96,6 +96,10 @@ For targeted tests of one edition, run a command such as `node tests/regressions
 The seed controls the starting conditions and the random draws during play. Opening a dossier, filtering the list of electors or resizing the window must leave the next vote unchanged.
 
 For any variant with a headless API, repeated calls with the same seed and action path should produce byte-identical ballot histories.
+
+## Choosing a role
+
+The stars estimate the work involved in achieving your personal aim on **Cardinal**. One star is forgiving, five very hard. Your prospects of election appear separately. Try Gibbons and Rampolla in 1903, then switch to Open and see how the task changes for Gotti. The [guide to the ratings](docs/role-ratings.md) explains which outcomes the tests count and how to rerun them.
 
 ## Cross-Variant Scoring
 

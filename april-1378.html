@@ -385,6 +385,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <link rel="stylesheet" href="./assets/folio.css">
 <link rel="stylesheet" href="./assets/analysis.css">
+<script src="./assets/roles.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -1003,6 +1004,22 @@ function decisionSpec(S){
 			].concat(testimony,witnesses)
 		};
 	}
+	// The former save format can leave Tebaldeschi on the way to Fondi.
+	// Keep the pending key so those saves open on the last deposition too.
+	if(p.key==="ep-fondi"&&S.playerId==="tebaldeschi"){
+		const hand=S.flags.decoyDone
+			?"You remember the hands that held the mitre on your head. The notary asks whether you were free to speak before the doors gave way."
+			:"The notary asks which words you heard in the chapel before the result was known.";
+		return {
+			title:"Rome, late August · A last deposition",
+			body:hand+"<p>You have already given your answer at Anagni. Who may read your account of April?</p>"+
+				"<p>This deposition is imagined. Francesco Tebaldeschi died before the September meeting at Fondi.</p>",
+			options:[
+				{id:"publish",label:"Give a copy to each party",note:"The envoys may challenge you in public. Gain 3 conscience and lose 4 standing."},
+				{id:"seal",label:"Leave the original with the chapter of St Peter’s",note:"The canons will keep the record under seal. Gain 1 conscience and keep your standing."}
+			]
+		};
+	}
 	if(p.key==="ep-fondi"){
 		const opts=(S.playerId==="geneva")
 			?[
@@ -1041,6 +1058,7 @@ function autoChoiceFor(S){
 	if(p.key==="announce")return "conceal";
 	if(p.key==="ep-consistory")return "withdraw";
 	if(p.key==="ep-anagni")return ID[S.playerId].faction==="italian"?"delay":"sign";
+	if(p.key==="ep-fondi"&&S.playerId==="tebaldeschi")return "seal";
 	if(p.key==="ep-fondi")return ID[S.playerId].faction==="italian"?"abstain":(S.playerId==="geneva"?"abstain":"geneva");
 	if(p.key==="ep-storm")return "castel";
 	return decisionSpec(S).options[0].id;
@@ -1542,6 +1560,18 @@ function resolveEpilogue(S,key,choice){
 		else{computeFinale(S)}
 		return;
 	}
+	if(key==="ep-fondi"&&S.playerId==="tebaldeschi"){
+		const published=choice==="publish";
+		S.flags.deposition=choice;
+		if(published)adjustMetric(S,"standing",-4);
+		addLog(S,published?"You send both parties the same sworn account. One envoy presses you to strike out a passage. You refuse.":"Your notary leaves the sealed deposition with the canons of St Peter’s.","event","Late August 1378");
+		addLog(S,"Francesco Tebaldeschi dies in Rome. His April testimony survives.","event","September 1378");
+		addLog(S,S.electedId==="prignano"
+			?"<b>From the notary’s continuation.</b> The cardinals at Fondi have chosen Robert of Geneva. He takes the name Clement VII. The three Italian cardinals present withheld their voices."
+			:"<b>From the notary’s continuation.</b> News of a rival election reaches the chapter. The canons add the late cardinal’s account to their papers.","event","20 September 1378");
+		computeFinale(S);
+		return;
+	}
 	if(key==="ep-fondi"){
 		if(S.playerId==="geneva"&&choice!=="geneva"){
 			S.flags.playerAntipope=false;
@@ -1761,6 +1791,7 @@ function scoreGame(X){
 	if(ps.protestatio)consc+=5;
 	if(con.dissentHeld)consc+=3;
 	if(con.councilVoice)consc+=3;
+	if(flags.deposition)consc+=flags.deposition==="publish"?3:1;
 	if(con.signedDeclaratio)consc+=schism?1:3;
 	if(con.decoyHand)consc-=5;
 	if(flags.ultimatumChoice==="promise")consc-=4;
@@ -2091,13 +2122,13 @@ function renderSelect(){
 			"aria-pressed":String(UI.selected===card.id),
 			onclick:function(){UI.selected=card.id;renderSelect();updateStartBtn();grid.querySelector(".picked")?.focus({preventScroll:true})}});
 		node.appendChild(el("div",{"class":"cardtop"},
-			el("span",{"class":"cname",text:card.name}),
-			el("span",{"class":"cstars mono",text:starsFor(card.stars),title:"Player difficulty: "+card.stars+" of 5","aria-label":"Player difficulty: "+card.stars+" of 5"})));
+			el("span",{"class":"cname",text:card.name})));
 		node.appendChild(el("div",{"class":"clatin",text:card.latin}));
 		const origin=card.origin.charAt(0).toUpperCase()+card.origin.slice(1);
 		node.appendChild(el("div",{"class":"csee",text:card.see+(origin===factionLabel(card.faction)?"":" · "+origin)+" · æt. "+card.age}));
 		node.appendChild(el("div",{"class":"cchip chip "+card.faction,text:factionLabel(card.faction)}));
 		node.appendChild(el("div",{"class":"chook",text:card.hook}));
+		globalThis.window?.EORoles?.attach(1378,node,card,objectiveFor(card));
 		grid.appendChild(node);
 	});
 	if(!grid.children.length){
@@ -2257,8 +2288,9 @@ function renderDossier(){
 			+axisRow("Law",o.axes.law)+axisRow("Nerve",o.axes.nerve)+axisRow("With the crowd",o.axes.mob)+axisRow("Ambition",o.axes.ambition);
 	}else if(ID[id]){
 		const c=ID[id];
+		const level=globalThis.window?.EORoles?.describe(1378,c,objectiveFor(c),S.mode==="open").difficulty??c.stars;
 		host.innerHTML="<div class='dosname'>"+esc(c.name)+"</div><div class='doslatin'>"+esc(c.latin)+" · "+esc(c.see)+"</div>"
-			+"<div class='doschips'><span class='chip "+c.faction+"'>"+factionLabel(c.faction)+"</span><span class='chip plain'>æt. "+c.age+"</span><span class='chip plain mono' title='Player difficulty: "+c.stars+" of 5'>"+starsFor(c.stars)+"</span></div>"
+			+"<div class='doschips'><span class='chip "+c.faction+"'>"+factionLabel(c.faction)+"</span><span class='chip plain'>æt. "+c.age+"</span><span class='chip plain mono' title='Player difficulty: "+level+" of 5'>"+starsFor(level)+"</span></div>"
 			+"<p class='dosblurb'>"+c.blurb+"</p><p class='dosrecord'><b>The record:</b> "+c.record+"</p>"
 			+axisRow("Law",c.axes.law)+axisRow("Nerve",c.axes.nerve)+axisRow("With the crowd",c.axes.mob)+axisRow("Ambition",c.axes.ambition)
 			+(id!==S.playerId?"<div class='dostrust mono'>Warmth toward you: "+S.trust[id]+"</div>":"");
@@ -2330,7 +2362,10 @@ function renderEnd(){
 	const hearing=S.flags.anagni;
 	const evidence=hearing?"<br><b>Anagni.</b> Defence "+hearing.defence+" of "+hearing.needed+" required."+
 		(hearing.witness?" Your witness was "+esc(displayName(hearing.witness))+".":""):"";
-	const vl=$("verdictLine");if(vl)vl.innerHTML=(S.finale?esc(S.finale.line):"")+evidence+"<br><b>"+esc(score.verdict.title)+".</b> "+esc(score.verdict.line)+nameLine;
+	const deposition=S.flags.deposition?"<br><b>The notary’s continuation.</b> "+
+		(S.flags.deposition==="publish"?"Copies of your statement went to both parties.":"Your statement remains under seal at St Peter’s.")+
+		" You died before the September meeting."+(S.electedId==="prignano"?" At Fondi the three surviving Italian cardinals withheld their voices.":""):"";
+	const vl=$("verdictLine");if(vl)vl.innerHTML=(S.finale?esc(S.finale.line):"")+evidence+deposition+"<br><b>"+esc(score.verdict.title)+".</b> "+esc(score.verdict.line)+nameLine;
 	const table=$("scoretable");
 	if(table){
 		let html="";

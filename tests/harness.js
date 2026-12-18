@@ -153,6 +153,7 @@ function loadVariant(file, probe) {
 	playerNetworks: typeof playerNetworks === "function" ? playerNetworks : null,
 	networkAccess: typeof networkAccess === "function" ? networkAccess : null,
 	portraitFor: typeof portraitFor === "function" ? portraitFor : null,
+	objectiveFor: typeof objectiveFor === "function" ? objectiveFor : null,
 	resolveNetworkAction: typeof resolveNetworkAction === "function" ? resolveNetworkAction : null,
 	actionRouteCopy: typeof actionRouteCopy === "function" ? actionRouteCopy : null,
 	axisPosition: typeof axisPosition === "function" ? axisPosition : null,
@@ -773,7 +774,11 @@ function runTargetedChecks(variant, api) {
 		assert(api.regnalOptionsFor("colonna", 6)[0] === "Brice I" && !api.regnalOptionsFor("colonna", 6).includes("Martin V"), "Constance: a player Colonna can still take Martin away from St Martin's day");
 		assert(api.regnalOptionsFor("condulmer")[0] === "Eugene IV", "Constance: Condulmer's first regnal choice is not Eugene IV");
 		const constanceSource = fs.readFileSync(path.join(ROOT, variant.file), "utf8");
-		assert(/for\(let i=0;i<5;i\+\+\)/.test(constanceSource), "Constance: selection difficulty is still compressed to a three-star scale");
+		const guide = require("../assets/roles");
+		assert(constanceSource.includes("EORoles?.attach(1417") && guide.stars(1)==="★☆☆☆☆" && guide.stars(5)==="★★★★★", "Constance: missing shared five-star scale");
+		const colonna = api.ELECTORS.find(c=>c.id==="colonna");
+		const aim = api.objectiveFor(colonna);
+		assert(guide.describe(1417,colonna,aim,false).difficulty===2 && guide.describe(1417,colonna,aim,true).difficulty===4, "Constance: rating should reflect the historical and open routes");
 		assert(/What the affinity labels mean/.test(constanceSource) && /Doctors[\s\S]*Diplomats[\s\S]*Religious/.test(constanceSource), "Constance: cross-cutting affinity labels are not explained");
 		assert(/id="intelLedger"/.test(constanceSource) && /function renderIntelLedger/.test(constanceSource), "Constance: soundings have no persistent intelligence ledger");
 		assert(/function appendFilterableChooser/.test(constanceSource) && /Filter electors by college/.test(constanceSource) && /Filter electors by affinity/.test(constanceSource), "Constance: action target lists are not filterable");
@@ -1386,7 +1391,7 @@ function checkStaticFiles() {
 	assert(entries.length===expected.length&&entries.every((e,i)=>+e[3]===expected[i]),"index: missing or misplaced election");
 	assert(entries[6][2]==="1503.html"&&entries[7][2]==="1503.html?month=october","index: September and October must be individually playable");
 	for(const [,beta,link,year,body] of entries){
-		const status=[1417,1458,1492,1559,1903].includes(+year)?"Complete":"Beta";
+		const status=[1378,1417,1458,1492,1559,1903].includes(+year)||link==="1503.html"?"Complete":"Beta";
 		assert(Boolean(beta)===(status==="Beta")&&body.includes('<span class="status">'+status+'</span>'),link+": inconsistent release status");
 		assert(/class="reading-time">\d+–\d+ min/.test(body),link+": missing estimated duration");
 		assert(link.startsWith("1503")||link.endsWith(year+".html"),link+": year and destination differ");

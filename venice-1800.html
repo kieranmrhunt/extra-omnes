@@ -294,6 +294,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 <link rel="stylesheet" href="./assets/modern-memory.css">
 <link rel="stylesheet" href="./assets/modern-type.css">
 <script src="./assets/modern-memory.js"></script>
+<script src="./assets/roles.js"></script>
 </head>
 <body class="modern-edition">
 <div id="toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -594,7 +595,7 @@ function axisPosition(key,value){
 	return `strongly ${labels[0]}`;
 }
 function axisBarWidth(v){return clamp((v+1.8)/3.6*100,0,100)}
-function stars(n){return "★".repeat(n)+"☆".repeat(5-n)}
+
 function hasTag(e,t){return e.tags.includes(t)}
 function primaryTags(e){return e.tags.slice(0,5)}
 function ballotDate(){return BALLOT_DATES[Math.min(S.ballotNo,BALLOT_DATES.length-1)]}
@@ -827,15 +828,15 @@ function resolveLeverage(state,choice="default",candidateId=null){
 	return {kind:leverage.kind,choice,beneficiary};
 }
 function objectiveFor(e){
-	if(e.id==="chiaramonti")return {title:"A monk without a faction",text:"Become the compromise only after Bellisomi and Mattei have spent themselves.",kind:"win_late"};
-	if(e.id==="bellisomi")return {title:"Break the virtual veto",text:"Win before Vienna can freeze your ceiling, or hand the settlement to a humane compromise.",kind:"bellisomi"};
-	if(e.id==="mattei")return {title:"Restoration without humiliation",text:"Use imperial support without making the papacy look like an Austrian office.",kind:"mattei"};
-	if(e.id==="herzan")return {title:"Vienna must not be defied",text:"Prevent a French-friendly pope, but avoid a scandalous naked veto.",kind:"austria"};
+	if(e.id==="chiaramonti")return {title:"A monk without a faction",text:"Let Bellisomi and Mattei exhaust each other. Win on the third ballot or later.",kind:"win_late"};
+	if(e.id==="bellisomi")return {title:"Break the virtual veto",text:"Win, or elect a man from the Accommodation or Compromise group.",kind:"bellisomi"};
+	if(e.id==="mattei")return {title:"Restoration without humiliation",text:"Win without a virtual veto and keep Austrian grip below 76.",kind:"mattei"};
+	if(e.id==="herzan")return {title:"Vienna must not be defied",text:"Keep the French and the Accommodation group out of the papacy. Finish with secrecy at 38 or more.",kind:"austria"};
 	if(e.id==="consalvi")return {title:"The secretary's arithmetic",text:"This objective should not appear; Consalvi is not an elector.",kind:"broker"};
-	if(hasTag(e,"Broker"))return {title:"Make the impossible acceptable",text:"End the deadlock with the College's dignity intact.",kind:"broker"};
-	if(hasTag(e,"Bourbon"))return {title:"The courts still matter",text:"Keep France and Vienna from choosing the pope between them.",kind:"bourbon"};
-	if(hasTag(e,"Curia"))return {title:"The machine must survive exile",text:"Restore Roman governance without selling the conclave to its hosts.",kind:"curia"};
-	return {title:"Leave Venice with a pope",text:"Preserve the Church's independence and bring the exile to an honourable end.",kind:"college"};
+	if(hasTag(e,"Broker"))return {title:"Make the impossible acceptable",text:"Find a pope other than Bellisomi or Mattei and keep secrecy at 35 or more.",kind:"broker"};
+	if(hasTag(e,"Bourbon"))return {title:"The courts still matter",text:"Keep Mattei out and Austrian grip below 68.",kind:"bourbon"};
+	if(hasTag(e,"Curia"))return {title:"The machine must survive exile",text:"Elect a man of the Curia or keep secrecy at 50 or more.",kind:"curia"};
+	return {title:"Leave Venice with a pope",text:"Keep Austrian grip below 72 and secrecy at 32 or more.",kind:"college"};
 }
 function initState(playerId,seed,opts={}){
 	const rng = mulberry32(hashSeed(seed));
@@ -1315,6 +1316,7 @@ function updateAfterFailedBallot(leader,second){
 	Object.keys(S.momentum).forEach(k=>S.momentum[k]*=.82);
 	modMomentum(leader.id,1.0);
 	applyPoliticalTriggers(leader,second);
+	if(herzanStage(S)==="silence"&&S.flags.herzanTerms.ballot+1===S.ballotNo)log("No reply has come from the emperor. You can go back to Herzan now.","event");
 	if(!notes1800?.observing)queueIncomingApproach();
 	if(S.headless&&S.pendingApproach){
 		const approach=S.pendingApproach;
@@ -1495,24 +1497,60 @@ function actionCompromise(){
 		render();
 	},c=>`${displayLabel(c.tags[0])} · ${c.office}`,{focusSearch:true});
 }
+function herzanStage(s){
+	const terms=s.flags.herzanTerms;
+	if(!s.flags.herzanArrived||s.playerId==="herzan")return "absent";
+	if(terms?.choice==="courier"&&!terms.reply)return s.ballotNo>terms.ballot?"silence":"waiting";
+	return terms||s.flags.herzanForbearance?"closed":"first";
+}
 function resolveHerzanTreatment(state,choice){
-	if(state!==S||!hasArrived("herzan")||!["forbearance","conditions","expose"].includes(choice))throw new Error("Invalid treatment with Herzan");
-	if(choice==="forbearance"){
-		state.flags.herzanForbearance=true;modMetric("austrianGrip",-12);modMetric("trust",-3);modMetric("exposure",7);modSupport("bellisomi",.6);
-	}else if(choice==="conditions"){
-		modMetric("austrianGrip",10);modMetric("fatigue",-7);modMetric("temporal",5);modSupport("mattei",.85);
+	if(state!==S)return false;
+	const stage=herzanStage(state);
+	if(stage==="silence"){
+		if(!["proceed","neutrals"].includes(choice)||!spendAP())return false;
+		state.flags.herzanTerms.reply=choice;
+		if(choice==="proceed"){
+			state.flags.herzanForbearance=true;
+			modMetric("austrianGrip",-10);modMetric("trust",-6);modMetric("exposure",11);modSupport("bellisomi",1.25);
+			log("You tell the waverers that no emperor has forbidden Bellisomi’s election. His friends will try once more. Herzan publicly denies giving you leave.","event");
+		}else{
+			modMetric("compromise",11);modMetric("trust",5);modSupport("honorati",1.2);modSupport("calcagnini",1.2);
+			log("You lay the unanswered request before the neutrals. They ask how many of Mattei’s men would accept Honorati or Calcagnini.","deal");
+		}
 	}else{
-		state.flags.herzanForbearance=true;modMetric("austrianGrip",-16);modMetric("secrecy",-11);modMetric("exposure",10);modMetric("frenchAlarm",8);modMetric("deadlock",6);
+		if(stage!=="first"||!["forbearance","conditions","expose","courier"].includes(choice)||!spendAP())return false;
+		state.flags.herzanTerms={choice,ballot:state.ballotNo,reply:null};
+		if(choice==="forbearance"){
+			state.flags.herzanForbearance=true;modMetric("austrianGrip",-12);modMetric("trust",-3);modMetric("exposure",7);modSupport("bellisomi",.6);
+			log("Herzan agrees to let Bellisomi’s friends try their strength. By supper the whole island knows who asked him.","deal");
+		}else if(choice==="conditions"){
+			modMetric("austrianGrip",10);modMetric("fatigue",-7);modMetric("temporal",5);modSupport("mattei",.85);
+			log("You accept the host’s terms. The Austrian party takes heart. So do the men paying for the fires.","event");
+		}else if(choice==="courier"){
+			modMetric("trust",3);
+			log("A courier leaves for Vienna to ask Francis II whether he will accept Bellisomi. Herzan wants the College to wait. Call on him after the next scrutiny.","event");
+		}else{
+			state.flags.herzanForbearance=true;modMetric("austrianGrip",-16);modMetric("secrecy",-11);modMetric("exposure",10);modMetric("frenchAlarm",8);modMetric("deadlock",6);
+			log("You make the emperor’s interference public. The price of embarrassing Vienna is that every court in Europe hears about the dispute.","event");
+		}
 	}
 	return {choice,austrianGrip:state.metrics.austrianGrip};
 }
 function actionHerzan(){
-	if(!hasArrived("herzan")){toast("Herzan has not yet been admitted to the conclave.");return}
-	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
-	showModal("Treat with Herzan",`<p>Austria controls Venice. How much influence should its representative have inside the conclave?</p>`,[
-		{label:"Ask for imperial forbearance",small:"Lower the Austrian ceiling on Bellisomi and compromise names, but spend trust and risk being seen as political.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"forbearance");log(`You press Herzan to distinguish counsel from coercion. He gives nothing away, but the word <i>veto</i> recedes by a handspan.`,"event");render()}},
-		{label:"Accept the host's conditions",small:"Strengthen Mattei and the restoration line; reduce material anxiety, increase dependence.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"conditions");log(`You concede that the host cannot be treated as an innkeeper. Mattei's friends call it realism; others call it captivity.`,"event");render()}},
-		{label:"Expose imperial meddling",small:"Break the Austrian grip sharply, but raise scandal, French attention and deadlock.",fn:()=>{if(!spendAP())return;resolveHerzanTreatment(S,"expose");log(`You make the conclave's independence the issue. The Austrian grip loosens, but every court in Europe now hears the floorboards creak.`,"event");render()}}
+	const stage=herzanStage(S);
+	if(!["first","silence"].includes(stage)||!S.ap)return;
+	const act=choice=>()=>{if(resolveHerzanTreatment(S,choice))render()};
+	if(stage==="silence"){
+		showModal("No reply from Vienna","<p>Herzan has no answer to show you. Bellisomi’s friends argue that the emperor has had his chance. The neutrals have begun to draw up a list of their own.</p>",[
+			{label:"Let Bellisomi stand",small:"Risk a public quarrel with Herzan. His silence may be enough to free the votes you need.",fn:act("proceed")},
+			{label:"Speak to the neutrals",small:"Gain trust and test Honorati and Calcagnini as possible compromises.",fn:act("neutrals")}
+		]);return;
+	}
+	showModal("Treat with Herzan","<p>Herzan will hear one proposal. If you seek a reply from Vienna you’ll have to wait another scrutiny before you can act on it.</p>",[
+		{label:"Ask for imperial forbearance",small:"Free Bellisomi from the threat of a veto, at some cost to your reputation.",fn:act("forbearance")},
+		{label:"Accept the host’s conditions",small:"Strengthen Mattei and ease the burden of the winter. Vienna gains influence.",fn:act("conditions")},
+		{label:"Send a courier to Vienna",small:"Gain trust by seeking the emperor’s assent for Bellisomi. A second conversation will cost another action.",fn:act("courier")},
+		{label:"Expose imperial meddling",small:"Weaken Vienna, risk a scandal and prolong the deadlock.",fn:act("expose")}
 	]);
 }
 function actionConsalvi(){
@@ -1622,11 +1660,12 @@ function renderSelect(){
 			card.scrollIntoView?.({block:"nearest",behavior:"instant"});
 		};
 		const card=el("div",{class:"ccard"+(pickedId===e.id?" sel":""),role:"button",tabindex:"0","aria-pressed":String(pickedId===e.id),"aria-label":`Play as ${e.name}`,onclick:choose,onkeydown:event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();choose()}}},
-			el("div",{class:"meta"},el("span",null,`${ORDER_NAME[e.order]} · age ${e.age}`),el("span",{title:"Player difficulty"},stars(e.difficulty))),
+			el("div",{class:"meta"},el("span",null,`${ORDER_NAME[e.order]} · age ${e.age}`)),
 			el("div",{class:"selection-identity",html:`${portraitMarkup(e.id,"selection")}<div><div class="nm">${esc(e.name)}</div><div class="office">${esc(e.office)}</div></div>`}),
 			el("div",{class:"chips"},primaryTags(e).map(t=>el("span",{class:"chip"+(t==="Bellisomi"||t==="Mattei"||t==="Austrian"?" hot":"")},displayLabel(t)))),
 			el("div",{class:"hook"},e.role)
 		);
+		globalThis.window?.EORoles?.attach(1800,card,e,objectiveFor(e));
 		grid.appendChild(card);
 	});
 }
@@ -1653,7 +1692,9 @@ function render(){
 	$("#actLeverage").disabled=!canAct||S.leverageUsed;
 	$("#actLeverage").firstChild.textContent=S.leverageUsed?"Personal leverage spent":leverage.label;
 	$("#leverageHint").textContent=S.leverageUsed?"This advantage has already shaped the conclave":leverage.small;
-	$("#actHerzan").disabled=!canAct||!hasArrived("herzan")||S.playerId==="herzan";
+	const stage=herzanStage(S);
+	$("#actHerzan").disabled=!canAct||!["first","silence"].includes(stage);
+	$("#actHerzan").textContent=stage==="waiting"?"Courier on the road":stage==="silence"?"No reply from Vienna":stage==="closed"?"Herzan has answered":"Treat with Herzan";
 	$("#ballotBtn").disabled=S.over;
 	$("#ballotBtn").textContent=hasArrived(S.playerId)?"Proceed to the scrutiny":"Watch the opening scrutiny";
 }
@@ -1824,6 +1865,7 @@ function showRules(){
 			<p><b>Office.</b> Your office gives you one special action per game. Other cardinals may also visit you after a ballot. Answering them costs no action.</p>
 			<p>The conclave opened on 30 November. The first ballot in the game, on 2 December, needs <b>23</b> votes out of 34. Herzan reached Venice on 10 December and joined the College on 12 December, raising the majority to <b>24</b> out of 35. If you play him, you’ll miss the opening round.</p>
 		<h4>Venice's pressures</h4>
+		<p><b>Herzan.</b> You can make one proposal. <a href="https://www.treccani.it/enciclopedia/papa-pio-vii_%28Dizionario-Biografico%29/" target="_blank" rel="noopener">Treccani’s account of Pius VII</a> describes how Albani and Herzan sent a courier to ask Francis II about Bellisomi. No answer came. The private bargain, its timing and what you make of the silence are invented.</p>
 		<p><b>Winter supplies.</b> A petition eases fatigue while increasing dependence on Vienna. Lorenzana’s contribution gives you one chance to pay publicly and weaken Austrian control, or quietly fund the College through three more failed ballots.</p>
 		<p><b>Austrian grip</b> can create a virtual veto against Bellisomi or Gerdil. It can strengthen Mattei, but makes the College look dependent on its host.</p>
 		<p><b>French alarm.</b> If France fears the restoration of papal rule, Spain and its Bourbon allies may turn against Mattei. As the deadlock drags on, the College becomes more willing to consider a compromise candidate such as Chiaramonti.</p>
@@ -1884,6 +1926,13 @@ function validateVeniceSave(data){
 	if(!finiteMap(data.metrics,metricKeys,[0,100])||!finiteMap(data.support,ids)||!finiteMap(data.momentum,ids))return false;
 	if(!isRecord(data.relationships)||!isRecord(data.destiny)||!finiteMap(data.contingencies,ids,[-1.2,1.2])||!ids.every(id=>finiteMap(data.relationships[id],ids)&&finiteMap(data.destiny[id],ids,[-.5,.5])))return false;
 	if(!isRecord(data.flags)||typeof data.flags.herzanArrived!=="boolean"||!isRecord(data.player)||!isRecord(data.player.objective)||typeof data.player.objective.title!=="string"||typeof data.player.objective.text!=="string"||typeof data.player.objective.kind!=="string")return false;
+	const terms=data.flags.herzanTerms;
+	if(terms!==undefined){
+		if(!isRecord(terms)||!data.flags.herzanArrived||data.playerId==="herzan"||!Number.isInteger(terms.ballot)||terms.ballot<1||terms.ballot>data.ballotNo)return false;
+		if(!["forbearance","expose","conditions","courier"].includes(terms.choice))return false;
+		if(terms.reply!==null&&(terms.choice!=="courier"||data.ballotNo<=terms.ballot||!["proceed","neutrals"].includes(terms.reply)))return false;
+		if((["forbearance","expose"].includes(terms.choice)||terms.reply==="proceed")&&!data.flags.herzanForbearance)return false;
+	}
 	const fund=data.flags.winterFund;
 	if(fund!==undefined&&(!isRecord(fund)||!["reserve","fires"].includes(fund.choice)||!Number.isInteger(fund.remaining)||fund.remaining<0||fund.remaining>(fund.choice==="reserve"?3:0)))return false;
 	if(data.player.endorsedId!==null&&!ID[data.player.endorsedId])return false;

@@ -35,7 +35,7 @@ function store(manual=false){
   }catch(_){$("saved").textContent="Couldn’t save. Keep this tab open.";saveError=true}
 }
 function bookmark(){
-  const name=s.stage==="interlude"?B.interlude(s).title:s.stage==="opening"?"Opening":"Before ballot "+(s.rounds.length+1);
+  const name=B.lastOffers(s).length?"A last offer":s.stage==="interlude"?B.interlude(s).title:s.stage==="opening"?"Opening":"Before ballot "+(s.rounds.length+1);
   points.push({label:dateOf(s)+" · "+name,state:clone(s)});
 }
 function strip(){
@@ -168,6 +168,7 @@ function canvass(c){
   if(!available.includes(visit))visit=available.includes(c.contact)?c.contact:available[0];
   const last=s.rounds.at(-1);
   return `${last?`<p class="tally">${Object.entries(last.counts).map(([id,n])=>idName(id)+" "+n).join(" · ")}</p>`:""}
+  ${s.rounds.length===4?`<p class="lineage">Last ordinary ballot. If nobody wins, ${B.prices(s).length?"you can back another man for "+B.prices(s).map(o=>o.price).join(" or ")+" or leave the election unresolved.":"you lack the funds for a sixth ballot."}</p>`:""}
   ${s.hours?`<div class="meeting">
   <label>Canvass for<select id="cause">${options(s.contenders,s.focus)}</select></label>
   <label>Meet<select id="visit">${options(available,visit,true)}</select></label></div>
@@ -189,9 +190,20 @@ function updateActions(){
   ];
   $("visits").innerHTML=attitude(v)+acts.map(([k,label,tip,no])=>`<button data-go="visit" data-kind="${k}" class="option" ${no?"disabled":""}>${esc(label)}<span>${esc(tip)}</span></button>`).join("");
 }
+function deadlock(r){
+  const offers=B.lastOffers(s), paper=r.rounds.at(-1);
+  if(paper?.concession)return `<p class="lineage">On a sixth ballot you backed ${idName(paper.roll.borgia)} and ${paper.concession==="cash"?"spent 450 ducats on clerks":"gave up 16 ducats a year in chancery fees"}.</p>`;
+  if(!offers.length)return "";
+  const eligible=s.contenders.filter(id=>id!=="borgia").sort((a,b)=>paper.counts[b]-paper.counts[a]);
+  return `<div class="lineage"><h3>One more ballot?</h3>
+    <p>Offer to meet part of another man’s household expenses and cast your vote for him. His rivals may still hold out. You pay either way.</p>
+    <label>Your candidate<select id="settlement">${eligible.map(id=>`<option value="${esc(id)}">${idName(id)} · ${paper.counts[id]} of ${paper.threshold} needed</option>`).join("")}</select></label>
+    ${offers.map(o=>`<button class="option" data-go="settle" data-kind="${o.kind}">${esc(o.label)}<span>${esc(o.price)}</span></button>`).join("")}
+    <p class="note">Or keep your income and leave the election unresolved. This last offer is an invention for the short campaign.</p></div>`;
+}
 function verdict(c){
   const r=s.results.at(-1);
-  return `<p>${r.winner===c.actual?"The historical choice, "+c.pope+".":"The historical choice was "+idName(c.actual)+", "+c.pope+"."}
+  return `${deadlock(r)}<p>${r.winner===c.actual?"The historical choice, "+c.pope+".":"The historical choice was "+idName(c.actual)+", "+c.pope+"."}
     ${r.broker?r.long?"You helped make the pope in the full election.":"Without you and the men you brought with you, he’d have fallen short of two thirds.":""}
     ${!s.vc&&s.index===0?"Rouen has given Avignon your office. Your income will fall.":""}${s.index===2&&s.abbey?"The new pope grants you Subiaco. Its revenues will help pay for your next election.":""}</p>
     ${s.index<4?`<p class="lineage">${esc(B.patron(s).note)}${r.winner?" He’ll contribute "+money(B.patron(s).grant)+" towards projects that interest him.":""}</p>
@@ -222,7 +234,7 @@ function annals(){
   return B.chapters.slice(0,s.results.length).map((c,i)=>{
     const r=s.results[i], events=h.events.filter(e=>e.index===i), pacts=h.pacts.filter(p=>p.year===c.year);
     const votes=pacts.map(p=>`<p>Ballot ${p.ballot} · You ${p.kept?"kept":"broke"} your promise to ${idName(p.v)} to vote for ${idName(p.id)}.</p>`).join("");
-    return `<details data-result="${i}"><summary>${r.year} · ${idName(r.winner)} · ${money(r.money)}</summary><p>${esc(r.choice)}</p>${votes}<div class="report"></div></details>`+
+    return `<details data-result="${i}"><summary>${r.year} · ${idName(r.winner)} · ${money(r.money)}</summary><p>${esc(r.choice)}</p>${r.rounds.at(-1)?.concession?deadlock(r):""}${votes}<div class="report"></div></details>`+
       (events.length?`<details class="between"><summary>${c.year}–${B.chapters[i+1].year} · Household papers (${events.length})</summary>
         ${events.map(archivedDecision).join("")}</details>`:"");
   }).join("");
@@ -293,6 +305,7 @@ document.addEventListener("click",async e=>{
     s=B.create($("seed").value.trim()||"Rome-"+Date.now().toString(36));points=[];bookmark();
   }else if(op==="opening"){if(!B.open(s,i))return;bookmark()}
   else if(op==="neutral"){B.neutral(s);bookmark()}
+  else if(op==="settle"){if(!B.lastOffers(s).length)return;bookmark();if(!B.compromise(s,$("settlement").value,b.dataset.kind)){points.pop();return}}
   else if(op==="advance"){if(!B.advance(s))return;bookmark()}
   else if(op==="interlude"){if(!B.decide(s,i))return;visit="";bookmark()}
   else if(op==="answer")B.answer(s,i===1);
