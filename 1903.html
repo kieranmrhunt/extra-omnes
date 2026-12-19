@@ -1120,6 +1120,7 @@ function forecastWeights(S){
 		weights[id]=baseWeight*anchor*momentumFactor*programmeFactor*Math.exp(metricLogAdjustment(S,id)+pressure+drift)*seedFactor;
 	});
 	if(base._blank)weights._blank=base._blank;
+	sundayWeights1903(S,weights);
 	return weights;
 }
 function capCandidateQuota(quotas,total,alreadyVoted){
@@ -1363,6 +1364,80 @@ function sortedCounts(counts){
 	});
 }
 
+// The Sunday ballots are secret. These positions are inferred leanings.
+// Generate each from the original seed so reopening a dossier cannot redraw it.
+function response1903(state,id){
+	if(["perraud","richard","lecot"].includes(id))return "stand";
+	if(["mathieu","agliardi","ferrari","kopp"].includes(id))return "leave";
+	if(["serafino","vincenzo"].includes(id))return "offer";
+	const e=ID[id], draw=unitFrom(state.seed+"|after-exclusion|"+id);
+	const loyalty=hasTag(e,"Leonian") ? .41 : .24;
+	const alarm=hasTag(e,"German-speaking") ? .44 : .28;
+	if(draw<loyalty)return "stand";
+	if(draw<loyalty+alarm)return "leave";
+	return hasTag(e,"Curia")||hasTag(e,"Diplomats")?"offer":"wait";
+}
+const SUNDAY_CAUSES_1903={stand:"rampolla",leave:"sarto",offer:"serafino"};
+function conscience1903(S,voter,candidate,n){
+	if(!S.flags.vetoDelivered||n<3||n>5)return 0;
+	const view=response1903(S,voter);
+	const target=SUNDAY_CAUSES_1903[view];
+	if(!target)return 0;
+	const force=S.flags.callers===view&&n===4?3.4:n===5 ? .6 : 1.35;
+	if(candidate===target)return force;
+	if(candidate==="rampolla"&&view==="leave")return -force;
+	return 0;
+}
+function callers1903(S){
+	if(S.over||S.ballotNo!==3||!S.flags.vetoDelivered||S.flags.callers)return [];
+	const first=(a,b)=>S.playerId===a?b:a;
+	return [
+		{key:"stand",id:first("perraud","richard"),target:"rampolla",
+			title:"Defend Rampolla",text:"Ask the men who resent the Emperor’s interference to demonstrate it on their papers. Vienna will learn of your intervention."},
+		{key:"leave",id:first("mathieu","agliardi"),target:"sarto",
+			title:"Try the Patriarch of Venice",text:"Oppose the veto, then quietly sound out Sarto’s friends. Some will say you have done Vienna’s work."},
+		{key:"offer",id:first("vincenzo","serafino"),target:"serafino",
+			title:"Make a case for Serafino Vannutelli",text:"The brothers see an opening. Serafino’s diplomatic experience may attract some of Gotti’s friends. You risk looking ambitious by association."}
+	];
+}
+function answerCaller1903(S,key){
+	const caller=callers1903(S).find(c=>c.key===key);
+	if(!caller||!spendAP(S))return false;
+	S.flags.callers=key;
+	const voice=ID[caller.id].short;
+	const response=voice+" has your ear before scrutiny IV";
+	if(key==="stand"){
+		adjustMetric(S,"freedom",6,response);
+		adjustMetric(S,"courtPressure",4,response);
+	}else if(key==="leave"){
+		adjustMetric(S,"pastoralAppetite",6,response);
+		adjustMetric(S,"freedom",-3,response);
+	}else{
+		adjustMetric(S,"curialConfidence",4,response);
+		adjustMetric(S,"exposure",6);
+	}
+	addMomentum(S,caller.target,key==="offer"?2.5:1.25);
+	addLog(S,"You give "+voice+" the afternoon. The case for "+ID[caller.target].short+" will go round before the fourth scrutiny.","deal","Sunday · after scrutiny III");
+	return true;
+}
+function sundayWeights1903(S,weights){
+	const view=S.flags.callers;
+	if(!view||S.ballotNo!==3)return;
+	// Seek a transfer of preference before integer quotas are apportioned.
+	// No alteration of a submitted ballot. No promise of a particular vote.
+	const id=SUNDAY_CAUSES_1903[view];
+	const friendly=IDS.filter(v=>v!==S.playerId&&v!==id&&response1903(S,v)===view).length;
+	const targetShare=Math.min(.125,friendly*.005);
+	const total=Object.values(weights).reduce((sum,n)=>sum+n,0);
+	weights[id]=(weights[id]||0)+total*targetShare;
+}
+function reportCallers1903(S){
+	if(!S.flags.vetoDelivered||!S.flags.callers||S.ballotNo!==4)return;
+	const target=SUNDAY_CAUSES_1903[S.flags.callers];
+	const before=S.history[2].counts[target]||0, now=S.lastCounts[target]||0;
+	addLog(S,"After your meeting, "+ID[target].short+" goes from "+before+" to "+now+". "+
+		(now>before?"His friends ask if you will stand with them again.":"Several men heard the argument and still held back."),"event","Sunday · after scrutiny IV");
+}
 function voterUtility(S,voterId,candidateId,ballotNumber){
 	if(voterId===candidateId)return -1e9;
 	const voter=ID[voterId];
@@ -1382,7 +1457,10 @@ function voterUtility(S,voterId,candidateId,ballotNumber){
 	if(voterId==="oreglia" && candidateId==="gotti")score+=1.55;
 	if(voterId==="agliardi" && candidateId==="sarto")score+=1.35;
 	if(voterId==="kopp" && candidateId==="sarto")score+=1.3;
-	if(voterId==="perraud" && S.flags.vetoDelivered && candidateId==="rampolla")score+=.8;
+	// Keep the historical reconstruction until a personal intervention
+	// opens a different course, or the player chooses Open at the outset.
+	if(S.mode==="open"||S.flags.vetoReaction||S.flags.callers)score+=conscience1903(S,voterId,candidateId,ballotNumber);
+	else if(voterId==="perraud"&&S.flags.vetoDelivered&&candidateId==="rampolla")score+=.8;
 	if(S.player.endorsedId===candidateId && voterId===S.playerId)score+=3;
 	const persuasion=S.personalPersuasion && S.personalPersuasion[voterId];
 	if(persuasion && !persuasion.used && persuasion.success && persuasion.ballot===ballotNumber && persuasion.candidateId===candidateId)score+=persuasion.strength;
@@ -1504,7 +1582,11 @@ function applyPostBallot(S,record){
 	if(number===2 && !S.flags.vetoResolved){
 		addLog(S,"Rampolla has "+(record.counts.rampolla||0)+" votes. Puzyna’s folded instruction can no longer remain merely a rumour.","event",ballotDate(2));
 	}
+	if(number===3&&S.flags.vetoDelivered){
+		addLog(S,"Three men want a word. One would answer Vienna by voting for Rampolla, another hopes to bring in Sarto. A third is sounding out support for Serafino Vannutelli. You have time for one visit.","event",ballotDate(3));
+	}
 	if(number===4 && S.flags.vetoDelivered){
+		reportCallers1903(S);
 		addLog(S,"Sunday evening. Perraud of Autun protests the Emperor’s intervention. The French have spoken. Who will stand with them?","event",ballotDate(4));
 	}
 	if(number===5 && record.leaderId==="sarto" && !S.flags.sartoConsent){
@@ -2303,9 +2385,23 @@ function decisionCopy(){
 	}
 	return {title:"After the seventh ballot",body:"In 1903 the seventh ballot settled the matter. You still need 42 votes. Take fresh soundings before you try another name."};
 }
+function hearCallers1903(){
+	const people=callers1903(S);
+	if(!people.length||!S.ap)return;
+	const lines=people.map(c=>({label:ID[c.id].short+" · "+c.title,small:c.text,
+		fn:()=>{if(answerCaller1903(S,c.key))render()}}));
+	showModal("Three callers before vespers",
+		'<p>Even an enemy of Rampolla can resent the Emperor’s order. You have time for one visit before the next vote.</p>'+
+		'<p>These visits are imagined. The French cardinals protested, yet Mathieu favoured Sarto and the Austrian camp had considered Serafino Vannutelli. <a target="_blank" rel="noopener" href="https://www.vaticannews.va/it/vaticano/news/2023-08/pio-x-agosto-centoventi-anni-elezione-papa-editoriale-tornielli.html">The diaries, compared</a></p>',lines);
+}
 function renderDecision(){
 	const copy=decisionCopy();
 	$("#decision").innerHTML="<span class='kicker'>Current decision</span><b>"+esc(copy.title)+"</b><p>"+esc(copy.body)+"</p>";
+	if(callers1903(S).length){
+		const button=el("button",{type:"button",onclick:hearCallers1903},"Three callers · choose one visit · 1 AP");
+		button.disabled=!S.ap;
+		$("#decision").appendChild(button);
+	}
 	if(protestOpen(S)){
 		const button=el("button",{type:"button",onclick:showProtest},"Answer the protest");
 		button.disabled=!S.ap;
@@ -2327,9 +2423,13 @@ function signatureChance1903(state,id,endorse){
 	const e=ID[id], contact=state.colloquies[id];
 	const spoken=contact?.reading?.frank || contact?.pressure?.success;
 	const fear=(state.metrics.courtPressure-38)*.003+(state.metrics.exposure-10)*.002;
+	const visit=state.flags.callers;
+	let consistency=0;
+	if(visit&&endorse)consistency=visit==="stand" ? .14 : -.25;
+	else if(visit==="leave")consistency=.08;
 	const base=.56+.28*colloquyAccess(state,id)+.06*profileFor(state,id).freedom-fear;
 	const cost=endorse?(hasTag(e,"Leonian")?.12:.36):0;
-	return clamp(base+(spoken?.14:0)-cost,.08,.96);
+	return clamp(base+(spoken?.14:0)-cost+consistency,.08,.96);
 }
 function inviteSigner1903(state,id){
 	if(!canDraft1903(state)||!signerEligible1903(state,id))return false;
@@ -3027,7 +3127,7 @@ function showRules(){
 		"<h3>Promotion versus compromise</h3><p><b>Promote one name</b> helps a candidate immediately, at some cost to your discretion. <b>Broker a compromise</b> lets you suggest anyone except the two opening favourites. The immediate gain is smaller, but your colleagues trust you a little more.</p>"+
 		"<h3>Historical pressure and open conclave</h3><p><b>Historical pressure</b> starts each of the first seven ballots from the reported totals for that round. The five pressures on the College have 35% of their usual effect. In <b>Open conclave</b> only the first ballot starts from the historical count. Each subsequent ballot builds on the one you just saw, with the pressures at full strength.</p>"+
 		"<h3>Can the Emperor veto a candidate?</h3><p>Before scrutiny III, Puzyna carries Franz Joseph’s exclusion of Rampolla. The Holy See never recognised such a right. A public veto creates immediate outrage and sympathy for Rampolla, followed by the practical fear of electing a pope against Vienna.</p>"+
-		"<p>After a public veto, answer Perraud on Sunday evening. If you circulate a declaration, each conversation buys one visit. Men who speak frankly to you in private are more likely to sign on Monday. Asking them to endorse Rampolla as well costs a further conversation and risks losing signatures. The declaration is imagined.</p><h3>Why Sarto hesitates</h3><p>Part of Sarto’s appeal is that he seems to have no desire to be pope. If you play him, let someone else tell the College you would accept.</p>"+
+		"<p>After a public veto, you have time for one of three callers before scrutiny IV. If you favour another candidate, think twice about asking men to sign a declaration for Rampolla on Sunday evening. If you circulate a declaration, each conversation buys one visit. Men who speak frankly to you in private are more likely to sign on Monday. Asking them to endorse Rampolla as well costs a further conversation and risks losing signatures. The declaration is imagined.</p><h3>Why Sarto hesitates</h3><p>Part of Sarto’s appeal is that he seems to have no desire to be pope. If you play him, let someone else tell the College you would accept.</p>"+
 		"<h3>What is exact?</h3><ul><li>62 present electors, two absentees and a threshold of 42.</li><li>The reported totals for the seven historical ballots and the main public events.</li><li>The prohibition on self-voting and the College’s decision not to use <i>accessus</i>.</li></ul>"+
 		"<p>We have estimated the cardinals’ views and most of their relationships. All individual votes are simulated. The profiles tell you roughly where a man stands on a question. They cannot tell you how much it matters to him.</p>"+
 		"<h3>Scoring across years</h3><p><b>Series score</b> runs from 0 to 100 and lets you compare conclaves. <b>Role points</b> show how you earned your verdict in this one.</p>"+
@@ -3082,6 +3182,8 @@ function validateSavedState1903(data){
 	if(!savedRecord1903(data.momentum)||!IDS.every(function(id){return Number.isFinite(data.momentum[id])}))return false;
 	if(!savedRecord1903(data.profileMods)||!IDS.every(function(id){return savedRecord1903(data.profileMods[id])&&Object.values(data.profileMods[id]).every(Number.isFinite)}))return false;
 	if(!savedRecord1903(data.flags)||!savedRecord1903(data.player)||!Array.isArray(data.history)||data.history.length!==data.ballotNo||!data.history.every(savedBallot1903)||!Array.isArray(data.log)||data.log.length>1500)return false;
+	if(data.flags.callers!==undefined&&(!data.flags.vetoDelivered||data.ballotNo<3||
+		!["stand","leave","offer"].includes(data.flags.callers)))return false;
 	const attempts=data.player.attempts,appeals=data.player.appeals;
 	if(attempts!==undefined&&(!savedRecord1903(attempts)||!Object.entries(attempts).every(([id,groups])=>
 		Object.hasOwn(ID,id)&&savedRecord1903(groups)&&Object.entries(groups).every(([n,b])=>WORKABLE_NETWORKS.includes(n)&&Number.isInteger(b)&&b>=0&&b<=data.ballotNo))))return false;
@@ -3376,7 +3478,7 @@ globalThis.__om1903={
 	activeCandidacyFloor:activeCandidacyFloor,
 	simulateBallot:simulateBallot,
 	resolveVeto:resolveVeto,
-	inviteSigner1903,nameRampolla1903,signatureChance1903,
+	inviteSigner1903,nameRampolla1903,signatureChance1903,callers1903,answerCaller1903,
 	reactToVeto:reactToVeto,
 	resolveSartoConsent:resolveSartoConsent,
 	scoreGame:scoreGame,
@@ -3440,6 +3542,21 @@ if(typeof document!=="undefined")wire();
 
 /* The directory adds shared controls. A downloaded election also works alone. */
 if(typeof window!=="undefined")window.EOBinding={
+  moment(){
+    pickedId="puzyna";
+    $("#seedin").value="secretum";
+    $("#modeSelect").value="open";
+    S=initState(pickedId,"secretum","open");
+    simulateBallot(S,"gotti");
+    simulateBallot(S,"gotti");
+    activeNetwork="All";
+    $("#screen-select").classList.add("hidden");
+    $("#screen-end").classList.add("hidden");
+    $("#screen-game").classList.remove("hidden");
+    renderNetworkTabs();
+    render();
+    settleGameAtTop();
+  },
   year:1903, read:()=>S, people:()=>ELECTORS,
   safe:()=>true,
   serialise:()=>JSON.stringify(S),

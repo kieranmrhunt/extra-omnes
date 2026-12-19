@@ -1,4 +1,15 @@
-# Extra Omnes · An outsider’s election
+# Extra Omnes · At the turning point
+
+[Play a short challenge](https://kieranmrhunt.github.io/extra-omnes/#moments). Come in just as a rival gets up to speak, a man at supper asks whether you would accept, or a courier fails to return. The earlier decisions and their consequences are already in your record. At the end you can compare your result with the evidence and go back to the same moment.
+
+October 1503 and October 1978 are now complete. Nine of the thirteen elections are complete. Hildebrand, Viterbo, Venice and May 2025 remain in beta.
+
+* [From Mantua to Constance](docs/early-drama.md) covers Hildebrand’s response to the disturbance, the five stages of the Viterbo deadlock, a witness at Anagni and a bargain between nations.
+* [From Borgia to the Carafa](docs/courts-drama.md) follows a copied deed, rival creditors, promises that survive September, a second list in October and a plea for the Romans at Christmas.
+* [Venice, 1903 and October 1978](docs/modern-drama.md) traces a winter’s fuel, three responses to the imperial veto and the question of whether a candidate would accept.
+* [The eight challenges and the playtests](docs/turning-points.md) include the evidence for the count in 1458 and the introductions, private invitations and diary in 2025.
+
+## An outsider’s election
 
 In Open, try getting the French to vouch for a pope who promises to stay in Rome. Or ask three colleagues to speak about your work in the fortnight before the 2025 conclave. Each election has its own way of giving an outsider a hearing. Open **Game options** to change course. In 1492 the election is always open.
 

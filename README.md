@@ -4,6 +4,8 @@ Play thirteen historical papal elections in your browser. Start with [1492 as Ol
 
 [Play the series](https://kieranmrhunt.github.io/extra-omnes/) · [Replay guide, historical sources and save notes](UPDATES.md)
 
+Have ten minutes? [Take Borgia’s seat](https://kieranmrhunt.github.io/extra-omnes/accession-1458.html?moment=1) just as the written vote is announced. Or [join Basil Hume at Sunday supper](https://kieranmrhunt.github.io/extra-omnes/october-1978.html?moment=1) with nine votes and a day to change the College’s mind. There are [eight short challenges](docs/turning-points.md), each with its own aim and a chance to replay the decision.
+
 [What if…](https://kieranmrhunt.github.io/extra-omnes/sandbox.html) lets you watch individual elections or repeat a batch with one change. Try sending Mendoza to Rome in 1492. He was archbishop of Toledo and [one of the absentees](https://www.csun.edu/~hcfll004/SV1492.html).
 
 [Can an outsider win?](docs/open-elections.md) · [Sources and experiments](docs/experiments.md) · [The Borgia household](docs/borgia.md) · [Role ratings](docs/role-ratings.md) · [Rome in 1503](docs/1503.md) · [The modern elections](docs/modern-elections.md)
@@ -18,11 +20,11 @@ The [Borgia campaign](borgia.html) is complete. Its five short chapters include 
 - `april-1378.html` — complete.
 - `constance-1417.html` — complete.
 - `accession-1458.html` — complete.
-- `1503.html` — September complete, October in beta.
+- `1503.html` — September and October complete.
 - `carafa-winter-1559.html` — complete.
 - `venice-1800.html` — beta.
 - `1903.html` — complete.
-- `october-1978.html` — beta.
+- `october-1978.html` — complete.
 - `may-2025.html` — beta.
 
 ## Local Use
@@ -48,6 +50,8 @@ npm test
 ```
 
 Run `npm run test:outsiders` to replay an Open win for every selectable seat, plus the two fixed campaigns. The [playtest notes](docs/open-elections.md) include near misses and samples on consecutive seeds. Weekly and manual runs include the full set. A shorter selection runs on every push.
+
+Run `npm run test:drama` to follow leads, reversals and close finishes in 1,260 Open campaigns and a further 120 games in May 2025. The [test notes](docs/turning-points.md#what-happened-in-play) explain the choices in each sample.
 
 Run `npm run test:balance` to compare three approaches to October 1978 over the same 20 seeds. Villot always votes for Benelli. He either passes, tries to promote Benelli three times or canvasses different groups across the first two scrutinies. `npm test` includes a shorter version.
 

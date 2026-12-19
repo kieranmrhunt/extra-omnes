@@ -922,6 +922,24 @@ function anagniCase(brief,choice){
 	const defence=clamp(brief.support+delta,0,100);
 	return {witness,defence,cost,projection:"Defence "+defence+" / "+brief.needed+" required."+(cost?" Standing −"+cost+".":"")};
 }
+// The public answer is optional. Its force turns on what this player actually
+// said in the chapel and on when the break-in came in this game.
+function challengeRecord(S){
+	const ballot=S.history.at(-1);
+	const paper=ballot.votes.find(v=>v.voter===S.playerId)?.candidate||[];
+	const other=ballot.votes.find(v=>v.voter!==S.playerId&&v.voter!==S.electedId&&
+		S.lastColloquy?.heard?.some(h=>h.id===v.voter))||ballot.votes.find(v=>v.voter!==S.playerId&&v.voter!==S.electedId);
+	const named=paper.includes(S.electedId);
+	const prior=!!S.conscience.protestatio;
+	const late=!!S.flags.decoyDone&&(S.flags.decoyAfterVote??!!S.flags.announceChoice);
+	const against=S.epilogue.choices["ep-anagni"]==="challenge";
+	const question=against?
+		(named?"You named the very man you now say was forced on us. When did you first object?":"You had the freedom to withhold your voice from the winner. Who prevented the rest of us from doing likewise?"):
+		(prior?"If the vote was free, why had you already lodged a protest?":"Can you swear that the men outside had no part in the choice?");
+	const rebuttal=against?(prior?"Produce your sealed protest":!named?"Ask the clerk to read back your refusal to name the winner":"Swear that you spoke in fear"):
+		(late?"Call the men who saw the cope put on Tebaldeschi after the count":named?"Have the notary read your words aloud":"Defend the freedom of the men who disagreed with you");
+	return {other:other.voter,against,question,rebuttal,prior,force:against?(prior?16:!named?9:3):(late?13:prior?2:9)};
+}
 function decisionSpec(S){
 	const p=S.pending;if(!p)return null;
 	if(p.key==="officiales"){
@@ -981,6 +999,19 @@ function decisionSpec(S){
 			]
 		};
 	}
+	if(p.key==="ep-cross"){
+		const q=challengeRecord(S);
+		return {
+			title:"A voice from the April scrutiny",
+			body:"<b>"+esc(displayName(q.other))+"</b> interrupts. “"+q.question+"”<p>"+anagniBrief(S).record+"</p>"+
+				"<p>This confrontation is imagined. The <a href='https://www.csun.edu/~hcfll004/SV1378.html' target='_blank' rel='noopener noreferrer'>surviving accounts</a> disagree even about the order in which the result was made public and the elect reached the chapel.</p>",
+			options:[
+				{id:"answer",label:q.rebuttal,note:"Stand by your account. "+(q.against?"Weaken":"Strengthen")+" the defence by "+q.force+". Lose 8 standing."},
+				{id:"retract",label:"Withdraw your account",note:"Give the other side the last word. "+(q.against?"Strengthen":"Weaken")+" the defence by 5. Lose 2 standing."},
+				{id:"reserve",label:"Seal both statements for a future council",note:"Leave the balance of evidence where it stands. Ask for a council."}
+			]
+		};
+	}
 	if(p.key==="ep-anagni"){
 		const brief=anagniBrief(S);
 		const projection=id=>anagniCase(brief,id).projection;
@@ -1001,7 +1032,10 @@ function decisionSpec(S){
 				{id:"sign",label:"Sign the Declaratio",note:"Declare that fear invalidated the election. "+projection("sign")},
 				{id:"refuse",label:"Refuse to sign",note:"Give your own sworn defence of the April election. "+projection("refuse")},
 				{id:"delay",label:"Petition for a council",note:"Ask the cardinals to defer judgement. "+projection("delay")}
-			].concat(testimony,witnesses)
+			].concat(testimony,witnesses,[
+				{id:"challenge",label:"Give public evidence of coercion",note:"Face a contrary witness. Your words in April and any sealed protest will matter."},
+				{id:"defend",label:"Give public evidence for the election",note:"Face a contrary witness. Be ready to account for the order of events."}
+			])
 		};
 	}
 	// The former save format can leave Tebaldeschi on the way to Fondi.
@@ -1538,12 +1572,32 @@ function resolveEpilogue(S,key,choice){
 		queueDecision(S,"ep-anagni");
 		return;
 	}
-	if(key==="ep-anagni"){
+	if(key==="ep-anagni"||key==="ep-cross"){
+		if(key==="ep-anagni"&&["challenge","defend"].includes(choice)){
+			queueDecision(S,"ep-cross");
+			return;
+		}
 		const brief=anagniBrief(S);
-		const {witness,defence,cost}=anagniCase(brief,choice);
+		let {witness,defence,cost}=anagniCase(brief,choice);
+		const q=key==="ep-cross"&&challengeRecord(S);
+		if(q){
+			const delta=(q.against?-1:1)*(choice==="answer"?q.force:choice==="retract"?-5:0);
+			defence=clamp(brief.support+delta,0,100);
+			cost=choice==="answer"?8:choice==="retract"?2:0;
+		}
 		S.flags.anagni={choice,witness:witness?.id||null,defence,needed:brief.needed,decoy:!!S.flags.decoyDone};
 		adjustMetric(S,"standing",-cost);
-		if(witness){
+		if(q){
+			const answer=choice==="answer";
+			S.conscience.signedDeclaratio=answer&&q.against;
+			if(answer&&q.against&&q.prior)S.flags.protestReleased=true;
+			if(choice==="reserve")S.conscience.councilVoice=true;
+			S.flags.anagni.witness=q.other;
+			S.trust[q.other]=clamp(S.trust[q.other]+(answer?-12:choice==="retract"?6:0),0,100);
+			addLog(S,"<b>"+esc(displayName(q.other))+"</b> challenges your recollection. "+
+				(answer?(q.against?"You sign the declaration. ":"You refuse to sign. ")+"Your reply goes to the envoys with his testimony.":choice==="retract"?"You retract. His account goes to the envoys under seal.":"The two accounts are sealed together and put aside for a council.")+
+				" The defence moves from "+brief.support+" to "+defence+".","event","2 August 1378");
+		}else if(witness){
 			S.conscience.signedDeclaratio=witness.delta<0;
 			addLog(S,"The envoys hear the deposition of <b>"+esc(displayName(witness.id))+"</b>. "+esc(witness.account)+
 				(witness.delta<0?" You add your name to the declaration.":" You refuse to sign the declaration."),"event","2 August 1378");
@@ -2122,6 +2176,8 @@ function validateSavedState(data){
 	if(data.electedId!==null&&!CANDIDATE_IDS.includes(data.electedId))return false;
 	if(data.over&&(!data.electedId||!savedRecord1378(data.finale)))return false;
 	if(data.pending!==null&&data.pending!==undefined&&!savedRecord1378(data.pending))return false;
+	if(data.pending?.key==="ep-cross"&&(data.over||!data.electedId||!data.history.length||
+		!["challenge","defend"].includes(data.epilogue.choices?.["ep-anagni"])))return false;
 	normaliseState(data);
 	return true;
 }
@@ -2595,11 +2651,18 @@ function sourcesHtml(){
 }
 
 /* ---------- game flow ---------- */
-function startGame(){
+function aprilMoment(){
+	const s=initState("geneva","test","historical");
+	resolveDecision(s,"admit");
+	resolveDecision(s,"temporise");
+	performAction(s,"protest");
+	return s;
+}
+function startGame(moment=false){
 	if(!UI.selected)return;
 	const seedInput=$("seedInput");
 	const seed=(seedInput&&seedInput.value&&seedInput.value.trim())||("rome-"+Math.floor(Math.random()*90000+10000));
-	S=initState(UI.selected,seed,UI.mode);
+	S=moment===true?aprilMoment():initState(UI.selected,seed,UI.mode);
 	UI.renderedLog=0;UI.dossierId=UI.selected;
 	const chron=$("chronicle");if(chron)chron.innerHTML="";
 	saveState();
@@ -2686,7 +2749,7 @@ var APRIL_1378_ENGINE={
 	threshold:threshold,
 	initState:initState,
 	callToPlayer:callToPlayer,
-	beginScrutiny:beginScrutiny,
+	beginScrutiny:beginScrutiny,aprilMoment,
 	performAction:performAction,
 	actionAvailable:actionAvailable,
 	resolveDecision:resolveDecision,
@@ -2720,6 +2783,7 @@ if(typeof window!=="undefined")window.EOBinding={
   safe:()=>!S.oral||!!S.pending,
   serialise:()=>JSON.stringify({v:SAVE_SCHEMA,S:S}),
   restore:()=>{continueGame()},
+  moment:()=>{UI.selected="geneva";UI.mode="historical";startGame(true)},
   launch:(id,extra,mode)=>{UI.selected=id;startGame()}
 };
 </script>

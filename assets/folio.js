@@ -401,7 +401,73 @@ function challengeURL(options){
   }
   return url.href;
 }
+// These links replay a short, fixed path through the native game. A link
+// never contains an imported save or a player's private ballot history.
+const moments={
+  1268:["March 1271","Orsini","Sixteen scrutinies have failed. Two kings have come to Viterbo. Can you persuade the College to give six men the decision?","Secure the election of Visconti"],
+  1378:["8 April 1378","Robert of Geneva","The officials were admitted and you have lodged a protest. Your turn to speak in the chapel is coming. In the summer you must defend your account of what happened.","Become the rival pope at Fondi"],
+  1458:["19 August 1458","Rodrigo de Borja","Your paper went to Rouen. The written count gives Siena nine votes and Rouen six. Three more voices would elect Siena. You can speak first, wait or get up to leave.","Elect someone other than Piccolomini"],
+  1559:["25 December 1559","Carlo Carafa","Medici has promised to protect your family. Ten counts have failed. Can you persuade him to spare the Romans as well?","Secure a promise of pardon and see Medici elected"],
+  1800:["28 December 1799","Bellisomi","You sent a courier to Vienna and wrote Valenti twice. Your own support has slipped from sixteen to ten. What will you make of the Emperor’s silence?","Recover the lead and become pope"],
+  1903:["2 August 1903","Puzyna","You wrote Gotti twice. Rampolla has 23 votes. The Emperor’s instruction is in your pocket. When will you speak?","Get Sarto at least twelve votes on the fourth scrutiny and see him elected"],
+  1978:["15 October 1978","Basil Hume","You have written Benelli’s name four times. Nine men now favour you. Find a supper table where someone will make your case on Monday.","Become pope"],
+  2025:["8 May 2025","Timothy Radcliffe","Over lunch, ask a colleague to put your question about safeguarding to the leading candidate. Consider who knows you and who understands the issue.","Get a hearing at the first consistory and see that man elected"]
+};
+const moment=moments[y];
+function objectiveLabel(goal){return goal==="moment"?moment?.[3]:objectives[goal]}
+function momentResult(s,data){
+  if(y===1378)return !!s.flags.playerAntipope;
+  if(y===1559)return data.winner===historicalId&&s.flags.intercession?.agreed===true;
+  if(y===1458)return !!data.winner&&data.winner!==historicalId;
+  if(y===1903)return data.winner===historicalId&&s.history[3]?.counts.sarto>=12;
+  if(y===1800||y===1978)return data.player===data.winner;
+  if(y===2025)return !!s.lunchTable?.answer&&s.lunchTable.target===s.pope;
+  return data.winner===historicalId;
+}
+function addMoment(picker,panel){
+  if(!moment||!b.moment)return;
+  const direct=params.get("moment")==="1"&&!params.has("challenge");
+  const box=html("section","eo-moment",
+    '<strong>Short challenge · '+safe(moment[0])+'</strong><p>'+safe(moment[2])+'</p>'+
+    '<p><b>Your aim</b> · '+safe(moment[3])+'.</p>'+
+    '<small>The opening moves are reconstructed. Starting replaces the current game in this election.</small>'+
+    '<div class="eo-row"><button type="button" class="eo-take" data-act="moment">Play as '+safe(moment[1])+' →</button>'+
+    (direct?'<a href="./'+file+'.html">Start at the beginning</a>':'')+'</div>');
+  if(direct){picker.prepend(box);requestAnimationFrame(()=>box.scrollIntoView({block:"center"}))}
+  else panel.append(box);
+  box.querySelector("button").onclick=()=>{
+    activeChallenge="moment";
+    try{b.moment()}
+    catch(error){activeChallenge="";console.error(error);notice("This challenge could not start.");return}
+    schedule();
+  };
+}
+function momentReview(s){
+  let copy="";
+  if(y===1458){
+    const switches=s.history[1]?.accessions||[];
+    const borja=switches.find(a=>a.id==="borgia");
+    copy="<p>"+(borja?"You rose for "+safe(labelFor(borja.to))+".":"You made no public accession on the second scrutiny.")+
+      " In his account of his own election, Piccolomini has Borja speak first, then Tebaldi, then Colonna. Those three voices gave Siena twelve. The written papers here are a reconstruction. "+
+      '<a href="https://www.csun.edu/~hcfll004/SV1458.html" target="_blank" rel="noopener">Read the evidence for 1458</a>.</p>';
+  }
+  const readings={
+    1268:["The compromise of September 1271 left the election to six cardinals. Their choice was at Acre. The sixteen failed counts in your opening are imagined.","https://www.csun.edu/~hcfll004/SV1268.html","The agreement and the letters from Viterbo"],
+    1378:["The cardinals who repudiated Urban VI had already treated him as pope. In their account, fear explains both decisions. Your hearing compresses a dispute that ran for months.","https://sourcebooks.web.fordham.edu/source/grtschism1.asp","Read the case against Urban"],
+    1559:["Firmano places the plea for the Romans on the way to the chapel. Carafa and Farnese asked together. Medici agreed. Here you had to decide before you knew the result.","https://www.csun.edu/~hcfll004/1559_Firmano.html","Firmano’s diary"],
+    1800:["Lorenzana sounded out Herzan about Valenti in December. The authority to exclude Mattei came later. Spain never used it.","https://www.csun.edu/~hcfll004/SV1800.html","The diplomatic correspondence"],
+    1903:["On your fourth scrutiny Sarto had "+(s.history?.[3]?.counts?.sarto??0)+" votes. Twelve is a target for this challenge. In the French account Rampolla actually gained a vote between the two Sunday counts, despite the veto.","https://fr.wikisource.org/wiki/Les_Derniers_jours_de_L%C3%A9on_XIII_et_le_Conclave_de_1903","Read the French account"],
+    1978:["Wojtyła later recalled Wyszyński urging him to accept election on Monday, the feast of St Hedwig. Your Sunday conversation and the votes are imagined.","https://www.vatican.va/content/john-paul-ii/en/speeches/1998/october/documents/hf_jp-ii_spe_19981016_xx-pontificate.html","John Paul II remembers the election"],
+    2025:["The cardinals had discussed abuse and the Church’s finances before the conclave. The lunch, the question put to the favourite and his reply are imagined.","https://press.vatican.va/content/salastampa/en/comunicazioni/2025/05/02/250502a.html","The Vatican briefing of 2 May"]
+  };
+  if(readings[y]){
+    const [note,url,link]=readings[y];
+    copy='<p>'+safe(note)+' <a href="'+url+'" target="_blank" rel="noopener">'+safe(link)+'</a>.</p>';
+  }
+  return copy+'<p><a href="./'+file+'.html?moment=1">Try the same position again</a> · <a href="./index.html#moments">Other challenges</a></p>';
+}
 function achieved(data,s){
+  if(initial.goal==="moment")return momentResult(s,data);
   if(!data.winner)return false;
   switch(initial.goal){
     case "seat":return data.player===data.winner;
@@ -422,7 +488,8 @@ function rememberEnding(s,target){
   const ok=remember({id:isCareer?"career-"+s.seed+"-1492":runId,year:y,at:Date.now(),player:labelFor(player),winner:labelFor(winner),won:player===winner,maker,matched,goal,success,seed:s.seed});
   put(ownKey,{active:false,id:runId});
   const box=html("section","eo-archive",`<h2>The election in retrospect</h2>
-    ${goal?`<p>${safe(objectives[goal])} · <strong>${success?"Achieved":"Missed"}</strong></p>`:""}
+    ${goal?`<p>${safe(objectiveLabel(goal))} · <strong>${success?"Achieved":"Missed"}</strong></p>`:""}
+    ${goal==="moment"?momentReview(s):""}
     ${!ok?"<p>Your browser couldn’t add this result to your record.</p>":""}
     ${isCareer?'<a class="eo-link" href="./borgia.html?continue=1">Read your five-election career →</a>':""}
     <div class="eo-report-host"></div><div class="eo-replay"></div>`);
@@ -471,11 +538,14 @@ function renderMenu(element,after){
     element.prepend(actions);
     window.EOPolitics.draw(actions,b.read(),labelFor,()=>write(b.read()));
   }
-  shareFields(element.querySelector(".eo-share"),initial,false);
+  if(initial.goal==="moment"){
+    const details=element.querySelector(".eo-share").parentElement;
+    details.outerHTML='<a href="./'+file+'.html?moment=1">Link to this opening</a>';
+  }else shareFields(element.querySelector(".eo-share"),initial,false);
 }
 function openMenu(){
   const dialog=html("dialog","eo-archive eo-dialog",`<div class="eo-row"><strong>${safe(title)}</strong><button class="eo-x" type="button" aria-label="Close record">×</button></div>
-  <p>${safe(labelFor(initial.player))} · ${safe(initial.seed)}${initial.goal?" · "+safe(objectives[initial.goal]):""}</p><div class="eo-menu"></div>`);
+  <p>${safe(labelFor(initial.player))} · ${safe(initial.seed)}${initial.goal?" · "+safe(objectiveLabel(initial.goal)):""}</p><div class="eo-menu"></div>`);
   document.body.append(dialog);
   dialog.querySelector(".eo-x").onclick=()=>dialog.close();
   dialog.onclose=()=>dialog.remove();
@@ -591,6 +661,7 @@ function renderSetup(){
     compose.lastChild.href="./"+file+".html";
     compose.prepend(html("p","eo-brief",`Challenge · <strong>${safe(labelFor(opts.player))}</strong> · ${safe(opts.seed)} · ${safe(objectives[opts.goal])}`));
   }
+  addMoment(picker,panel);
   const row=get(ownKey);
   if(row?.active){
     const resume=html("button","eo-return","Continue as "+safe(row.player));resume.type="button";
@@ -603,7 +674,7 @@ function watch(){
   if(loading)return;
   const start=y===1061?$("#startBtn"):y===2025?$("#cover"):$("#screen-select");
   if(visible(start)){
-    if(game&&finished){game=null;activeChallenge="";removeSetup()}
+    if(game){game=null;activeChallenge="";removeSetup()}
     renderSetup();return
   }
   const s=b.read();if(!s)return;

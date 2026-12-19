@@ -292,6 +292,10 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 .start-date select{flex:0 1 auto;min-width:0;max-width:100%;font:1rem/1.3 var(--book);color:var(--type);background:var(--wash);padding:8px;border:1px solid var(--edge);min-height:40px}
 .start-date select option{background:var(--page)}
 #notebook button{min-height:40px}
+.visit-note{border-block:1px solid var(--edge);margin:10px auto;padding:10px 0}
+.visit-note summary{font-weight:600;cursor:pointer;color:var(--gold)}
+.visit-note p{margin:.5em 0}
+.visit-note .choices button{text-align:left;line-height:1.35;white-space:normal}
 </style>
 <script src="./assets/roles.js"></script>
 </head>
@@ -308,7 +312,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 	</div>
   <div class="start-date" data-eo-options><label for="modeSelect">Election</label>
     <select id="modeSelect"><option value="historical">Historical pressure</option><option value="open">Open</option></select>
-    <small>In Open you can ask three colleagues to speak about your work. Start on 22 April for time to win their confidence.</small>
+    <small>In Open you can ask three colleagues to speak about your work. Start on 22 April to receive private invitations. Answer a policy question, introduce two visitors from different regions and stay out of the papers. They may put your name forward themselves.</small>
   </div>
   <label class="start-date" for="startDate">Start
     <select id="startDate">
@@ -1562,6 +1566,189 @@ function actDiscourage(candIx){
 // Open election. Three independent accounts of a man's work can give an
 // obscure name a hearing. No elector is pledged and the ballot is unchanged.
 const CONSTITUTION_2025="https://www.vatican.va/content/john-paul-ii/en/apost_constitutions/documents/hf_jp-ii_apc_22021996_universi-dominici-gregis.html";
+/* Public appointments, then imagined conversations. An appointment establishes
+   a reason to talk. It never establishes someone's friendship or vote. */
+const CONSISTORY_OF=Object.fromEntries(Object.entries({
+  "26 November 1994": "puljic",
+  "21 October 2003": "turkson bozanic barbarin erdo",
+  "24 November 2007": "rylko robles dinardo scherer",
+  "20 November 2010": "sarah burke koch nycz ranjith marx",
+  "18 February 2012": "filoni brazdeaviz collins eijk betori dolan woelki",
+  "24 November 2012": "tagle harvey cleemis",
+  "22 February 2014": "parolin muller nichols brenes lacroix kutwa tempesta poli ouedraogo langlois",
+  "14 February 2015": "clemente souraphiel dew bo kovitvanit montenegro sturla furtado mafi mamberti",
+  "19 November 2016": "nzapalainga osoro darocha cupich dekesel aguiarretes ribat tobin zenari farrell",
+  "28 June 2017": "omella arborelius",
+  "28 June 2018": "sako dedonatis coutts marto tsarahazana petrocchi maeda krajewski",
+  "5 October 2019": "suharyo garcia ambongo hollerich ramazzini zuppi lopezromero tolentino czerny",
+  "28 November 2020": "kambanda gregory advincula lojudice grech semeraro gambetti",
+  "27 August 2022": "aveline okpaleke steiner ferrao mcelroy dasilva cantoni poola costa goh martinez marengo roche you",
+  "30 September 2023": "prevost pizzaballa brislin rossi rueda rys ameyu cobo rugambwa sfrancis chow bustillo aaguiar gugerotti vfernandez tscherrig pierre fartime",
+  "7 December 2024": "castillo bokalic cabrera chomali kikuchi david nemet spengler bessidogbo vesco mathieu repole reina frankleo bychok battaglia makrickas radcliffe baggio koovakad"
+}).flatMap(([day,names])=>names.split(" ").map(name=>[name,day])));
+const CONSISTORY_REGISTER="https://press.vatican.va/content/salastampa/en/documentation/cardinali---statistiche/distribuzione-per-papa.html";
+const VATICAN_BULLETIN="https://press.vatican.va/content/salastampa/en/bollettino/pubblico/";
+const APPOINTMENTS=[
+  ["Council of Cardinals, March 2023","2023/03/07/230307c.html","parolin ambongo omella lacroix hollerich darocha"],
+  ["Appointments to the Dicastery for Bishops, July 2022","2022/07/13/220713b.html","arborelius advincula tolentino grech roche you aveline cantoni"],
+  ["Officers of the Synod, September 2024","2024/09/16/240916g.html","hollerich grech aguiarretes cabrera"]
+].map(([title,path,ids])=>({title,url:VATICAN_BULLETIN+path,ids:ids.split(" ")}));
+function commonPast(a,b){
+  if(a===b)return "";
+  const board=APPOINTMENTS.find(c=>c.ids.includes(a.key)&&c.ids.includes(b.key));
+  if(board)return board.title;
+  if(CONSISTORY_OF[a.key]===CONSISTORY_OF[b.key])return "Same consistory · "+CONSISTORY_OF[a.key];
+  if(a.rel&&a.rel===b.rel)return "Same religious family · "+b.rel;
+  if(a.cc===b.cc)return "Same country · "+b.country;
+  return "";
+}
+function pastRecord(st,e){
+  const date=CONSISTORY_OF[e.key],me=st.electors[st.player];
+  const peers=st.electors.filter(v=>v!==e&&CONSISTORY_OF[v.key]===date).map(v=>v.name);
+  const path=e.key==="advincula"?VATICAN_BULLETIN.replace("bollettino/pubblico/","documentation/cardinali_biografie/")+"cardinali_bio_advincula_jf.html":
+    e.key==="prevost"?VATICAN_BULLETIN+"2023/09/30/230930a.html":CONSISTORY_REGISTER;
+  const source=(url,title)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+esc(title)+' ↗</a>';
+  const appointments=APPOINTMENTS.filter(c=>c.ids.includes(e.key)).map(c=>source(c.url,c.title));
+  return '<h3>Before Rome</h3><p>'+source(path,"Consistory of "+date)+
+    (peers.length?". Also here from that day · "+esc(peers.join(", "))+".":" No other elector here received his red hat that day.")+
+    (appointments.length?"<br>"+appointments.join("<br>"):"")+
+    (commonPast(me,e)?"<br><b>"+esc(commonPast(me,e))+"</b>":"")+'</p><small>These connections are public. The invitations and opinions in the game are imagined.</small>';
+}
+const INVITATIONS={
+  2:{q:"A diocese is vacant. Whose advice should carry most weight in Rome?",a:["Ask the parishes for names","syn"],b:["Ask the nuncio for a confidential list","gov"]},
+  6:{q:"The next pope has one free week. Where should he spend it?",a:["Visit a frontier parish receiving refugees","mig"],b:["Bring the parties to a ceasefire to Rome","dip"]},
+  10:{q:"A bishop faces a complaint. Who should oversee the investigation?",a:["Give independent investigators access to the files","abu"],b:["Require a neighbouring bishop to report directly to Rome","gov"]},
+  13:{q:"The next budget has little room to spare. What should the pope protect?",a:["Keep the smallest missions open","eva"],b:["Pay for an outside audit of every department","fin"]}
+};
+const invitationCache=new WeakMap();
+function hostFor(st,day){
+  const cache=invitationCache.get(st)||{};
+  invitationCache.set(st,cache);
+  if(cache[day])return cache[day];
+  const earlier=Object.keys(INVITATIONS).filter(d=>+d<day).map(d=>hostFor(st,+d));
+  const me=st.electors[st.player],question=INVITATIONS[day];
+  const others=st.electors.filter(v=>v!==me);
+  // Draws are independent of the day's actions. Reopening a dossier cannot
+  // change either an invitation or a ballot.
+  let best=-Infinity,guest;
+  for(const v of others){
+    if(earlier.includes(v))continue;
+    const ties=commonPast(me,v);
+    const shares=v.tags.some(t=>me.tags.includes(t));
+    const works=v.tags.includes(question.a[1])||v.tags.includes(question.b[1]);
+    let weight=keyedUnit(st.seed,"visit/"+me.key+"/"+day+"/"+v.key);
+    if(day===2)weight+=(ties?4:0)+(ties&&APPOINTMENTS.some(c=>c.title===ties)?2:0)+(shares ? .35:0);
+    else weight+=(works?2:0)+(v.bloc!==me.bloc ? .6:0)+(shares ? .2:0);
+    if(weight>best){best=weight;guest=v}
+  }
+  cache[day]=guest;
+  return guest;
+}
+function visitor(st){
+  return st.phase==="act1"&&INVITATIONS[st.day]&&!st.marks.lateEntry&&st.slot<st.slots&&
+    st.choices["visit"+st.day]==null?hostFor(st,st.day):null;
+}
+function privateGuests(st){
+  return Object.keys(INVITATIONS).filter(d=>st.choices["visit"+d]===2).map(d=>hostFor(st,+d));
+}
+function canIntroduceGuest(st){
+  const previous=Object.keys(INVITATIONS).filter(d=>+d<st.day).at(-1);
+  return privateGuests(st).length<2&&(!previous||st.choices["visit"+previous]!==2);
+}
+function answerVisit(choice){
+  const st=G,host=visitor(st);
+  if(!host||!Number.isInteger(choice)||choice<0||choice>3||choice===2&&!canIntroduceGuest(st))return false;
+  const question=INVITATIONS[st.day],me=st.electors[st.player];
+  st.choices["visit"+st.day]=choice;
+  if(choice===3){
+    logCard("player","A note under the door","You send your regrets to "+host.name+". The hour remains yours.");
+    return true;
+  }
+  meetElector(host.ix,true);
+  spendSlot();
+  if(choice===2){
+    const other=st.electors.filter(e=>e!==host&&e!==me&&e.bloc!==host.bloc)
+      .sort((a,b)=>Number(st.met[a.ix])-Number(st.met[b.ix])||Number(b.tags.includes(host.tags[0]))-Number(a.tags.includes(host.tags[0])))[0];
+    meetElector(other.ix,true);
+    st.trust[host.ix]=Math.min(3,st.trust[host.ix]+.85);
+    st.C[other.ix*N+host.ix]+=.65;
+    st.ambition=Math.max(0,st.ambition-1);
+    logCard("player","You make an introduction",other.name+" hears "+host.name+" out on "+TAG_NAMES[host.tags[0]]+". "+host.surname+" will remember who made the introduction.");
+  }else{
+    const [line,topic]=choice===0?question.a:question.b;
+    const rival=(choice===0?question.b:question.a)[1];
+    const favours=host.tags.includes(topic),doubts=!favours&&host.tags.includes(rival);
+    st.trust[host.ix]=clamp(st.trust[host.ix]+(favours ? .7:doubts?-.35:.12),0,3);
+    st.sal[topic]=Math.min(1,st.sal[topic]+.19);
+    st.sal[rival]=Math.max(0,st.sal[rival]-.11);
+    for(const v of st.electors)if(v!==me){
+      if(v.tags.includes(topic))st.C[v.ix*N+me.ix]+=.27;
+      else if(v.tags.includes(rival))st.C[v.ix*N+me.ix]-=.18;
+    }
+    logCard("player",line,host.name+(favours?" asks you to say as much in the hall.":doubts?" has a different priority. You part on cooler terms.":" takes your answer back to his table.")+" More talk of "+TAG_NAMES[topic]+", less of "+TAG_NAMES[rival]+".");
+  }
+  return true;
+}
+function visitPanel(st){
+  const host=visitor(st);
+  if(!host)return "";
+  const q=INVITATIONS[st.day],link=commonPast(st.electors[st.player],host);
+  const button=(id,text)=>'<button class="btn sm" data-visit="'+id+'">'+esc(text)+'</button>';
+  return '<details class="visit-note" open><summary>A private invitation from '+esc(host.name)+'</summary>'+
+    '<p class="small">'+esc(link||host.office)+' · Imagined conversation · One action</p><p>'+q.q+'</p><div class="choices">'+
+    button(0,q.a[0])+button(1,q.b[0])+(canIntroduceGuest(st)?button(2,"Make a private introduction"+(privateGuests(st).length||st.day===13?"":" · skip the next chance to introduce someone")):"")+button(3,"Send regrets · free")+'</div></details>';
+}
+function hasDiaryBusiness(st){
+  return !!visitor(st)||EVENTS_ACT1.some(ev=>ev.choice&&ev.d===st.day&&st.choices[ev.id]==null)||
+    st.day===5||st.day===10&&st.choices.note==null||st.day===13||st.day===14;
+}
+function runDiary(){
+  const st=G;
+  if(st.phase!=="act1"||st.day>=DAYS.length||hasDiaryBusiness(st))return false;
+  const start=st.day,before=st.met.reduce((a,b)=>a+b,0);
+  let calls=0;
+  do{
+    while(st.slot<st.slots){
+      if(st.energy<4||st.ambition>1)actPray();
+      else actCoffee();
+      calls++;
+    }
+    endDay();
+  }while(st.day<DAYS.length&&!hasDiaryBusiness(st));
+  const met=st.met.reduce((a,b)=>a+b,0)-before;
+  logCard("player","Your diary · "+DAYS[start-1].date,calls+" actions spent on introductions and prayer. You met "+met+" new colleagues. The dated proceedings are in the chronicle.");
+  return true;
+}
+function knownWitness(st,e){
+  return commonPast(st.electors[st.player],e)||Object.keys(INVITATIONS).some(d=>
+    st.choices["visit"+d]!=null&&st.choices["visit"+d]!==3&&hostFor(st,+d)===e);
+}
+function quietHost(st){
+  if(!st.open||!atTable(st)||st.hearing||st.marks.quietDeclined||st.ambition>1||st.press||st.advocacy[st.electors[st.player].key]||st.accounts.length)return null;
+  const guests=privateGuests(st);
+  const stance=Object.keys(INVITATIONS).some(d=>[0,1].includes(st.choices["visit"+d]));
+  return stance&&guests.length===2&&guests[0].bloc!==guests[1].bloc?guests[0]:null;
+}
+function quietReply(yes){
+  const st=G,host=quietHost(st);
+  if(!host)return false;
+  if(!yes){
+    st.marks.quietDeclined=true;
+    st.communion=Math.min(100,st.communion+3);
+    logCard("player","Leave my name out of it","You ask "+host.surname+" to leave the other tables in peace. Your friends appreciate your discretion.");
+    return true;
+  }
+  const guests=privateGuests(st);
+  const strength=1.28*(.38+2.64*Math.pow(keyedUnit(st.seed,"quiet/"+st.electors[st.player].key),5));
+  for(const v of st.electors)if(v.ix!==st.player){
+    const nearby=guests.some(e=>v.bloc===e.bloc);
+    st.C[v.ix*N+st.player]+=strength*(nearby ? .52:.34);
+  }
+  st.hearing={ix:host.ix,ballots:totalValidBallots(),listeners:guests.length,strength,quiet:true};
+  spendSlot();
+  logCard("mod","Your name, unasked",guests.map(e=>e.surname).join(", ")+" have begun to discuss you. They remember the introductions you made. Watch the next two counts.");
+  return true;
+}
 function atTable(st){
   return st.phase==="conclave"&&!st.over&&st.electedIx==null&&!st.runoff&&!st.marks.refused&&st.slot<st.slots&&["dinner","lunch","am"].includes(st.session);
 }
@@ -1601,7 +1788,8 @@ function shareAccounts(ix){
   // The reception of a particular candidate is fixed before play. The host
   // influences who listens. Changing tables cannot reroll the College.
   const mood=keyedUnit(st.seed,"outside-candidate|"+st.electors[st.player].key);
-  const reach=.36+.38*Number(broad)+.22*Number(calm)+.08*familiar;
+  const personal=st.marks.lateEntry||st.accounts.some(a=>knownWitness(st,st.electors[a.ix]));
+  const reach=(.36+.38*Number(broad)+.22*Number(calm)+.08*familiar)*(personal?1:.61)*(st.ambition>=6 ? .48:1);
   const strength=reach*(.40+2.85*Math.pow(mood,5))*(st.marks.lateEntry ? .90 : 1);
   const ballots=totalValidBallots();
   let listeners=0;
@@ -1616,7 +1804,7 @@ function shareAccounts(ix){
     // to a retired colleague or to a colleague far from the listener's views.
     const candidate=st.electors[st.player];
     const objections=.52*Number(candidate.role==="R")+.33*Math.max(0,Math.abs(candidate.lean-voter.lean)-1.1);
-    const bridge=broad&&calm&&familiar===3?Math.pow(mood,32)*objections:0;
+    const bridge=personal&&broad&&calm&&familiar===3?Math.pow(mood,32)*objections:0;
     const gain=strength*(.55+confidence);
     if(gain>1.3)listeners++;
     // A report must travel beyond the first table. Most of its effect waits
@@ -1627,6 +1815,7 @@ function shareAccounts(ix){
   spendSlot();
   logCard("mod",host.surname+" speaks after the meal",
     (broad?"Men who rarely agree speak up for you. ":"Your witnesses agree with each other too readily. ")+
+    (personal?"":"Nobody at the table knew you before Rome or called on you privately. The story carries less weight. ")+
     (calm?"":"The campaigning has made some of the table uneasy. ")+
     (listeners>60?"Other tables are asking about your work.":listeners>12?"A few more tables listen in.":"The conversation soon returns to the favourites.")+
     " Nobody has promised you a vote.");
@@ -1634,6 +1823,14 @@ function shareAccounts(ix){
 }
 function accountPanel(){
   const st=G;
+  const guests=st.open&&!st.hearing&&!st.accounts.length&&privateGuests(st);
+  if(guests?.length&&st.phase==="act1"){
+    const discreet=st.press||st.advocacy[st.electors[st.player].key]?"Your public campaign has made them wary.":
+      guests.length===1?"Find someone from another region. Leave an interval between introductions.":
+      guests[0].bloc===guests[1].bloc?"Both come from the same region. A wider circle would carry more weight.":
+      "Give a view on policy if you haven’t already, avoid publicity and let them speak for you.";
+    return '<p class="small"><b>Private introductions</b> · '+esc(guests.map(e=>e.name).join(", "))+". "+discreet+" You can still ask for three witnesses instead.</p>";
+  }
   const items=st.accounts.map(a=>st.electors[a.ix].surname+" · "+TAG_NAMES[a.topic]);
   if(st.hearing){
     const k=st.hearing.ballots,counts=st.ballots.filter(b=>!b.void);
@@ -1643,9 +1840,11 @@ function accountPanel(){
   }
   if(!st.open||st.over||st.awaitAccept||st.marks.refused)return "";
   if(st.phase==="conclave"&&!st.marks.lateEntry&&st.accounts.length<3)return "";
+  const personal=st.marks.lateEntry||st.accounts.some(a=>knownWitness(st,st.electors[a.ix]));
   const how=st.accounts.length===3?(broadHearing(st)?"Your witnesses cross the usual divisions.":"Your witnesses are close in outlook. A wider range would have helped.")+" Ask one of them to speak at a meal.":
     st.marks.lateEntry?"At meals, ask three colleagues you know about different subjects. Choose three regions.":"Speak on a subject in the hall and seek out a colleague who cares about it. Ask him to describe your work. Find three regions and three subjects. Men of different views carry more weight.";
   return '<div class="small"><b>Who will vouch for you? · '+items.length+' of 3</b><br>'+esc(items.join(" / "))+(items.length?"<br>":"")+how+
+    (personal?"":st.accounts.length===3?" None has a prior connection.":" Look for at least one earlier connection or a man who has called on you.")+
     ' <a href="'+CONSTITUTION_2025+'" target="_blank" rel="noopener noreferrer">Rule 81</a> allows discussion but forbids binding promises of votes. This meeting is imagined.</div>';
 }
 function chooseWitness(){
@@ -1658,7 +1857,8 @@ function chooseWitness(){
     document.querySelectorAll("#modalcontent [data-host]").forEach(b=>b.onclick=()=>{if(shareAccounts(+b.dataset.host)){closeModal();renderAll()}});
     return;
   }
-  const options=witnesses(st).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.heard)-Number(a.heard));
+  const links=st.electors.map(e=>e.ix!==st.player&&knownWitness(st,e));
+  const options=witnesses(st).sort((a,b)=>Number(!!links[b.ix])-Number(!!links[a.ix])||Number(b.ready)-Number(a.ready)||Number(b.heard)-Number(a.heard));
   openModal('<h2>Ask a colleague to speak for you</h2>'+accountPanel()+
     '<p class="small">A second visit can turn an acquaintance into a friend. Look for men who know you well and disagree with one another. Each request costs one action. Regions and subjects already covered are left out.</p>'+
     '<input type="search" id="account-search" placeholder="Name, region or issue" aria-label="Find a witness"><div class="pickerlist" id="accounts"></div>');
@@ -1669,7 +1869,7 @@ function chooseWitness(){
       if(!name.toLowerCase().includes(q))return "";
       const views=st.accounts.map(w=>st.electors[w.ix].lean).concat(e.lean);
       const wider=st.accounts.length&&Math.max(...views)-Math.min(...views)>=1.6;
-      const detail=[wider?"Crosses the usual divisions":"",st.trust[e.ix]>=1.8?"Knows you well":"",!a.known?"Spend time with him first":"",!a.heard?"Raise this in the hall first":""].filter(Boolean).join(" · ");
+      const detail=[links[a.ix]===true?"Called on you":links[a.ix],wider?"Crosses the usual divisions":"",st.trust[e.ix]>=1.8?"Knows you well":"",!a.known?"Spend time with him first":"",!a.heard?"Raise this in the hall first":""].filter(Boolean).join(" · ");
       return '<button data-person="'+a.ix+'" data-topic="'+a.topic+'" '+(a.ready?"":"disabled")+'>'+esc(name)+'<span class="mt">'+(detail||"Ask him to speak")+'</span></button>';
     }).join("")||"<p>No matching colleagues.</p>";
   };
@@ -2248,13 +2448,22 @@ function validateSavedState(o){
     }
     if(new Set(accounts.map(a=>a.topic)).size!==accounts.length||
       new Set(accounts.map(a=>ELECTORS[a.ix].bloc)).size!==accounts.length)return false;
-    if(o.hearing!=null&&(o.phase==="act1"||accounts.length!==3||!accounts.some(a=>a.ix===o.hearing.ix)||
+    if(o.hearing?.quiet!==undefined){
+      if(o.hearing.quiet!==true||!o.open||o.press||accounts.length||o.marks.quietDeclined)return false;
+      const guests=privateGuests({choices:o.choices,seed:o.seed,electors:ELECTORS,player:ELECTORS.findIndex(e=>e.key===o.player)});
+      if(guests.length!==2||guests[0].ix!==o.hearing.ix||guests[0].bloc===guests[1].bloc||
+        !Object.keys(INVITATIONS).some(d=>[0,1].includes(o.choices["visit"+d])))return false;
+    }
+    if(o.hearing!=null&&(o.phase==="act1"||(!o.hearing.quiet&&(accounts.length!==3||!accounts.some(a=>a.ix===o.hearing.ix)))||
       !saveInt(o.hearing.ballots,0,o.ballots.length)||!saveInt(o.hearing.listeners,0,N-1)||!Number.isFinite(o.hearing.strength)||o.hearing.strength<0||o.hearing.strength>4))return false;
     if(o.press!=null&&(![9,12].includes(o.press.day)||o.press.day>o.day||
       !saveInt(o.press.speeches,0,43)||typeof o.press.follow!=="boolean"||o.press.follow&&o.day<12))return false;
     if(o.choices!==undefined){
       if(!saveRecord(o.choices)||!saveRecord(o.advocacy)||!saveRecord(o.interventions))return false;
+      const visits=Object.keys(INVITATIONS).map(d=>o.choices["visit"+d]);
+      if(visits.some((v,i)=>v===2&&visits[i-1]===2))return false;
       for(const [id,i] of Object.entries(o.choices)){
+        if(Object.keys(INVITATIONS).some(d=>id==="visit"+d&&o.day>=+d)&&saveInt(i,0,3)&&!o.marks.lateEntry)continue;
         if(id==="peace"&&o.day>=13&&!o.marks.lateEntry&&saveInt(i,0,PEACE_CONTACTS.length-1)&&PEACE_CONTACTS[i]!==o.player)continue;
         if(id==="peaceReply"&&o.day>=14&&o.choices.peace!=null&&saveInt(i,0,1))continue;
         if(id==="note"&&o.day>=10&&saveInt(i,0,AULA_BRIEFS.length-1))continue;
@@ -2343,6 +2552,25 @@ function publicBallotRecord(st,b){
   return {ballot:b.n,number:b.n,electors:b.electors,threshold:b.threshold,counts,
     roll:(b.roll||[]).map(v=>({voter:v.voter,candidate:v.candidate})),elected:!!b.elected,winnerId:b.winnerId||null,
     day:b.day,session:b.session,declined:!!b.declined};
+}
+function lunchMoment(seed="santa-marta-1"){
+  newGame("radcliffe",seed,"historical");
+  startDay();
+  while(G.day<15){
+    if(G.day===10)takeBrief("note",0);
+    if(G.day===13)takeBrief("follow",1);
+    endDay();
+  }
+  startConclave();
+  G.eve1Asked=true;collegeEveVote(true);
+  if(G.eve1Skipped)throw Error("No evening vote");
+  const ballot=()=>{
+    runScrutiny(G.byKey.prevost.ix);
+    if(!sessionBallotsLeft()||G.electedIx!=null)endSession();
+  };
+  ballot();advanceConclaveDay();ballot();ballot();
+  if(G.session!=="lunch"||G.electedIx!=null)throw Error("No lunch");
+  return G;
 }
 function runHeadless(seed="habemus",playerKey="prevost"){
   const st=newGame(playerKey,seed);
@@ -2465,6 +2693,12 @@ function renderStage(){
   const notebook=$("#notebook");
   notebook.innerHTML=st.phase==="act1"?((st.day>=10&&st.day<=13?briefHTML(st):"")+peaceHTML(st)):"";
   if(st.open&&!st.over)notebook.insertAdjacentHTML("afterbegin",accountPanel());
+  if(st.phase==="act1"){
+    notebook.insertAdjacentHTML("afterbegin",visitPanel(st));
+    notebook.querySelectorAll("[data-visit]").forEach(b=>b.onclick=()=>{
+      if(answerVisit(+b.dataset.visit)){renderAll();notebook.focus()}
+    });
+  }
   notebook.querySelectorAll("[data-brief]").forEach(button=>button.addEventListener("click",()=>{
     const step=button.dataset.brief;
     const decide=step.startsWith("peace")?peaceVisit:takeBrief;
@@ -2507,6 +2741,9 @@ function renderAct1Actions(D){
     if(canIntroduce(st))out.push(accountAction());
     out.push(actBtn("pray","Keep silence","Pray at the tomb of Francis. You recover some energy and seem a little less ambitious.","1 action · +energy"));
     out.push(actBtn("endday","End the day","Let the rest of the day pass.",""));
+  }
+  if(st.day<DAYS.length&&!hasDiaryBusiness(st)){
+    out.push(actBtn("diary","Follow your diary","Spend the remaining hours on introductions and prayer. Stop at the next invitation, funeral or decision. The chronicle keeps the intervening days.","Until needed"));
   }
   $("#actionsBox").innerHTML=out.join("");
   wireActions();
@@ -2572,6 +2809,9 @@ function renderConclaveStage(){
   $("#sceneDesc").textContent=desc;
   $("#slotchip").innerHTML=`Scrutinies held: <b>${totalValidBallots()}</b> · Threshold <b>${threshNow()}</b>`;
   const witness=accountAction();if(witness)acts.unshift(witness);
+  const friend=quietHost(st);
+  if(friend)acts.unshift(actBtn("quietYes",esc(friend.name)+" asks to speak about you","The people you introduced have started discussing your name. Let them sound out the other tables.","1 action"),
+    actBtn("quietNo","Ask him to say nothing","Your friends appreciate the discretion. This closes the offer.","+3 communion"));
   $("#actionsBox").innerHTML=acts.join("");
   wireActions();
 }
@@ -2593,6 +2833,9 @@ function doAction(a){
     case "advance": pickElector({title:"Advance which name?",cands:true,appeal:true},ix=>{actAdvance(ix);renderAll();}); return;
     case "discourage": pickElector({title:"Plant a doubt about whom?",cands:true,appeal:true},ix=>{actDiscourage(ix);renderAll();}); return;
     case "account": chooseWitness(); return;
+    case "diary": runDiary(); break;
+    case "quietYes": quietReply(true); break;
+    case "quietNo": quietReply(false); break;
     case "interview": actInterview(); break;
     case "pray": actPray(); break;
     case "votenow": st.eve1Asked=true; collegeEveVote(true); break;
@@ -2857,6 +3100,7 @@ function openDossier(ix){
   openModal(`<div class="dossier-head">${portraitMarkup(e.id,"dossier")}<div><h2>${esc(e.name)}</h2><p class="small">${esc(e.office)} · ${esc(e.country)} · age ${e.age}</p>
     <p style="margin-top:10px">${esc(e.tagline)}</p>
     </div></div>
+    ${pastRecord(st,e)}
     <h3>Your alignment</h3><div class="stat"><span>${esc(a.label)}</span><span class="v">${a.score}/100</span></div>
     <p class="small" style="margin-top:6px">A model comparison of your public profiles, priorities, region and religious-order ties; it is not a claim about a private friendship.</p>
     <h3>What you know</h3><p>${met?(read?("You read him as <b>"+orientation+"</b>, with emphasis on "+e.tags.map(t=>TAG_NAMES[t]).join(", ")+"."):"You have met, but not yet read him clearly."):"You know only the public badge and office. Seek him out before treating the model as intelligence."}</p>`);
@@ -3137,6 +3381,11 @@ const notes2025=globalThis.window?.EOModern?.register({
 /* The directory adds shared controls. A downloaded election also works alone. */
 if(typeof window!=="undefined")window.EOBinding={
   year:2025, read:()=>G, people:()=>ELECTORS,
+  moment:()=>{
+    lunchMoment();
+    document.body.classList.add("playing");
+    renderAll();showView("stage");window.scrollTo(0,0);
+  },
   safe:()=>!G.awaitAccept&&!UI.modalMandatory&&G.electedIx==null,
   serialise:()=>saveCode(),
   restore:()=>{const candidate=decodeGame(window.EOBinding.source);G=candidate;if(!G.awaitAccept&&!G.over&&["eve1","am","pm"].includes(G.session)&&(G.electedIx!=null||G.pauseDue!=null||sessionBallotsLeft()<=0))endSession();renderAll();document.body.classList.add("playing");document.body.classList.toggle("finished",G.over);window.scrollTo(0,0)},

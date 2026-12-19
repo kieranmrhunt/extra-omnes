@@ -4,10 +4,11 @@
   "version": "0.1.0",
   "description": "Regression checks for the Extra Omnes conclave simulations",
   "scripts": {
-    "test": "node tests/harness.js --quick --seeds=2 && node tests/1458/harness.js && node tests/regressions.js && node tests/oral-1378.js && node tests/campaign-1978.js && node tests/storage.js && node tests/portraits.js && node tests/early-politics.js && node tests/politics-1492.js && node tests/modern-politics.js && node tests/career.js && node tests/career-house.js && node tests/1503.js && node tests/last-offer.js && node tests/early-release.js && node tests/modern-release.js && node tests/analysis.js && node tests/early-outsiders.js && node tests/renaissance-outsiders.js && node tests/autumn-outsiders.js && node tests/modern-outsiders.js && node tests/may-outsiders.js",
+    "test": "node tests/harness.js --quick --seeds=2 && node tests/1458/harness.js && node tests/regressions.js && node tests/oral-1378.js && node tests/campaign-1978.js && node tests/storage.js && node tests/portraits.js && node tests/early-politics.js && node tests/politics-1492.js && node tests/modern-politics.js && node tests/career.js && node tests/career-house.js && node tests/1503.js && node tests/last-offer.js && node tests/early-release.js && node tests/modern-release.js && node tests/analysis.js && node tests/early-outsiders.js && node tests/renaissance-outsiders.js && node tests/autumn-outsiders.js && node tests/modern-outsiders.js && node tests/may-outsiders.js && node tests/early-drama.js && node tests/courts-drama.js && node tests/modern-drama.js && node tests/turning-points.js",
     "test:outsiders": "node tests/early-outsiders.js --all && node tests/renaissance-outsiders.js --all && node tests/autumn-outsiders.js --all && node tests/modern-outsiders.js --all && node tests/may-outsiders.js --all",
+    "test:drama": "node tests/drama-study.js 60 && node tests/turning-points.js --study",
     "test:balance": "node tests/campaign-1978.js --study",
-    "test:browser": "node tests/browser-smoke.js && node tests/series-browser.js && node tests/constance-browser.js && node tests/modern-browser.js && node tests/modern-sandbox.js && node tests/1503-browser.js && node tests/sandbox-browser.js"
+    "test:browser": "node tests/browser-smoke.js && node tests/series-browser.js && node tests/constance-browser.js && node tests/modern-browser.js && node tests/modern-sandbox.js && node tests/1503-browser.js && node tests/sandbox-browser.js && node tests/turning-browser.js"
   },
   "devDependencies": {
     "playwright": "1.61.1"

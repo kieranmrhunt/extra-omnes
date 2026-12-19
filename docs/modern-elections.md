@@ -70,11 +70,15 @@ The [2 May briefing](https://press.vatican.va/content/salastampa/en/comunicazion
 
 ### Two ways to begin
 
+Starting on 22 April also gives you four [private invitations](turning-points.md#who-might-have-met-before-may-2025). **Follow your diary** takes care of ordinary introductions and prayer until you have something to decide. Read the dated entries in the chronicle. To try a quieter route in Open, introduce two visitors from different regions, leave a gap between the introductions, and give at least one visitor a view on policy. Avoid interviews, self-promotion and requests for witnesses. See who approaches you over a meal.
+
 **22 April** gives you the whole fortnight. Try working the coffee bar, then use **Advance a name**. The list shows how many colleagues would give each candidate a fresh hearing. Each listener will hear your case for the same man once. If nobody new will listen, seek out an elector you scarcely know. A second conversation may earn his trust. Your save remembers who has heard whose name.
 
 **7 May** takes you to the day of the conclave. The earlier events and their effects are in place. You begin with two introductions in addition to your usual acquaintances. Read their dossiers in the College before deciding how to vote. You’ve done no canvassing on the way in.
 
 ### A word at supper
+
+If you ask for three witnesses on the full start, include someone with a prior connection or a caller you have received. Look under **Before Rome** in each man’s dossier.
 
 The electors may exchange views. They may not bind themselves to give or withhold their vote. See [paragraph 81 of *Universi Dominici gregis*](https://www.vatican.va/content/john-paul-ii/en/apost_constitutions/documents/hf_jp-ii_apc_22021996_universi-dominici-gregis.html). No record tells us how each man voted.
 

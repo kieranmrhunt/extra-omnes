@@ -95,7 +95,7 @@ function initState(o={}) {
     if(previous) {
         s.carried={winner:prior,rounds:previous.rounds.length,player:previous.player,
           purse:previous.money,allies:[],foes:[],promises:previous.promises.map(p=>({...p})),
-          pacts:{...previous.pacts},mandate:previous.mandate};
+          pacts:{...previous.pacts},mandate:previous.mandate,grievances:[]};
         s.money=300+Math.min(800,previous.money);
         s.credit=clipped(previous.credit,1,5);
         s.oldDebts=previous.oldDebts.filter(id=>eligible(s,id)&&id!==s.player);
@@ -107,6 +107,16 @@ function initState(o={}) {
             if(score<0)s.carried.foes.push(id);
             if(C[id].group==="france"&&frenchConcession(previous))bump(s.trust,id,1);
             if(previous.pacts.rome&&C[id].group==="rome")bump(s.trust,id,1);
+        }
+        // Only a known breach can follow the household. A secret paper
+        // leaves no public witness, even if its author knows he broke faith.
+        if(prior!==previous.player)for(const p of previous.promises){
+            if(p.status!=="broken"||p.kind==="paper"&&previous.secret||
+               !eligible(s,p.to)||p.to===s.player||s.carried.grievances.includes(p.to))continue;
+            s.carried.grievances.push(p.to);
+            const circle=C[p.to].group;
+            court(s,circle,-1);
+            if(eligible(s,"giuliano"))move(s,"giuliano",circle,.9);
         }
         if(previous.pacts.limit)s.pacts.limit=true;
         if(previous.pacts.safe)s.pacts.safe=true;
@@ -137,6 +147,16 @@ function delegation(s,id) {
     const names=men.slice(0,2).map(label).join(" and ")+(men.length>2?" and their friends":"");
     return {men,circles,names,reach:Math.min(2,circles.length)};
 }
+// An invented second scrutiny for October. The first choices on the papers
+// can stand while two households seek a common second name.
+function secondNames(s){
+    if(september(s)||s.mode!=="open"||s.phase!=="scene"||s.rounds.length!==1||s.credit<2||s.over)return null;
+    const counts=last(s).counts,gap=counts[s.front]-(counts[s.sponsor]||0);
+    if(gap<1||gap>5)return null;
+    const men=Object.values(s.vows).filter(v=>v.for===s.sponsor&&v.who!==s.player&&v.who!==s.sponsor&&s.trust[v.who]>0);
+    if(men.length<2)return null;
+    return men.sort((a,b)=>s.trust[b.who]-s.trust[a.who]).slice(0,2).map(v=>v.who);
+}
 function current(s) {
     const n=s.scene;
     const dean=first(s,"carafa","costa"), oak=first(s,"giuliano","riario","basso","colonna","pallavicini");
@@ -148,13 +168,17 @@ function current(s) {
         ["21 October","24 October","29 October","31 October · evening"];
     const date=order[n]||"After scrutiny "+s.rounds.length;
     const opt=(title,hint,candidate,group,weight,pact,cost=0)=>({title,hint,candidate,group,weight,pact,cost});
+    const pair=secondNames(s);
     if(n>3)return {date,title:"A second list",text:label(main)+" has "+last(s).counts[main]+" names on the papers. A fresh scrutiny is possible. The men in the adjoining cells want to know which way you will go.",
         options:[
             opt("Bring the waverers to "+label(main),"Help the leader. Risk losing the men you canvassed for someone else.",main,"all",1.15,"rally"),
             opt("Send for "+label(other),"Ask the College to start again. The leader loses ground.",other,"all",2.5,"block"),
             opt("Hold out for "+label(s.sponsor),s.pacts.letters?
                 "Spend another 100 ducats. Most of your friends have already seen the list.":
-                "Spend 100 ducats on a final round of letters to your friends.",s.sponsor,"all",s.pacts.letters ? .55 : 2.9,"letters",100)
+                "Spend 100 ducats on a final round of letters to your friends.",s.sponsor,"all",s.pacts.letters ? .55 : 2.9,"letters",100),
+            ...(pair?[opt("Ask for a second name",
+                label(s.sponsor)+" trails by "+(last(s).counts[main]-last(s).counts[s.sponsor])+". Spend two favours. Name "+pair.map(label).join(" and ")+" on your next paper. They will ask their friends to add "+label(s.sponsor)+" to theirs.",
+                s.sponsor,"all",1.1,"seconds")]:[])
         ]};
     if(september(s))return [
         {date,title:"The price of a passage",text:!eligible(s,"sforza")?"D’Amboise and d’Aragona arrive in Rome. The French minister expects his journey to end in the papal palace. The Italians have other plans.":"Three cardinals enter Rome together. D’Amboise has brought Sforza and d’Aragona with him. The French minister believes their friends will elect him. Outside, the crowd is cheering for Milan.",
@@ -241,17 +265,79 @@ function report(s,who,message) {
     if(who)s.replies[who]=message;
     return true;
 }
+function makeAmends(s,who){
+    const a=s.carried;
+    if(!a||s.scene!==0||s.phase!=="scene"||!a.grievances?.includes(who)||a.amends||s.money<100)return false;
+    const circle=C[who].group;
+    s.money-=100;
+    a.amends=who;
+    court(s,circle,1);bump(s.trust,who,2);
+    if(eligible(s,"giuliano"))move(s,"giuliano",circle,-.9);
+    s.decisions.push("21 October · Paid for "+label(who)+"’s household to cross the river.");
+    return report(s,who,label(who)+" accepts your escort. His friends will listen again.");
+}
+// Della Rovere hears of a rival list before the procession. Choose the most
+// exposed man across all rival claims, even if the player changes sponsor.
+function overture(s){
+    if(september(s)||s.mode!=="open"||s.scene!==3||s.phase!=="scene"||s.bid||
+       !eligible(s,"giuliano"))return null;
+    const party=Object.keys(s.backers).filter(w=>w!=="giuliano"&&s.backers[w]!=="giuliano"&&available(s,w));
+    if(party.length<2)return null;
+    const who=party.sort((a,b)=>s.trust[a]-s.trust[b])[0];
+    const secure=!!(s.pacts.safe&&s.pacts.counter&&s.trust[who]>=1);
+    const chance=secure?100:clipped(25+s.trust[who]*15+s.credit*4,5,89);
+    return {who,id:s.backers[who],chance};
+}
+function counter(s,reply){
+    const offer=overture(s);
+    if(!offer||!["escort","word","wait"].includes(reply)||reply==="escort"&&s.money<100)return false;
+    const {who,id,chance}=offer,group=C[who].group;
+    const stays=reply!=="wait"||hash(s.seed+"|procession|"+who)%100<chance;
+    s.bid={...offer,reply,stays};
+    if(reply==="escort"){
+        s.money-=100;move(s,id,group,.8);bump(s.trust,who,1);
+    }else if(reply==="word"){
+        bind(s,who,who);move(s,id,group,.55);bump(s.trust,who,1);
+    }else if(!stays){
+        s.backers[who]="giuliano";move(s,id,group,-1.2);move(s,"giuliano",group,.8);
+        bump(s.trust,who,-1);
+    }
+    const text=label(who)+(stays?" keeps his word to "+label(id)+".":" crosses the passage to della Rovere. The "+circleName(group)+" follow his lead.")+
+        (reply==="word"?" You owe him a place on your next paper.":reply==="escort"?" Your men escort his household.":"");
+    s.decisions.push("31 October · "+text);
+    return report(s,who,text);
+}
 function resolve(s,index) {
     if(s.phase!=="scene"||s.over||!Number.isInteger(index))return false;
     const event=current(s), choice=event.options[index];
     if(!choice||choice.cost>s.money)return false;
+    if(overture(s)){
+        // Moving directly to the procession leaves the ally to decide.
+        // Rebuild the list and its reach if he has changed sides.
+        counter(s,"wait");
+        return resolve(s,index);
+    }
     const {pact,candidate:id,group,weight}=choice;
+    const seconds=pact==="seconds"?secondNames(s):null;
+    if(pact==="seconds"&&!seconds)return false;
     s.money-=choice.cost;
     move(s,id,group,weight);
     if(group!=="all")move(s,id,"all",weight*.17);
     if(s.mode==="open")move(s,id,"all",.17);
     s.pacts[pact]=true;
     const effect=[label(id)+" gains ground"+(group==="all"?" across the College":" with the "+circleName(group))+"."];
+    if(s.scene===3&&s.bid)effect.unshift(label(s.bid.who)+(s.bid.stays?" resists della Rovere’s invitation.":" deserts "+label(s.bid.id)+" for della Rovere."));
+    if(seconds){
+        s.credit-=2;
+        for(const who of seconds){
+            bind(s,who,who);
+            s.backers[who]=id;
+            move(s,id,C[who].group,3.5);
+        }
+        move(s,front(s),"all",-2);
+        s.seconds={men:seconds,id};
+        effect.push(seconds.map(label).join(" and ")+" take your list to their friends. Both expect a place on your next paper.");
+    }
     if(pact==="word"){
         bind(s,id,id);court(s,"france",1);
         effect.push("You owe "+label(id)+" a place on your next paper.");
@@ -308,7 +394,7 @@ function resolve(s,index) {
         }
     }
     if(s.scene===1||s.scene===3) {
-        const who=s.scene===1?chosen(s,roles[s.player].contact,"riario","basso"):chosen(s,"carvajal","castro");
+        const who=s.scene===1?chosen(s,roles[s.player].contact,"riario","basso"):chosen(s,...["carvajal","castro","serra"].filter(v=>v!==s.bid?.who));
         const target=first(s,C[who].friend,"carafa","amboise");
         const idToAsk=target===s.player||target===s.sponsor?chosen(s,"pallavicini","costa","podocatar"):target;
         s.appeal={who,id:idToAsk,for:s.sponsor,round:nextPaper(s)};
@@ -492,6 +578,8 @@ function aiPaper(s,v) {
     const density=september(s)&&s.rounds.length===0?[1,2,2,2,3,3,3,4,5]:[1,1,1,1,1,1,1,2,2,3];
     const count=any(s,density);
     for(const id of order)if(paper.length<count&&!paper.includes(id))paper.push(id);
+    if(s.seconds&&s.rounds.length===1&&v!==s.seconds.id&&paper.length<cap(s)&&!paper.includes(s.seconds.id)&&
+        s.seconds.men.some(w=>C[v].group===C[w].group)&&hash(s.seed+"|second|"+v)%100<65)paper.push(s.seconds.id);
     return paper;
 }
 function adjudicate(s,paper) {
@@ -600,6 +688,8 @@ function advanceAI(s) {
             sponsor(s,"carafa");
             choice=([1,2,1,1][s.scene]??0);
         }
+        // Changing the candidate can close the meeting of two friendly circles.
+        if(options[choice].pact==="seconds"&&!secondNames(s))choice=0;
         return resolve(s,choice);
     }
     if(s.phase==="audience"){
@@ -648,6 +738,17 @@ function valid(s) {
             !ids(s.legacy.owed)||!object(s.legacy.friends)||!strings(s.legacy.kin)))return false;
         if(s.carried&&(!ids(s.carried.allies)||!ids(s.carried.foes)||!object(s.carried.pacts)||
             !Array.isArray(s.carried.promises)||s.carried.winner!==s.prior))return false;
+        if(s.carried?.grievances!==undefined&&(!ids(s.carried.grievances)||september(s)||
+            s.carried.grievances.some(id=>!eligible(s,id)||!s.carried.promises.some(p=>p.to===id&&p.status==="broken"))||
+            new Set(s.carried.grievances).size!==s.carried.grievances.length))return false;
+        if(s.carried?.amends!==undefined&&!s.carried.grievances?.includes(s.carried.amends))return false;
+        if(s.seconds!==undefined&&(september(s)||s.mode!=="open"||s.scene<4||!eligible(s,s.seconds?.id)||
+            !ids(s.seconds.men)||new Set(s.seconds.men).size!==2||s.seconds.men.length!==2||
+            !s.seconds.men.every(v=>eligible(s,v)&&s.promises.some(p=>p.kind==="paper"&&p.id===v&&p.round===2))))return false;
+        if(s.bid!==undefined&&(!object(s.bid)||september(s)||s.mode!=="open"||s.scene<3||
+            !["escort","word","wait"].includes(s.bid.reply)||![s.bid.who,s.bid.id,"giuliano"].every(id=>eligible(s,id))||
+            new Set([s.bid.who,s.bid.id,"giuliano"]).size!==3||!Number.isInteger(s.bid.chance)||
+            s.bid.chance<5||s.bid.chance>100||s.bid.stays!==(s.bid.reply!=="wait"||hash(s.seed+"|procession|"+s.bid.who)%100<s.bid.chance)))return false;
         if(s.prior&&(!has(C,s.prior)||september(s)||["este","isvalies"].includes(s.prior)))return false;
         if(!equal(s.ids,roster(s.month,s.prior,s.legacy?.removed).map(c=>c.id)))return false;
         if(![s.pulse,s.trust,s.favour,s.signals,s.pacts,s.backers,s.replies,s.intelligence,s.vows].every(object))return false;
@@ -695,7 +796,7 @@ function valid(s) {
     } catch {return false;}
 }
 const api={...data,seedLimit,roster,readLegacy,initState,october,sponsor,available,resolve,reply,current,visit,options,finishVisits,
-    delegation,frenchConcession,roleGuide,needsSettlement,settle,
+    delegation,secondNames,frenchConcession,roleGuide,needsSettlement,settle,makeAmends,overture,counter,
     scrutinyDate,vote,next,valid,goal,cap,ambition,advanceAI,runHeadless,historicalWinner,promiseText,rank,sandbox,label,clone,maxRounds};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 else {

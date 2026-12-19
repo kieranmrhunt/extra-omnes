@@ -11,6 +11,10 @@
 .eo-archive h2{font:normal 27px/1.15 Georgia,serif;letter-spacing:normal;color:#f2dfb8;text-transform:none;margin:0 0 12px}
 .eo-setup{width:100%;margin:6px auto;grid-column:1/-1;padding:0;max-width:100%;font-family:inherit;color:inherit}
 .eo-setup [hidden],.eo-resume:empty{display:none!important}
+.eo-moment{max-width:42em;margin:12px auto;padding:15px 0;border-block:1px solid #aa93685c;text-align:left;line-height:1.4}
+.eo-moment p{margin:.4em 0}
+.eo-moment small{display:block;margin-bottom:.5em;font-size:.89em}
+.eo-moment a{color:inherit;text-decoration:underline}
 .eo-setup .eo-settings{padding:14px 0 10px;border-block:1px solid #aa93685c;margin:4px auto 14px;max-width:960px}
 .eo-setup .eo-tools.eo-row{gap:10px 18px}
 .eo-setup .eo-tools .eo-difficulty{display:flex;align-items:center;gap:9px;margin:0;color:inherit;flex-wrap:wrap}

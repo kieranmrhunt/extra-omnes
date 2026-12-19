@@ -58,13 +58,17 @@ select{background:var(--ink);color:var(--body);font:16px/1.45 Georgia,serif;bord
 .status{display:block;font-size:14px;font-style:italic;margin-top:3px}
 .card:not(.beta) .status{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .card:hover,.feature:hover,.stops a:hover{text-decoration:none}
-.card:hover h3,.feature:hover h2,.stops a:hover strong{color:var(--accent);text-decoration:underline}
+.card:hover h3,a.feature:hover h2,.stops a:hover strong{color:var(--accent);text-decoration:underline}
 .paths{border-left:1px solid var(--rule);padding-left:clamp(21px,3vw,48px);align-self:start}
 .feature{display:block;margin-bottom:24px;padding-bottom:25px;border-bottom:1px solid var(--rule)}
 .feature>span{color:var(--muted);font-size:16px;font-style:italic}
 .feature h2{margin:7px 0 11px}
 .feature b{display:inline-block;color:var(--accent);font-weight:400;margin-top:12px}
 .feature b span{margin-left:6px}
+.moments summary{cursor:pointer;color:var(--accent);padding:12px 0 0}
+.moments details a{display:block;padding:9px 0;border-bottom:1px solid var(--rule)}
+.moments details a:first-of-type{margin-top:9px}
+.moments a:hover b{text-decoration:underline}
 #trail{width:100%;margin-top:12px}
 #trails label{display:block;font-size:24px}
 .stops{padding:0;list-style:none}

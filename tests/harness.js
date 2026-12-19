@@ -1357,7 +1357,7 @@ function checkStaticFiles() {
 	const browserSmoke = fs.readFileSync(path.join(ROOT, "tests", "browser-smoke.js"), "utf8");
 	const packageJson = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 	const workflow = fs.readFileSync(path.join(ROOT, ".github", "workflows", "conclave-checks.yml"), "utf8");
-	assert(packageJson.scripts && packageJson.scripts["test:browser"] === "node tests/browser-smoke.js && node tests/series-browser.js && node tests/constance-browser.js && node tests/modern-browser.js && node tests/modern-sandbox.js && node tests/1503-browser.js && node tests/sandbox-browser.js", "project: browser regression script is not wired through package.json");
+	assert(packageJson.scripts && packageJson.scripts["test:browser"] === "node tests/browser-smoke.js && node tests/series-browser.js && node tests/constance-browser.js && node tests/modern-browser.js && node tests/modern-sandbox.js && node tests/1503-browser.js && node tests/sandbox-browser.js && node tests/turning-browser.js", "project: browser regression script is not wired through package.json");
 	assert(/checkConstanceChooserReturn/.test(browserSmoke) && /checkStickyChooser/.test(browserSmoke) && /checkCarafaStart/.test(browserSmoke) && /all-card-selection-ages/.test(browserSmoke), "project: browser suite lacks chooser-return, portrait-stacking, mobile-start, or selection-age coverage");
 	assert(/browser-smoke:/.test(workflow) && /weekly-all-player:/.test(workflow) && /schedule:/.test(workflow), "project: CI lacks browser or scheduled all-player gates");
 	const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
@@ -1391,7 +1391,7 @@ function checkStaticFiles() {
 	assert(entries.length===expected.length&&entries.every((e,i)=>+e[3]===expected[i]),"index: missing or misplaced election");
 	assert(entries[6][2]==="1503.html"&&entries[7][2]==="1503.html?month=october","index: September and October must be individually playable");
 	for(const [,beta,link,year,body] of entries){
-		const status=[1378,1417,1458,1492,1559,1903].includes(+year)||link==="1503.html"?"Complete":"Beta";
+		const status=[1378,1417,1458,1492,1503,1559,1903,1978].includes(+year)?"Complete":"Beta";
 		assert(Boolean(beta)===(status==="Beta")&&body.includes('<span class="status">'+status+'</span>'),link+": inconsistent release status");
 		assert(/class="reading-time">\d+–\d+ min/.test(body),link+": missing estimated duration");
 		assert(link.startsWith("1503")||link.endsWith(year+".html"),link+": year and destination differ");

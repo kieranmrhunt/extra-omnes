@@ -877,6 +877,122 @@ function initState(playerId,seed,opts={}){
 	log(`Bellisomi has support across several factions. ${S.flags.herzanForbearance?"Vienna has left Herzan a free hand.":"Vienna wants Mattei."} Neither is assured of the ${threshold()} votes needed today.`,"");
 	return S;
 }
+// Dates are those of the represented scrutinies. Each visitor can be
+// answered once. A conversation never exposes an individual ballot.
+const DISPATCHES1800={
+	toledo:{
+		start:2,end:2,host:"lorenzana",alternate:"valenti",title:"A second choice for Vienna",
+		text:"Lorenzana favours Valenti. Herzan could support him, but only if Mattei cannot win. Who will tell the Austrians that their first choice is finished?",
+		fact:"On 18 December Lorenzana approached Herzan for Valenti. Vienna had listed him second. Herzan was still trying to elect Mattei.",
+		url:"https://www.csun.edu/~hcfll004/SV1800.html",
+		options:[
+			["valenti","Arrange a private meeting","Sound out Mattei’s friends about Valenti. Herzan will resent your haste."],
+			["stall","Tell Toledo to wait","Mattei gets another chance. Lorenzana’s patience may run out."]
+		]
+	},
+	passage:{
+		start:3,end:5,host:"albani",alternate:"roverella",title:"The road home",
+		text:"The Neapolitans hold Rome. Austrian troops hold the Legations on the road south. The dean’s friends want to know how the new pope will get home. Someone has to pay for a ship, a crew and a pilot.",
+		fact:"In May Pius VII sent Albani, Roverella and della Somaglia ahead. Austria barred his passage through the Legations. He reached Rome on 3 July 1800.",
+		url:"https://www.treccani.it/enciclopedia/papa-pio-vii_%28Dizionario-Biografico%29/",
+		options:[
+			["escort","Ask the emperor for an escort","The Austrian officers will find supplies. Mattei’s party will call this a vote of confidence."],
+			["ship","Set aside money for a passage by sea","The Romans can make their own arrangements. Use a payment from the winter reserve or go short of heat."]
+		]
+	},
+	paris:{
+		start:6,end:8,host:"maury",alternate:"lorenzana",title:"A question of recognition",
+		text:"A letter from Paris casts doubt on an election held under Austrian protection. Madrid has its own quarrel with Mattei. A public warning may split his party, but it could make the choice of any pope look like the business of the courts.",
+		fact:"Talleyrand challenged the election’s legitimacy in a letter to the Spanish ambassador on 18 February. Madrid declined to join him. An objection to Mattei was a separate matter.",
+		url:"https://www.csun.edu/~hcfll004/1800_Talleyrand_Muzquiz.html",
+		options:[
+			["publish","Circulate the news from Paris","The compromise party will look for a man outside the imperial circle. French pressure rises."],
+			["distinguish","Ask Madrid to defend the election","Try to separate the warning against Mattei from the question of recognition. One scrutiny of grace if Toledo trusts you."]
+		]
+	}
+};
+function dispatch1800(s){
+	if(s.over||notes1800?.observing)return null;
+	const silent=s.politics?.rules.power==="Madrid"&&s.politics.rules.pressure===0;
+	for(const [key,item] of Object.entries(DISPATCHES1800)){
+		if(s.ballotNo<item.start||s.ballotNo>item.end||s.flags.dispatches?.[key]||(silent&&key!=="passage"))continue;
+		return {...item,key,caller:s.playerId===item.host?item.alternate:item.host};
+	}
+	return null;
+}
+function answerDispatch1800(choice){
+	const item=dispatch1800(S);
+	if(!item||!item.options.some(o=>o[0]===choice)||S.ap<1||!spendAP())return false;
+	const book=S.flags.dispatches??={};
+	let line;
+	const answer=book[item.key]={choice,after:S.ballotNo};
+	if(choice==="valenti"){
+		modSupport("valenti",2.3);modMomentum("mattei",-1.2);modRelationship("herzan",S.playerId,-.6);
+		modMetric("austrianGrip",-4);
+		line="Several men who might have voted for Mattei will consider Valenti. Herzan closes his door.";
+	}else if(choice==="stall"){
+		modMomentum("mattei",1.6);modMetric("austrianGrip",4);modMetric("frenchAlarm",5);
+		line="Herzan has time to muster his friends. Toledo hears that you put Vienna first.";
+	}else if(choice==="escort"){
+		modMetric("fatigue",-13);modMetric("austrianGrip",9);modMetric("temporal",5);modMomentum("mattei",1.4);
+		line="Officers offer carts and firewood. The price of accepting the emperor’s help is more men at Mattei’s door.";
+	}else if(choice==="ship"){
+		const reserve=S.flags.winterFund;
+		const paid=reserve?.remaining>0;
+		if(paid)reserve.remaining--;else modMetric("fatigue",9);
+		modMetric("austrianGrip",-9);modMetric("compromise",6);
+		const id=book.toledo?.choice==="valenti"?"valenti":"bellisomi";
+		modMomentum(id,1.6);
+		line=(paid?"One instalment of the reserve goes to a shipowner.":"The fires burn low tonight.")+
+			" The men backing "+ID[id].short+" take credit for finding a passage south.";
+	}else if(choice==="publish"){
+		modMetric("frenchAlarm",13);modMetric("compromise",8);modMetric("trust",-5);modSupport("mattei",-1.25);
+		line="Everyone has heard of the French objection. Some men begin looking beyond Mattei. Others wonder who will answer for the indiscretion.";
+	}else{
+		const trusted=book.toledo?.choice==="valenti"||(!book.toledo&&S.metrics.trust>=60);
+		modMetric("frenchAlarm",-10);
+		if(trusted){
+			modMomentum("mattei",1.8);
+			line="Lorenzana remembers your help. He will hold his warning back for one scrutiny. Mattei has a chance if the French threat also subsides.";
+		}else{
+			modMetric("trust",-4);modMomentum("valenti",1.3);
+			line="Lorenzana will defend the College. He will do nothing for Mattei. His secretary asks if you have considered Valenti.";
+		}
+		answer.grace=trusted;
+	}
+	log("<b>"+item.title+".</b> "+esc(line),"deal");
+	return true;
+}
+function warningInForce1800(s){
+	const paper=s.flags.dispatches?.paris;
+	return s.flags.spanishWarning&&!(paper?.grace&&paper.after===s.ballotNo);
+}
+function renderDispatch1800(){
+	const item=dispatch1800(S);
+	if(!item)return;
+	const visitor=ID[item.caller].short;
+	const button=el("button",{type:"button",onclick:()=>{
+		const dealings=S.flags.dispatches;
+		const reminder=item.key==="paris"?(dealings?.toledo?.choice==="valenti"?"You helped Lorenzana with Valenti in December.":dealings?.toledo?"Toledo remembers being made to wait.":S.metrics.trust>=60?"Your good name may persuade Toledo.":"You have little credit in Toledo.")+
+			(dealings?.passage?.choice==="escort"?" The French know you asked for an Austrian escort.":""):"";
+		showModal(item.title,"<p>"+item.text+"</p>"+(reminder?"<p>"+reminder+"</p>":"")+
+			'<p class="dim">This visit is imagined. <a target="_blank" rel="noopener" href="'+item.url+'">In the record</a> · '+item.fact+'</p>',
+			item.options.map(([choice,label,small])=>({label,small,fn:()=>{if(answerDispatch1800(choice))render()}})));
+	}},visitor+" asks for an hour · "+item.title);
+	button.disabled=!S.ap;
+	$("#phaseLabel").appendChild(el("div",null,button));
+}
+function validDispatches1800(data){
+	const book=data.flags.dispatches;
+	if(book===undefined)return true;
+	return isRecord(book)&&Object.entries(book).every(([key,entry])=>{
+		if(!Object.hasOwn(DISPATCHES1800,key)||!isRecord(entry))return false;
+		const item=DISPATCHES1800[key];
+		if(!Number.isInteger(entry.after)||entry.after<item.start||entry.after>item.end||entry.after>data.ballotNo||
+			!item.options.some(o=>o[0]===entry.choice))return false;
+		return entry.choice==="distinguish"?typeof entry.grace==="boolean":entry.grace===undefined;
+	});
+}
 function scoreCandidate(voter,candidate,forecast=false){
 	if(voter.id===candidate.id)return -1e9;
 	let score = candidate.papabile*.72 + (S.support[candidate.id]||0) + (S.momentum[candidate.id]||0)*.55 + S.relationships[voter.id][candidate.id] + profileScore(voter,candidate);
@@ -900,7 +1016,7 @@ function scoreCandidate(voter,candidate,forecast=false){
 	if(candidate.id==="maury"&&S.metrics.frenchAlarm>42)score -= 1.3;
 	if(hasTag(candidate,"Infirm"))score -= Math.max(0,S.metrics.fatigue-30)/26;
 	if(hasTag(candidate,"Elder"))score -= Math.max(0,S.ballotNo-5)*.08;
-	if(S.flags.spanishWarning&&candidate.id==="mattei")score -= 1.8;
+	if(warningInForce1800(S)&&candidate.id==="mattei")score -= 1.8;
 	if(S.flags.herzanForbearance&&candidate.id==="bellisomi")score += .9;
 	if(!forecast)score += (rnd()-.5)*1.05;
 	return score;
@@ -1002,7 +1118,7 @@ function applyVirtualVeto(roll,playerVote=null){
 		}
 	}
 	counts=countRoll(roll);
-	if(counts.mattei>=threshold() && (S.flags.spanishWarning || S.metrics.frenchAlarm>66)){
+	if(counts.mattei>=threshold() && (warningInForce1800(S) || S.metrics.frenchAlarm>66)){
 		let moved=0;
 		for(const v of roll){
 			if(counts.mattei<threshold())break;
@@ -1018,7 +1134,7 @@ function applyVirtualVeto(roll,playerVote=null){
 		if(moved){
 			S.flags.matteiBlocked=true;
 			modMetric("deadlock",7);
-			log(S.flags.spanishWarning?"A warning from Madrid costs Mattei his majority.":"Fear of a French response costs Mattei his majority.","event");
+			log(warningInForce1800(S)?"A warning from Madrid costs Mattei his majority.":"Fear of a French response costs Mattei his majority.","event");
 		}
 	}
 	counts=countRoll(roll);
@@ -1711,6 +1827,7 @@ function render(){
 	$("#dateLabel").innerHTML = `${esc(ballotDate())} · Scrutiny ${toRoman(S.ballotNo+1)} · threshold ${threshold()}`;
 	$("#apwrap").innerHTML = hasArrived(S.playerId)?`<span class="ap">AP ${Array.from({length:3},(_,i)=>`<span class="pip ${i>=S.ap?"spent":""}"></span>`).join("")}</span>`:`<span class="ap">travelling · no vote</span>`;
 	$("#phaseLabel").innerHTML=`<b>${esc(phase.label)}</b> · ${esc(phase.text)}`;
+	renderDispatch1800();
 	renderSupportBrief();
 	renderIntelBrief();
 	renderLog();
@@ -1963,6 +2080,7 @@ function validateVeniceSave(data){
 	if(!finiteMap(data.metrics,metricKeys,[0,100])||!finiteMap(data.support,ids)||!finiteMap(data.momentum,ids))return false;
 	if(!isRecord(data.relationships)||!isRecord(data.destiny)||!finiteMap(data.contingencies,ids,[-1.2,1.2])||!ids.every(id=>finiteMap(data.relationships[id],ids)&&finiteMap(data.destiny[id],ids,[-.5,.5])))return false;
 	if(!isRecord(data.flags)||typeof data.flags.herzanArrived!=="boolean"||!isRecord(data.player)||!isRecord(data.player.objective)||typeof data.player.objective.title!=="string"||typeof data.player.objective.text!=="string"||typeof data.player.objective.kind!=="string")return false;
+	if(!validDispatches1800(data))return false;
 	const terms=data.flags.herzanTerms;
 	if(terms!==undefined){
 		if(!isRecord(terms)||!data.flags.herzanArrived||data.playerId==="herzan"||!Number.isInteger(terms.ballot)||terms.ballot<1||terms.ballot>data.ballotNo)return false;
@@ -2292,7 +2410,7 @@ function runHeadless(seed,playerId,maxBallots=20){
 	}
 	return {seed:S.seed,playerId:S.playerId,winner:S.electedId,papalName:S.papalName,ballots:S.ballotNo,history:S.history.map(h=>({ballot:h.ballot,date:h.date,threshold:h.threshold,electors:h.electors,counts:{...h.counts},roll:h.roll.map(v=>({...v}))})),over:S.over,score:S.over?scoreGame().total:0};
 }
-const VENICE_1800_ENGINE={ELECTORS,ID,initState,conductBallot,runHeadless,activeElectors,threshold,legalCandidateFor,validateBallotRoll,validateVeniceSave,forecastCounts,makeSounding,phaseForState,playerNetworks,networkAccess,networkFit,resolveNetworkAction,resolveWinterSupplies,privateIntention,resolveColloquy,leverageFor,resolveLeverage,resolveHerzanTreatment,alignmentWithPlayer,supportBriefCandidates,positionMetricDetail,portraitFor,axisPosition,choosePapalName,feastName1800,papalNameOptions1800,evaluateObjective,scoreGame,seriesScoreForVerdict,getState:()=>S};
+const VENICE_1800_ENGINE={ELECTORS,ID,initState,conductBallot,dispatch1800,answerDispatch1800,runHeadless,activeElectors,threshold,legalCandidateFor,validateBallotRoll,validateVeniceSave,forecastCounts,makeSounding,phaseForState,playerNetworks,networkAccess,networkFit,resolveNetworkAction,resolveWinterSupplies,privateIntention,resolveColloquy,leverageFor,resolveLeverage,resolveHerzanTreatment,alignmentWithPlayer,supportBriefCandidates,positionMetricDetail,portraitFor,axisPosition,choosePapalName,feastName1800,papalNameOptions1800,evaluateObjective,scoreGame,seriesScoreForVerdict,getState:()=>S};
 if(typeof module!=="undefined")module.exports=VENICE_1800_ENGINE;
 if(typeof window!=="undefined")window.__om=VENICE_1800_ENGINE;
 
@@ -2342,6 +2460,21 @@ const notes1800=globalThis.window?.EOModern?.register({
 if(typeof document!=="undefined")wire();
 /* The directory adds shared controls. A downloaded election also works alone. */
 if(typeof window!=="undefined")window.EOBinding={
+  moment(){
+    pickedId="bellisomi";
+    $("#seedin").value="lagoon-2";
+    $("#modeSelect").value="historical";
+    initState(pickedId,"lagoon-2",{headless:true});
+    conductBallot("valenti");
+    resolveHerzanTreatment(S,"courier");
+    conductBallot("valenti");
+    S.headless=false;
+    $("#screen-select").classList.add("hidden");
+    $("#screen-game").classList.remove("hidden");
+    renderFactionTabs();
+    render();
+    scrollToTop();
+  },
   year:1800, read:()=>S, people:()=>ELECTORS,
   safe:()=>true,
   serialise:()=>JSON.stringify({...S,schemaVersion:SAVE_SCHEMA,rng:null,rngState:S.rng.state,savedAt:Date.now()}),

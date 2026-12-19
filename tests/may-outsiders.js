@@ -9,15 +9,38 @@ const api=loadVariant("may-2025.html",function(){
     function check(b,label){if(!b)throw Error(who+" "+seed+" "+label)}
     newGame(who,seed,"open");
     startDay();
-    const hosts=[who==="parolin"?"pizzaballa":"parolin",who==="erdo"?"sarah":"erdo",who==="tagle"||who==="parolin"?"brenes":"tagle"];
-    const topics=["dip","lit","soc"];
+    // Start with a real connection, then look for colleagues outside his
+    // region who will disagree with each other. Ask a new caller if alone.
+    const me=G.electors[G.player];
+    const ties=G.electors.filter(e=>commonPast(me,e));
+    const options=witnesses(G);
+    const friends=(ties.length?ties:[hostFor(G,2)]).sort((a,b)=>
+      Number(CONSISTORY_OF[b.key]===CONSISTORY_OF[who])-Number(CONSISTORY_OF[a.key]===CONSISTORY_OF[who])||
+      Number(b.tags.some(t=>me.tags.includes(t)))-Number(a.tags.some(t=>me.tags.includes(t)))||a.ix-b.ix);
+    let plan;
+    find:for(const friend of friends)for(const first of options.filter(o=>o.ix===friend.ix)){
+      for(const second of options){
+        const other=G.electors[second.ix];
+        if(other.bloc===friend.bloc||first.topic===second.topic)continue;
+        for(const third of options){
+          const last=G.electors[third.ix];
+          if(last.bloc===friend.bloc||last.bloc===other.bloc||[first.topic,second.topic].includes(third.topic))continue;
+          const views=[friend.lean,other.lean,last.lean];
+          if(Math.max(...views)-Math.min(...views)>=1.6){plan=[first,second,third];break find}
+        }
+      }
+    }
+    if(who==="dolan")plan=["parolin","eijk","tagle"].map((key,i)=>({ix:G.byKey[key].ix,topic:["dip","lit","soc"][i]}));
+    const hosts=plan.map(o=>G.electors[o.ix].key);
+    const topics=plan.map(o=>o.topic);
     const paper=who==="radcliffe"?"dolan":"radcliffe";
     while(G.phase==="act1"){
       const scene=DAYS[G.day-1].scene;
       while(G.slot<G.slots){
         let before=G.slot;
         const k=G.accounts.length;
-        if(k<3&&scene==="gc"){
+        if(!ties.length&&visitor(G)&&G.day===2)answerVisit(2);
+        else if(k<3&&scene==="gc"){
           const ix=G.byKey[hosts[k]].ix;
           if(!G.interventions[topics[k]])actIntervene(topics[k]);
           else if(G.trust[ix]<1.8)actSeek(ix);
@@ -34,6 +57,7 @@ const api=loadVariant("may-2025.html",function(){
       doAction(scene==="seal"?"enter":"endday");
     }
     check(G.accounts.length===3&&broadHearing(G),"three witnesses");
+    check(G.accounts.some(a=>knownWitness(G,G.electors[a.ix])),"no personal connection");
     if(save)loadCode(saveCode());
     // Same show of hands as the first-evening button, followed by the usual schedule.
     doAction("votenow");
@@ -58,7 +82,7 @@ const api=loadVariant("may-2025.html",function(){
     check(G.over,"no result");
     const valid=G.ballots.filter(b=>!b.void);
     check(valid.at(-1).counts[G.pope]>=valid.at(-1).threshold,"illegal winner");
-    return {who,seed,winner:G.electors[G.pope].key,counts:valid.map(b=>b.counts[G.player]),listeners:G.hearing?.listeners};
+    return {who,seed,hosts,topics,winner:G.electors[G.pope].key,counts:valid.map(b=>b.counts[G.player]),listeners:G.hearing?.listeners};
   }
   function limits(){
     newGame("dolan","questions","historical");

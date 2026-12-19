@@ -819,6 +819,7 @@ DATA.sources = {
     "Richard of Capua's Normans forced the approaches; one tradition names Robert Guiscard's guarantee. The game stages Richard.",
     "Everything sourced only to Benzo (his assemblies, the nicknames, the Byzantine envoys, Godfrey's alleged bribe) is tagged as Benzo-only where it appears.",
     "The three hundred pounds of silver for Sant'Angelo is Bonizo's partisan figure, not an audited account.",
+    "Treccani, Eliseo (Dizionario Biografico degli Italiani), on the bishop of Mantua, the council and the judgement for Alexander II. The choice of how to protect the meeting and the replies of the bishops are invented.",
     "The exact civil date of the Mantua council is reported inconsistently; the game uses the secure description Pentecost 1064.",
     "Counterfactual candidates, support estimates, private conversations and alternative outcomes are modelled. No individual roll survives for 1061."
   ]
@@ -1868,14 +1869,49 @@ const ENGINE = (() => {
         } }]});
       return;
     } else if(stg===2){
-      push({ id:"man2", title:"The tumult", tag:"R", setpiece:"mantua",
-        body:"Accounts report an armed disturbance by supporters of Cadalus during the council. Your guards must keep the session in order without making "+S.papalName+" appear dependent on force.",
-        choices:[{ id:"hold", label:"Hold the doors, hold the session", detail:"", fx(){
+      const envoy=S.lettersSent.includes("god")||S.flags.godfreyLetters;
+      const record=S.lettersSent.includes("ger")||S.flags.burchard==="clean";
+      push({ id:"man2", title:"The tumult", tag:"M", setpiece:"mantua",
+        body:"Voices in the porch. A bishop says there are armed men among them. Must "+S.papalName+" stay in his chair while you clear the doors? At Mantua the bishops recognised Alexander II and condemned Cadalus. The exchange at the door and your alternatives here are imagined.",
+        choices:[{ id:"hold", label:"Hold the doors, hold the session", detail:"Rely on your guards, your support in Rome and Duke Godfrey. A scuffle at the doors will damage your case.", fx(){
+          S.flags.tumult="hold";
           const c = check(S.pillars.sword/2 + S.pillars.rome/4 + S.npc.godfrey/3 + 20, [], "The tumult");
-          if(c.tier!=="fail"){ S.flags.mantuaScore+=14; log("The guards hold the entrances and the pope remains in place while the disturbance is dispersed. Several undecided bishops take his composure as evidence of authority.","R"); }
+          if(c.tier!=="fail"){ S.flags.mantuaScore+=14; log("The guards hold the entrances and the pope remains in place while the disturbance is dispersed. Several undecided bishops take his composure as evidence of authority.","M"); }
           else { S.flags.mantuaScore-=8; S.integrity=clamp(S.integrity-2,0,100); log("The session breaks up and the pope is moved to the sacristy for safety. Order returns, but reports of the disorder weaken the council's authority.","M"); }
           S.flags.mantuaStage=3; mantuaStage();
-        } }]});
+        } },{
+          id:"recess",label:"Adjourn and take the names of the bishops still present",
+          detail:record?"The German bishops already have an account of the election. Most will return.":"The roads are open. Some bishops will go home with the question still unanswered.",
+          fx(){
+            S.flags.tumult="recess";
+            S.flags.mantuaScore+=record?9:-4;
+            pillar("decree",5);
+            log("The bishops walk out in pairs. No sword is drawn. "+(record?"Your earlier report circulates among the German clergy. Most are back in their places when the bells ring.":"Three benches are almost empty when the meeting resumes. Your account of the election will never reach the men who left."),"M");
+            S.flags.mantuaStage=3; mantuaStage();
+          }
+        },{
+          id:"parley",label:"Send two bishops to hear the men outside",
+          detail:(envoy?"Godfrey knows your claim and will send an escort. ":"You have no letter from Godfrey. ")+"A hearing may settle the dispute. It also lets the men from Parma accuse you in public.",
+          fx(){
+            S.flags.tumult="parley";
+            const c=check(S.npc.godfrey/2+S.integrity/3+15,envoy?[{label:"The duke has your account",v:18}]:[],"The delegation");
+            const heard=["high","pass"].includes(c.tier);
+            S.flags.mantuaScore+=heard?19:-12;
+            pillar("crown",heard?6:-5);
+            log(heard?"The two bishops return with a written petition. The men in the porch have dispersed. Even some of Parma’s friends agree to hear the council out.":"Your envoys bring the loudest accuser into the hall. He demands to know who paid for the soldiers. The bishops shout one another down.","M");
+            S.flags.mantuaStage=3; mantuaStage();
+          }
+        },{
+          id:"escort",label:"Take the pope out by the sacristy",
+          detail:"Keep him safe. The court’s men will finish the business without him and take the credit.",
+          fx(){
+            S.flags.tumult="escort";
+            S.flags.mantuaScore+=5;
+            pillar("crown",10);pillar("decree",-10);
+            log(S.papalName+" is safe. When the bishops send out their account of the meeting, it is the royal envoy’s name that heads the page.","M");
+            S.flags.mantuaStage=3; mantuaStage();
+          }
+        }]});
       return;
     } else {
       const ms = S.flags.mantuaScore;

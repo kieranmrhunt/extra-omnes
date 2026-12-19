@@ -1637,6 +1637,16 @@ function autoAccessionChoice(S){
 	if(accessionUrge(S,S.playerId)>9)return {act:"accede",target:A.leaderId};
 	return null;
 }
+// Replay the two reconstructed written scrutinies. Stop before the first
+// public voice. Everything from here, including leaving the room, is playable.
+function morning1458(){
+	const s=initState("borgia","siena-1","historical");
+	for(const roll of [HIST_SCRUTINY_1,HIST_SCRUTINY_2]){
+		while(s.pending)resolveDecision(s,autoChoiceFor(s));
+		beginScrutiny(s,[roll[s.playerId]]);
+	}
+	return s;
+}
 function runHeadless(seed,playerId,mode,maxBallots){
 	const S=initState(playerId||"mella",seed||"audit",mode||"open");
 	const limit=Math.min(maxBallots||MAX_SCRUTINIES,MAX_SCRUTINIES);
@@ -3026,7 +3036,7 @@ const ACCESSION_1458_ENGINE={
 	hashSeed:hashSeed,nextRand:nextRand,pureRand:pureRand,clamp:clamp,
 	initState:initState,queueDecision:queueDecision,decisionSpec:decisionSpec,resolveDecision:resolveDecision,
 	autoChoiceFor:autoChoiceFor,performAction:performAction,ACTIONS:ACTIONS,
-	invite1458,sponsors1458,beginScrutiny:beginScrutiny,validatePlayerPicks:validatePlayerPicks,
+	morning1458,invite1458,sponsors1458,beginScrutiny:beginScrutiny,validatePlayerPicks:validatePlayerPicks,
 	startAccession:startAccession,stepAccession:stepAccession,stageAccessionChoice:stageAccessionChoice,
 	accessionTargets:accessionTargets,accessionEligible:accessionEligible,accessionUrge:accessionUrge,autoAccessionChoice:autoAccessionChoice,
 	accessionCounteroffer:accessionCounteroffer,answerCounteroffer:answerCounteroffer,
@@ -3051,6 +3061,13 @@ if(typeof window!=="undefined"){window.__om=ACCESSION_1458_ENGINE}
 /* The directory adds shared controls. A downloaded election also works alone. */
 if(typeof window!=="undefined")window.EOBinding={
   year:1458, read:()=>UI.state, people:()=>ELECTORS,
+  moment:()=>{
+    resetTransientUI();
+    UI.selected="borgia";UI.mode="historical";
+    UI.savedHere=false;UI.saveFailed=false;
+    UI.state=morning1458();showGame();renderAll();
+    document.querySelector(".accession-panel")?.scrollIntoView({block:"center"});
+  },
   safe:()=>!UI.modalTimer,
   serialise:()=>JSON.stringify(UI.state),
   restore:()=>{document.getElementById("continuebtn").click()},

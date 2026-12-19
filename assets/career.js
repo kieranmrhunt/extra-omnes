@@ -150,6 +150,12 @@ function opening(c){
     ${!c.choices.some((_,i)=>B.possible(s,i))?'<button data-go="neutral">Make no promises</button>':""}${longFinale()}`;
 }
 function audience(){
+  const men=B.callers(s),family=B.familyPetition(s);
+  if(men.length>1||family)return `<p>Several petitions for the last hour before chapel. There is time to hear just one. Anyone you turn away will speak against ${idName(s.focus)}.</p>
+    ${men.map(v=>`<button class="option" data-go="answer" data-i="1" data-who="${v}">Receive ${idName(v)}<span>Speak for ${idName(s.debts[v])}. ${esc(relationship(v))}. One hour.</span></button>`).join("")}
+    ${family?`<button class="option" data-go="answer" data-who="family" ${s.money<150?"disabled":""}>Summon the family notaries<span>Defend ${family}. Reassure the College about your family’s claims. One hour and 150 ducats.</span></button>`:""}
+    <button class="option" data-go="answer" data-who="none">Keep both hours for the election<span>Break your word to ${men.map(idName).join(" and ")}.</span></button>
+    <small>This clash is imagined. <a target="_blank" rel="noopener" href="https://ora.ox.ac.uk/objects/uuid%3A5c8b67df-2fea-4104-baae-c3fbf5adb096">Fellows on Borgia’s households and clients</a></small>`;
   return `<p>${idName(s.caller)} wants the hour you owe him. Will you use it to canvass for ${idName(s.debts[s.caller])}?</p>
     ${attitude(s.caller)}
     <button class="option" data-go="answer" data-i="1">Give him the hour<span>Gain his trust and an ally.</span></button><button class="option" data-go="answer" data-i="0">Send him away<span>Break with him. He’ll speak against your candidate.</span></button>`;
@@ -262,7 +268,7 @@ function chapterHeading(c,page){
     where=page.place+" · "+page.date+(String(page.date).includes(page.year)?"":" "+page.year);
     extra=page.number+" of "+page.total;
   }else if(phase==="caller"){
-    title="An old debt";
+    title=B.callers(s).length>1||B.familyPetition(s)?"The same hour twice":"An old debt";
   }else if(phase==="canvass"){
     title="Ballot "+(s.rounds.length+1)+" of 5";
     extra=(s.hours?s.hours+(s.hours===1?" hour":" hours")+" left · ":"")+Math.ceil(s.roll.length*2/3)+" needed";
@@ -323,7 +329,7 @@ document.addEventListener("click",async e=>{
   else if(op==="settle"){if(!B.lastOffers(s).length)return;bookmark();if(!B.compromise(s,$("settlement").value,b.dataset.kind)){points.pop();return}}
   else if(op==="advance"){if(!B.advance(s))return;bookmark()}
   else if(op==="interlude"){if(!B.decide(s,i))return;visit="";bookmark()}
-  else if(op==="answer")B.answer(s,i===1);
+  else if(op==="answer"){if(!B.audience(s,b.dataset.who||(i===1?s.caller:"none")))return}
   else if(op==="visit"){if(!B.action(s,$("visit").value,$("cause").value,b.dataset.kind))return}
   else if(op==="vote"){if(!B.cast(s,$("vote").value))return;if(s.stage!=="verdict")bookmark()}
   else if(op==="replay"){

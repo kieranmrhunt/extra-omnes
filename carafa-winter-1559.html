@@ -77,7 +77,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
  <header class="mast"><a class="backlink" href="index.html" aria-label="Back to the conclave directory">← Directory</a><span class="crossmark">✠</span><h1>The Carafa Winter</h1><button id="helpbtn" aria-label="How to play">?</button><button id="savebtn">Save</button><button id="exportbtn">Export chronicle</button><div class="date" id="daylabel"></div></header>
  <nav class="mobile-tabs" id="mobiletabs" role="tablist" aria-label="Conclave panels"><button id="tab-chapel" type="button" role="tab" aria-selected="true" aria-controls="centercol" data-panel="centercol">Chapel</button><button id="tab-position" type="button" role="tab" aria-selected="false" aria-controls="rightcol" data-panel="rightcol">Position</button><button id="tab-college" type="button" role="tab" aria-selected="false" aria-controls="leftcol" data-panel="leftcol">College</button></nav>
  <div class="col" id="leftcol" role="tabpanel" aria-labelledby="tab-college"><div class="colhead"><span>The Sacred College</span></div><div id="roster"></div></div>
- <div class="col mobile-active" id="centercol" role="tabpanel" aria-labelledby="tab-chapel"><div class="colhead"><span>The Chapel</span><span id="apwrap"></span></div><div id="crisisbrief" class="crisis-brief"></div><div id="log"></div><div id="actionbar"><div class="acts"><button id="a-sound">Sound the benches</button><button id="a-colloquy">Private colloquy</button><button id="a-articles" hidden>Offer articles</button><button id="a-caucus">Caucus a faction</button><button id="a-address">Address the College</button><button id="a-crown">Crown channel</button><button id="a-security">Night business</button><button id="a-devotion">Devotions / mercy</button><button id="a-direct">Release adherents</button><button id="a-acclaim">Attempt acclamation</button></div><button id="scrutinybtn" class="primary">Proceed to scrutiny</button></div></div>
+ <div class="col mobile-active" id="centercol" role="tabpanel" aria-labelledby="tab-chapel"><div class="colhead"><span>The Chapel</span><span id="apwrap"></span></div><div id="crisisbrief" class="crisis-brief"></div><div id="log"></div><div id="actionbar"><div class="acts"><button id="a-sound">Sound the benches</button><button id="a-colloquy">Private colloquy</button><button id="a-articles" hidden>Offer articles</button><button id="a-caucus">Caucus a faction</button><button id="a-address">Address the College</button><button id="a-crown">Crown channel</button><button id="a-security">Night business</button><button id="a-devotion">Devotions / mercy</button><button id="a-direct">Release adherents</button><button id="a-acclaim">Attempt acclamation</button><button id="a-pardon" hidden>A pardon for Rome</button><button id="a-repeat" hidden>Repeat my paper</button></div><button id="scrutinybtn" class="primary">Proceed to scrutiny</button></div></div>
  <div class="col" id="rightcol" role="tabpanel" aria-labelledby="tab-position"><div class="colhead"><span>Your Eminence</span></div><div id="playerbrief" class="player-brief"></div><button class="meter metric-button" id="metric-heat" type="button"><div class="lb"><span>Guarantee / simony heat</span><span id="heatval"></span></div><div class="bar"><div class="fill heat" id="heatbar"></div></div></button><button class="meter metric-button" id="metric-taint" type="button"><div class="lb"><span>Doctrinal suspicion</span><span id="taintval"></span></div><div class="bar"><div class="fill heresy" id="taintbar"></div></div></button><button class="meter metric-button" id="metric-integrity" type="button"><div class="lb"><span>Integrity</span><span id="intval"></span></div><div class="bar"><div class="fill int" id="intbar"></div></div></button><button class="meter metric-button" id="metric-security" type="button"><div class="lb"><span>Conclave security</span><span id="secval"></span></div><div class="bar"><div class="fill sec" id="secbar"></div></div></button><button class="meter metric-button" id="metric-peril" type="button"><div class="lb"><span>Carafa peril</span><span id="perilval"></span></div><div class="bar"><div class="fill peril" id="perilbar"></div></div></button><div id="cashrow"></div><button class="sidebtn" id="crownbtn">Crowns &amp; factions</button><button class="sidebtn" id="marketbtn">Banchi &amp; rumours</button><button class="sidebtn" id="sourcebtn">Historical note</button><hr style="border:0;border-top:1px solid var(--line);margin:.7rem 0"><div class="colhead"><span>Scrutiny Board</span></div><div class="board" id="board"></div><hr style="border:0;border-top:1px solid var(--line);margin:.7rem 0"><div class="colhead"><span>Faction Pulse</span><span class="mono dim">inferred</span></div><div id="factionboard" class="faction-board"></div><hr style="border:0;border-top:1px solid var(--line);margin:.7rem 0"><div class="colhead"><span>Guarantees</span></div><div id="ledger"></div></div>
 </section>
 <div id="ceremony" class="hidden"><div class="over" id="cer-over"></div><h2 id="cer-title"></h2><div class="dim" id="cer-sub"></div><div class="tallyzone" id="tallyzone"></div><div class="tallyzone" id="acczone"></div><div class="smoke" id="smokestage"><div class="chimney"></div></div><div class="cer-controls" id="cer-controls"></div></div>
@@ -294,7 +294,7 @@ function setMobilePanel1559(panelId,moveToTop=false){
 	if(moveToTop&&mobile)settleGameAtTop1559();
 }
 function start(){if(!picked)return;HEADLESS=false;const seed=$('#seedin').value.trim()||String(Math.floor(Math.random()*1e9));S=initState(picked,seed,$('#modeSelect').value);$('#screen-select').classList.add('hidden');$('#screen-game').classList.remove('hidden');setMobilePanel1559('centercol');log(`<b>Paul IV is dead.</b> Rome has torn down his arms, burned the Inquisition palace, and dragged prisoners into daylight. Now ${present().length} cardinals enter enclosure. You are <b>${BY_ID[picked].name}</b>.`,'holy');if(!hasArrived(picked))log(`<b>${BY_ID[picked].short}</b> is still travelling to Rome. Until you enter, you may observe the opening rounds but cannot act or vote.`,'event');openingEvents();renderAll()}
-function openingEvents(){queueEvent('The Capitulation','<p>After the reading of the bull against buying votes, you’re asked to sign the electoral capitulation. It commits the next pope to reform and to continuing the Council of Trent. How much detail do you want in writing?</p>',[{label:'Insist on a firm commitment to reform',sub:'Gain integrity and the goodwill of the reformers',fn:()=>{S.integrity=clamp(S.integrity+3,0,100);for(const id of present())if(BY_ID[id].reform>.65)S.R[id][S.playerId]+=0.35;log('Your insistence on reform goes down well with the stricter cardinals.','holy')}},{label:'Leave the details to the new pope',sub:'Win favour with the more ambitious cardinals',fn:()=>{for(const id of present())if(BY_ID[id].ambition>=4)S.R[id][S.playerId]+=0.25;log('You sign. The new pope will have considerable latitude.','') }}]);queueEvent('Morone Released','<p>The College orders <b>Morone</b>’s release and upholds his right to sit. He offers to withdraw all the same. Will you speak in his defence?</p>',[{label:'Defend Morone’s right',sub:'Gain support among moderates at the risk of suspicion',fn:()=>{S.boost.morone=(S.boost.morone||0)+0.8;S.taint+=2;for(const id of present()){if(BY_ID[id].reform>.75)S.R[id][S.playerId]-=0.2;else S.R[id][S.playerId]+=0.15}log('You defend Morone’s place in the College. The Inquisition men store the fact for later.','event')}},{label:'Say nothing',sub:'Avoid attracting the Holy Office’s attention',fn:()=>log('Morone keeps his seat. You leave his defence to others.','')}]);showEvents()}
+function openingEvents(defer=false){queueEvent('The Capitulation','<p>After the reading of the bull against buying votes, you’re asked to sign the electoral capitulation. It commits the next pope to reform and to continuing the Council of Trent. How much detail do you want in writing?</p>',[{label:'Insist on a firm commitment to reform',sub:'Gain integrity and the goodwill of the reformers',fn:()=>{S.integrity=clamp(S.integrity+3,0,100);for(const id of present())if(BY_ID[id].reform>.65)S.R[id][S.playerId]+=0.35;log('Your insistence on reform goes down well with the stricter cardinals.','holy')}},{label:'Leave the details to the new pope',sub:'Win favour with the more ambitious cardinals',fn:()=>{for(const id of present())if(BY_ID[id].ambition>=4)S.R[id][S.playerId]+=0.25;log('You sign. The new pope will have considerable latitude.','') }}]);queueEvent('Morone Released','<p>The College orders <b>Morone</b>’s release and upholds his right to sit. He offers to withdraw all the same. Will you speak in his defence?</p>',[{label:'Defend Morone’s right',sub:'Gain support among moderates at the risk of suspicion',fn:()=>{S.boost.morone=(S.boost.morone||0)+0.8;S.taint+=2;for(const id of present()){if(BY_ID[id].reform>.75)S.R[id][S.playerId]-=0.2;else S.R[id][S.playerId]+=0.15}log('You defend Morone’s place in the College. The Inquisition men store the fact for later.','event')}},{label:'Say nothing',sub:'Avoid attracting the Holy Office’s attention',fn:()=>log('Morone keeps his seat. You leave his defence to others.','')}]);if(!defer)showEvents()}
 const openingEventsCore=openingEvents;
 openingEvents=function(){
 	if(!hasArrived(S.playerId)){renderAll();settleGameAtTop1559();return}
@@ -367,8 +367,9 @@ function renderActions(){
   const active=!S.over&&canCampaign(S.playerId);
   const articles=$('#a-articles');
   articles.hidden=S.mode!=='open';
-  articles.disabled=S.ap<=0||!availableArticles1559().length;
-  articles.textContent='Offer articles · '+Object.keys(S.flags.articles||{}).length+'/3';
+  const canAmend=redrafts1559().length;
+  articles.disabled=S.ap<=0||!availableArticles1559().length&&!canAmend;
+  articles.textContent=(canAmend?'Revise':'Offer')+' articles · '+Object.values(S.flags.articles||{}).filter(a=>a.agreed).length+'/3';
   const actionIds=['a-sound','a-colloquy','a-caucus','a-address','a-crown','a-security','a-devotion','a-acclaim'];
   actionIds.forEach(id=>$('#'+id).disabled=!active||S.ap<=0);
   const cells=availableCells1559(),devotion=$('#a-devotion');
@@ -380,6 +381,11 @@ function renderActions(){
   const adherents=supportersForPlayer1559(),pending=S.playerDirective&&!S.playerDirective.used&&S.playerDirective.ballot===S.scrutinies.length+1;
   $('#a-direct').disabled=!active||S.ap<=0||!adherents.length||pending;
   $('#a-direct').textContent=pending?'Adherents released to '+BY_ID[S.playerDirective.candidateId].short:'Release adherents'+(adherents.length?' · '+adherents.length:'');
+  const pardon=$('#a-pardon');
+  pardon.hidden=S.playerId!=='ccarafa'||S.stage<10||S.over;
+  pardon.disabled=!pardonChoice1559(false);
+  pardon.textContent=S.flags.intercession?(S.flags.intercession.agreed?'Pardon promised':'Pardon refused'):'A pardon for Rome';
+  $('#a-repeat').hidden=!repeatable1559();
   $('#scrutinybtn').disabled=!!S.over;
   let text=(S.stage>=9?'Proceed to decisive scrutiny ':'Proceed to scrutiny ')+rn(S.scrutinies.length+1);
   if(!canVote(S.playerId))text='Observe scrutiny '+rn(S.scrutinies.length+1)+' without your vote';
@@ -464,7 +470,39 @@ function availableArticles1559(){
   if(S.mode!=='open'||S.over||!canCampaign(S.playerId))return [];
   const p=S.flags.articles||{};
   if(Object.keys(p).length>=3||Object.values(p).filter(a=>a.stage===S.stage).length>=2)return [];
-  return BLOC_ORDER_1559.filter(b=>!p[b]&&!p[OPPOSITE1559[b]]&&voters().some(id=>id!==S.playerId&&hearsArticle1559(b,id)));
+  return BLOC_ORDER_1559.filter(b=>b!==S.flags.amendment?.lost&&!p[b]&&!p[OPPOSITE1559[b]]&&voters().some(id=>id!==S.playerId&&hearsArticle1559(b,id)));
+}
+// A party that refuses once has one alternative text. It requires the
+// public withdrawal of a signed clause. The slighted bench cannot return.
+const ALTERNATIVES1559={
+  carafa:'Carry the family’s title deeds to the dean for safekeeping.',
+  reform:'Let three independent auditors open the accounts of Paul IV.',
+  france:'Take a French memorial to the council before setting a date.',
+  spain:'Invite Spanish bishops to advise on the place of meeting.',
+  farnese:'Protect the clerks’ pensions for a year after the election.',
+  italian:'Require the legates to consult the cities on new taxes.'
+};
+function redrafts1559(){
+  const p=S.flags.articles;
+  if(S.mode!=='open'||S.over||!p||S.flags.amendment||!canCampaign(S.playerId)||
+      Object.values(p).filter(a=>a.stage===S.stage).length>=2)return [];
+  const possible=[];
+  for(const [who,term] of Object.entries(p)){
+    if(term.agreed||!voters().some(id=>id!==S.playerId&&hearsArticle1559(who,id)))continue;
+    for(const lost of Object.keys(p))if(p[lost].agreed)possible.push({who,lost});
+  }
+  return possible;
+}
+function amend1559(who,lost){
+  if(!redrafts1559().some(a=>a.who===who&&a.lost===lost)||!spend())return false;
+  const p=S.flags.articles;
+  S.flags.amendment={who,lost,stage:S.stage};
+  delete p[lost];
+  p[who]={stage:S.stage,agreed:true};
+  for(const v of present())if(v!==S.playerId&&hearsArticle1559(lost,v))S.R[v][S.playerId]-=.8;
+  changeMetric('heat',3);
+  log('<b>'+BLOC_LABEL_1559[who]+' sign the revised articles.</b> '+ALTERNATIVES1559[who]+' '+BLOC_LABEL_1559[lost]+' withdraw. Their friends hear how you struck out their clause.','deal');
+  return true;
 }
 function offerArticle1559(bloc){
   if(!availableArticles1559().includes(bloc)||!spend())return false;
@@ -475,7 +513,7 @@ function offerArticle1559(bloc){
   const p=S.flags.articles||={};
   p[bloc]={stage:S.stage,agreed};
   changeMetric('heat',2);
-  log('<b>'+BLOC_LABEL_1559[bloc]+'</b> · '+ARTICLES1559[bloc]+' '+(agreed?'They sign.':'They decline. The other signatures now carry only local weight.'),agreed?'deal':'event');
+  log('<b>'+BLOC_LABEL_1559[bloc]+'</b> · '+ARTICLES1559[bloc]+' '+(agreed?'They sign.':'They decline. The surviving signatures carry only local weight. A fresh draft would cost a signature.'),agreed?'deal':'event');
   if(Object.keys(p).length===3&&Object.values(p).every(a=>a.agreed)){
     S.flags.compactStage=S.stage;
     log('Three benches allow your name to go round with the articles. The paper will be withdrawn after this scrutiny. Each man still writes his own ballot.','deal');
@@ -498,13 +536,21 @@ function paperWeight1559(v){
 }
 function askArticles1559(){
   const p=S.flags.articles||{};
-  const past=Object.keys(p).map(b=>BLOC_LABEL_1559[b]+(p[b].agreed?' signed':' refused')).join(' · ');
+  const amendment=S.flags.amendment;
+  const past=Object.keys(p).map(b=>'<p><b>'+BLOC_LABEL_1559[b]+(p[b].agreed?' signed':' refused')+'</b> · '+
+    (amendment?.who===b?ALTERNATIVES1559[b]:ARTICLES1559[b])+'</p>').join('')+
+    (amendment?'<p>'+BLOC_LABEL_1559[amendment.lost]+' withdrew after the amendment.</p>':'');
   const choices=availableArticles1559().map(b=>({
     label:BLOC_LABEL_1559[b]+' · '+Math.round(articleChance1559(b)*100)+'%',
     sub:ARTICLES1559[b]+(OPPOSITE1559[b]?' Rules out '+BLOC_LABEL_1559[OPPOSITE1559[b]]+'.':''),
     fn:()=>{offerArticle1559(b);renderAll()}
   }));
-  openModal('Articles for a compromise','<p>The future of the Carafa family and the council divided the College. In this imagined bargain, three benches can put your name forward together for one scrutiny.</p><p>One action per offer. Three offers in all, at most two before each vote. A refusal leaves you with the support of individual signatories only.</p>'+past,choices);
+  for(const {who,lost} of redrafts1559())choices.push({
+    label:'Amend for '+BLOC_LABEL_1559[who]+' · lose '+BLOC_LABEL_1559[lost],
+    sub:ALTERNATIVES1559[who]+' They sign. The other bench leaves for good. One hour and 3 heat.',
+    fn:()=>{amend1559(who,lost);renderAll()}
+  });
+  openModal('Articles for a compromise','<p><a href="https://www.csun.edu/~hcfll004/1559_Firmano.html" target="_blank" rel="noopener">Firmano’s diary</a> records the reading of the articles on 8 September. This private draft is imagined.</p><p>Three signatures put your name before the College for one scrutiny. Spend one hour per approach, twice at most between votes. If refused, you can redraft once by sacrificing a signature. You will need a replacement.</p>'+past,choices);
 }
 // No repeat deputation without another count and fresh evidence of support.
 function caucusRecord1559(bloc,id){
@@ -579,6 +625,78 @@ function reviewPlayerBallot1559(picks){
 		{label:picks.length?'Cast the sealed ballot':'Cast the blank ballot',sub:picks.length?picks.map(id=>BY_ID[id].short).join(' · '):'Record no candidate names.',fn:()=>runScrutiny(picks)},
 		{label:'Change the ballot',sub:'Return to the filterable candidate list.',fn:holdScrutiny}
 	],{noClose:true});
+}
+// Firmano records the intercession on the way to the chapel. In the game
+// the player can bring the petition early, before he knows who will win.
+function pardonChoice1559(withFarnese){
+  const cost=withFarnese?2:1;
+  if(S.over||S.playerId!=='ccarafa'||![10,11].includes(S.stage)||S.flags.intercession||
+    !canCampaign(S.playerId)||S.ap<cost||typeof withFarnese!=='boolean'||
+    withFarnese&&!canCampaign('rfarnese'))return null;
+  const chance=clamp(.18+.035*rel('medici',S.playerId)-S.heat/500+
+    (withFarnese ? .54+.035*rel('rfarnese',S.playerId) : 0),.05,.94);
+  return {cost,chance};
+}
+function intercede1559(withFarnese){
+  const terms=pardonChoice1559(withFarnese);
+  if(!terms)return false;
+  for(let i=0;i<terms.cost;i++)spend();
+  const agreed=mulberry32(hashSeed(S.seed+':intercession'))()<terms.chance;
+  S.flags.intercession={stage:S.stage,withFarnese,agreed};
+  if(agreed){
+    changeMetric('integrity',4);
+    S.R.rfarnese[S.playerId]+=.5;
+    log('<b>Medici promises a pardon</b> for the Romans who attacked the Inquisition. He must still win the election before he can grant it.','holy');
+  }else{
+    S.R.medici[S.playerId]-=.7;changeMetric('carafaPeril',4);
+    log('Medici is unwilling to promise anything more. The failed appeal puts your family’s own settlement under strain.','event');
+  }
+  return true;
+}
+function askPardon1559(){
+  const choices=[];
+  for(const joint of [false,true]){
+    const terms=pardonChoice1559(joint);
+    if(terms)choices.push({
+      label:joint?'Go with Ranuccio Farnese':'Ask Medici alone',
+      sub:(joint?'Two hours':'One hour')+' · '+Math.round(terms.chance*100)+'% chance of a promise',
+      fn:()=>{intercede1559(joint);renderAll()}
+    });
+  }
+  if(!choices.length)return;
+  openModal('A pardon for Rome',
+    '<p>The Romans who attacked the Holy Office in August still face punishment. Medici has spoken of protecting your family. Will you also ask him to spare the rioters?</p>'+
+    '<p>Only one approach. If he refuses, your family’s peril rises by four. '+(!canCampaign('rfarnese')?'Ranuccio is unavailable.':S.ap<2?'Too late to fetch Ranuccio.':'')+'</p>'+
+    '<p class="dim"><a href="https://www.csun.edu/~hcfll004/1559_Firmano.html" target="_blank" rel="noopener">Firmano</a> records Carafa and Ranuccio Farnese asking together on the way to the chapel. The game lets you approach Medici earlier.</p>',choices);
+}
+// Repeat a paper only on the player's instructions. Eight short is
+// already close here, because the ordinary accessus can start that early.
+function repeatable1559(){
+  const last=S.scrutinies.at(-1);
+  if(S.over||!last||S.stage>=9||S.stage!==last.stage+1||last.confirmatory||
+    !canVote(S.playerId)||!last.votes[S.playerId]||S.flags.compactStage===S.stage||
+    Math.max(0,...Object.values(last.final))>=last.threshold-3)return false;
+  return last.submittedPlayerVote.every(canBeElected);
+}
+function repeatPaper1559(){
+  if(!repeatable1559())return false;
+  const P=beginScrutiny(S.scrutinies.at(-1).submittedPlayerVote);
+  if(Math.max(0,...Object.values(P.running))>=P.threshold-8){
+    if(HEADLESS)resolveScrutiny(P,null);
+    else showCeremony(P);
+    return "live";
+  }
+  resolveScrutiny(P,null);
+  if(HEADLESS)headlessAdvance();
+  else afterScrutiny();
+  return "quiet";
+}
+function askRepeat1559(){
+  if(!repeatable1559())return;
+  const last=S.scrutinies.at(-1),names=last.submittedPlayerVote.map(id=>BY_ID[id].name);
+  const body='<p>Send in '+(names.length?'<b>'+names.join(', ')+'</b> again':'another blank paper')+' and let the clerk read you the totals. Give up any unused hours.</p>'+
+    '<p>No public accession from you in a quiet count. If anyone is within eight votes of election, you will see the count and can still rise. The usual visits, letters and illnesses follow.</p>';
+  openModal('Repeat your last paper?',body,[{label:'Repeat and hear the totals',fn:repeatPaper1559},{label:'Stay in the cells'}]);
 }
 function holdScrutiny(){
 	if(S.over)return;if(!canVote(S.playerId)){runScrutiny([]);return}
@@ -1165,6 +1283,13 @@ function validateSavedState1559(data){
   if(p!==undefined&&(data.mode!=='open'||!savedRecord1559(p)||Object.keys(p).length>3||
     Object.keys(p).some(b=>!BLOC_ORDER_1559.includes(b)||p[OPPOSITE1559[b]]||!savedRecord1559(p[b])||
       typeof p[b].agreed!=='boolean'||!Number.isInteger(p[b].stage)||p[b].stage<0||p[b].stage>data.stage)))return false;
+  const plea=data.flags.intercession;
+  if(plea!==undefined&&(!savedRecord1559(plea)||data.playerId!=='ccarafa'||![10,11].includes(plea.stage)||plea.stage>data.stage||
+      typeof plea.withFarnese!=='boolean'||typeof plea.agreed!=='boolean'))return false;
+  const amended=data.flags.amendment;
+  if(amended!==undefined&&(!savedRecord1559(amended)||!p||!BLOC_ORDER_1559.includes(amended.who)||
+    !BLOC_ORDER_1559.includes(amended.lost)||p[amended.lost]||!p[amended.who]?.agreed||
+    p[amended.who].stage!==amended.stage||OPPOSITE1559[amended.who]===amended.lost))return false;
   if(data.flags.compactStage!==undefined&&(!p||Object.keys(p).length!==3||Object.values(p).some(a=>!a.agreed)||
     data.flags.compactStage!==Math.max(...Object.values(p).map(a=>a.stage))))return false;
   if(data.flags.hearings!==undefined&&!savedRecord1559(data.flags.hearings))return false;
@@ -1209,23 +1334,60 @@ function bind(){
 	$('#select-search').addEventListener('input',renderSelect);$('#select-bloc').addEventListener('change',renderSelect);
 	const mobileTabs=[...document.querySelectorAll('#mobiletabs [role="tab"]')];mobileTabs.forEach(function(tab,index){tab.addEventListener('click',()=>setMobilePanel1559(tab.dataset.panel,true));tab.addEventListener('keydown',function(event){if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();let next=index;if(event.key==='ArrowLeft')next=(index+mobileTabs.length-1)%mobileTabs.length;if(event.key==='ArrowRight')next=(index+1)%mobileTabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=mobileTabs.length-1;mobileTabs[next].focus();setMobilePanel1559(mobileTabs[next].dataset.panel)})});if(typeof matchMedia==='function'){const mobileQuery=matchMedia('(max-width:760px)');if(typeof mobileQuery.addEventListener==='function')mobileQuery.addEventListener('change',()=>setMobilePanel1559(MOBILE_PANEL_1559))}setMobilePanel1559(MOBILE_PANEL_1559);
 	$('#startbtn').addEventListener('click',start);$('#resumeBtn').addEventListener('click',resumeGame1559);$('#briefbtn').addEventListener('click',manual);$('#rulesbtn').addEventListener('click',manual);$('#helpbtn').addEventListener('click',manual);
-	$('#a-sound').addEventListener('click',actSound1559);$('#a-colloquy').addEventListener('click',actColloquy);$('#a-articles').addEventListener('click',askArticles1559);$('#a-caucus').addEventListener('click',actCaucus1559);$('#a-address').addEventListener('click',actAddress);$('#a-crown').addEventListener('click',actCrown);$('#a-security').addEventListener('click',actSecurity);$('#a-devotion').addEventListener('click',actDevotion);$('#a-direct').addEventListener('click',actDirectSupport1559);$('#a-acclaim').addEventListener('click',actAcclaim);$('#scrutinybtn').addEventListener('click',holdScrutiny);
+	$('#a-sound').addEventListener('click',actSound1559);$('#a-colloquy').addEventListener('click',actColloquy);$('#a-articles').addEventListener('click',askArticles1559);$('#a-caucus').addEventListener('click',actCaucus1559);$('#a-address').addEventListener('click',actAddress);$('#a-crown').addEventListener('click',actCrown);$('#a-security').addEventListener('click',actSecurity);$('#a-devotion').addEventListener('click',actDevotion);$('#a-direct').addEventListener('click',actDirectSupport1559);$('#a-acclaim').addEventListener('click',actAcclaim);$('#scrutinybtn').addEventListener('click',holdScrutiny);$('#a-repeat').addEventListener('click',askRepeat1559);$('#a-pardon').addEventListener('click',askPardon1559);
 	$('#metric-heat').addEventListener('click',()=>openMetric1559('heat'));$('#metric-taint').addEventListener('click',()=>openMetric1559('taint'));$('#metric-integrity').addEventListener('click',()=>openMetric1559('integrity'));$('#metric-security').addEventListener('click',()=>openMetric1559('security'));$('#metric-peril').addEventListener('click',()=>openMetric1559('carafaPeril'));
 	$('#crownbtn').addEventListener('click',openCrowns);$('#marketbtn').addEventListener('click',openMarket);$('#sourcebtn').addEventListener('click',sourceNote);$('#savebtn').addEventListener('click',saveGame1559);$('#exportbtn').addEventListener('click',exportChronicle);$('#exportend').addEventListener('click',exportChronicle);
 	if(loadGame1559())$('#resumeBtn').classList.remove('hidden');
 	if(SAVE_READ_ERROR_1559)setTimeout(()=>toast('The saved conclave could not be read. It remains in this browser.'),0);
 }
 function headlessAdvance(){const last=S.scrutinies[S.scrutinies.length-1];log(`<b>Scrutiny ${rn(last.number)}.</b> No election; ${last.threshold} votes were required.`,'scrut');aiPolitics();illness();S.stage++;applyHistoricalAttendance();S.ap=3;for(const id of present())S.cards[id].fatigue=clamp(S.cards[id].fatigue+0.15+(S.stage>=7?0.35:0)+(BY_ID[id].health<=2?0.18:0),0,5);changeMetric('heat',-2);changeMetric('taint',-1);normaliseState();if(S.stage>11&&!S.over)forceSettlement()}
+// Reconstruct the challenge by answering the actual opening questions
+// and taking each ordinary count. No position is written into the tally.
+function christmasMorning1559(seed="door-1"){
+  const before=HEADLESS;
+  HEADLESS=true;Q.length=0;
+  try{
+    S=initState("ccarafa",seed,"historical");
+    openingEventsCore(true);
+    for(;;){
+      while(Q.length){
+        const ev=Q.shift(),options=ev.choices;
+        // Sign with reservations, avoid public homages and back Cesi
+        // on Christmas Eve. Leave unsolicited introductions unanswered.
+        if(options?.length)options.at(-1).fn?.();
+        normaliseState();
+      }
+      if(S.over||S.stage>=10)break;
+      runScrutiny([]);
+      if(S.over)break;
+      headlessAdvance();
+      stageEvents();queueIncomingColloquy1559();
+    }
+    if(S.over||!canCampaign(S.playerId))throw Error('Christmas challenge did not reach the morning scrutiny.');
+    log('<b>25 December · A game of two scrutinies.</b> Ten blank papers have kept you free. Yesterday you spoke for Cesi. Now Medici has another chance. He had '+(S.lastFinal.medici||0)+' on the last count. Ask for a pardon for the Romans before you elect him.','scrut');
+    log('Firmano describes Carlo Carafa at the door asking the cardinals to wait until morning. Here you may choose to hurry them instead. <a href="https://www.csun.edu/~hcfll004/1559_Firmano.html" target="_blank" rel="noopener">Read the diary</a>.','holy');
+    return S;
+  }finally{HEADLESS=before}
+}
+function startChristmas1559(){
+  HEADLESS=false;
+  christmasMorning1559();
+  picked=S.playerId;
+  $('#modeSelect').value=S.mode;$('#seedin').value=S.seed;
+  $('#screen-select').classList.add('hidden');
+  $('#screen-game').classList.remove('hidden');
+  setMobilePanel1559('centercol');renderAll();
+}
 function serialisableScrutiny(P){return {number:P.number,stage:P.stage,votes:P.votes,tally:P.tally,final:P.final,accessions:P.accessions,threshold:P.threshold,electors:P.electors,elected:P.elected||null,submittedPlayerVote:P.submittedPlayerVote,acclamationSupporters:P.acclamationSupporters||[],confirmatory:!!P.confirmatory}}
 function runHeadless(seed='carafa-1559',playerId='medici',options={}){const previousHeadless=HEADLESS;HEADLESS=true;Q.length=0;S=initState(playerId,seed,options.mode);const maxRounds=Number.isInteger(options.maxRounds)?options.maxRounds:16;log(`<b>Paul IV is dead.</b> ${present().length} electors open the conclave.`,'holy');let rounds=0;while(!S.over&&rounds++<maxRounds){const picks=canVote(playerId)?chooseBallot(playerId):[];runScrutiny(picks);if(S.over)break;headlessAdvance()}if(!S.over){S.stage=12;forceSettlement()}const result={seed:S.seed,playerId,winner:S.electedId,electedId:S.electedId,unresolved:S.unresolved,finalSettlement:S.finalSettlement,ballots:S.scrutinies.length,scrutinies:S.scrutinies.map(serialisableScrutiny),finalElectors:voters().length,finalThreshold:threshold(),metrics:{heat:S.heat,taint:S.taint,integrity:S.integrity,security:S.security,carafaPeril:S.carafaPeril},rngState:S.rng.state};HEADLESS=previousHeadless;return result}
-const CARAFA_1559_ENGINE={ELECTORS,POWERS,initState:(playerId,seed,options={})=>{HEADLESS=!!options.headless;S=initState(playerId,seed,options.mode);return S},getState:()=>S,beginScrutiny:(playerPicks)=>beginScrutiny(playerPicks),playerAccede,resolveScrutiny,runScrutiny,runHeadless,present,voters,canVote,canBeElected,threshold,collectCellPapers1559,applyHistoricalAttendance,normaliseState,validateSavedState:validateSavedState1559,serialiseState:serialiseState1559,seriesScore1559,workingAffinity1559,factionSnapshot1559,metricDetail1559,forecastTally1559,makeSounding1559,refineSounding1559,moroneVindication1559,personalObligationStatus1559,personalUndertakingChance1559,recordPersonalUndertaking1559,incomingColloquyCandidate1559,queueIncomingColloquy1559,tournonCrisis1559,caucusAccess1559,resolveCaucus1559,petitionCaucus1559,offerArticle1559,availableArticles1559,articleChance1559,canCampaign,supportersForPlayer1559,supportDirectionChance1559,resolveSupportDirection1559,acclamationReadiness1559,pressChance1559,nightDisparageRisk1559,resolveNightDisparage1559,settlementPlan1559,aiPolitics1559:aiPolitics,headlessAdvance1559:headlessAdvance,ceremonyOrder1559,ceremonyTiming1559,objective1559:objective,feastDay1559,regnalOptions1559,endGame1559Regnal,portraitFor1559};
+const CARAFA_1559_ENGINE={ELECTORS,POWERS,initState:(playerId,seed,options={})=>{HEADLESS=!!options.headless;S=initState(playerId,seed,options.mode);return S},getState:()=>S,beginScrutiny:(playerPicks)=>beginScrutiny(playerPicks),playerAccede,resolveScrutiny,runScrutiny,runHeadless,present,voters,canVote,canBeElected,threshold,collectCellPapers1559,applyHistoricalAttendance,normaliseState,validateSavedState:validateSavedState1559,serialiseState:serialiseState1559,seriesScore1559,workingAffinity1559,factionSnapshot1559,metricDetail1559,forecastTally1559,makeSounding1559,refineSounding1559,moroneVindication1559,personalObligationStatus1559,personalUndertakingChance1559,recordPersonalUndertaking1559,incomingColloquyCandidate1559,queueIncomingColloquy1559,tournonCrisis1559,caucusAccess1559,resolveCaucus1559,petitionCaucus1559,offerArticle1559,availableArticles1559,articleChance1559,amend1559,redrafts1559,repeatable1559,repeatPaper1559,pardonChoice1559,intercede1559,christmasMorning1559,canCampaign,supportersForPlayer1559,supportDirectionChance1559,resolveSupportDirection1559,acclamationReadiness1559,pressChance1559,nightDisparageRisk1559,resolveNightDisparage1559,settlementPlan1559,aiPolitics1559:aiPolitics,headlessAdvance1559:headlessAdvance,ceremonyOrder1559,ceremonyTiming1559,objective1559:objective,feastDay1559,regnalOptions1559,endGame1559Regnal,portraitFor1559};
 if(typeof window!=='undefined'){window.CARAFA_1559_ENGINE=CARAFA_1559_ENGINE;window.__om=Object.assign(window.__om||{},CARAFA_1559_ENGINE)}
 if(typeof module!=='undefined'&&module.exports)module.exports=CARAFA_1559_ENGINE;
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind()}
 
 /* The directory adds shared controls. A downloaded election also works alone. */
 if(typeof window!=="undefined")window.EOBinding={
-  year:1559, read:()=>S, people:()=>ELECTORS,
+  year:1559, read:()=>S, people:()=>ELECTORS, moment:startChristmas1559,
   safe:()=>!MODALS.length&&!S.queue?.length&&!S.pendingScrutiny,
   serialise:()=>JSON.stringify(serialiseState1559()),
   restore:()=>{resumeGame1559()},

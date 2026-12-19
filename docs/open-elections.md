@@ -37,12 +37,12 @@ These runs kept the plan fixed and changed the opening. They measure the success
 
 The plan uses undertakings to the Curia, Spain and the Italian courts. It then asks other men for support. On the same 120 openings per month, the earlier version produced 110 wins in September and 120 in October. The revised version gave 28 and 49. Declining callers and skipping all private visits left every one of these bids short in both months. Run `node tests/autumn-outsiders.js --all` for the active plan on `choir-0` through `choir-29`.
 
-In May 2025 the first twenty `choir` seeds gave Tagle nine wins, Radcliffe and Brenes four each, Sarah and Bychok two each, and Dolan none. Run `node tests/may-outsiders.js --study` to repeat those 120 elections.
+In May 2025 the first twenty `choir` seeds gave Tagle nine wins, Radcliffe five, Brenes four, Sarah and Bychok two each, and Dolan none. Run `node tests/may-outsiders.js --study` to repeat those 120 elections. A [second test](turning-points.md#what-happened-in-play) uses private introductions instead.
 
 ### Replaying Dolan’s election
 
 1. Choose **22 April**, **Open** and seed `aula-267`. Play Dolan.
-2. Speak on peace and diplomacy. Seek out Parolin until he knows you well, then ask him to speak on that subject. Do the same with Erdő on liturgy and tradition and Tagle on social justice. Fill gaps outside the hall at the coffee bar.
+2. Speak on peace and diplomacy. Seek out Parolin until he knows you well, then ask him to speak on that subject. Do the same with Eijk on liturgy and tradition and Tagle on social justice. Eijk and Dolan received their red hats on the same day. Fill gaps outside the hall at the coffee bar.
 3. Use the remaining meetings to speak on your own topics while the chair still allows it. Give an interview when offered. Otherwise keep silence if ambition reaches two and work the coffee bar when it is lower. Leave optional questions alone.
 4. Urge a vote on the first evening and write Radcliffe’s name on each paper. At the first dinner let Parolin speak. Leave the other meal actions unused. Accept if elected.
 5. Play the same opening without asking Parolin to speak at dinner. Parolin wins instead. Dolan receives no votes on any of the four counts.

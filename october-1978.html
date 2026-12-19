@@ -160,7 +160,7 @@ header .date{margin-left:auto;text-align:right;font-family:var(--mono);font-size
 .actions button.primary{grid-column:1/-1}
 #supper{border-left:3px solid var(--gold);padding:.55rem .75rem;background:var(--gold-soft);margin-top:.55rem}
 #supper p{margin:0;font-family:var(--serif);line-height:1.35}
-#supper button{margin-top:.45rem;width:100%}
+#supper button,#interview button{margin-top:.45rem;width:100%}
 .ap{font-family:var(--mono);font-size:.74rem;color:var(--paper-dim);letter-spacing:.04em}
 .pip{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gold);margin-left:4px;box-shadow:0 0 6px rgba(205,168,95,.5)}
 .pip.spent{background:#3a3744;box-shadow:none}
@@ -413,6 +413,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div class="colhead"><span>The Sistine Chapel</span><span id="apwrap"></span></div>
 		<div id="log"></div>
 		<div id="supper" hidden aria-live="polite"></div>
+		<div id="interview" hidden aria-live="polite"></div>
 		<div class="actions">
 			<button id="actSound" title="Ask one elector for a fallible, dated indication of his present lean">Sound out an elector</button>
 			<button id="actNetwork" title="Choose a cause, approach a faction or network, and make a tailored case">Work a network</button>
@@ -882,6 +883,8 @@ function baseUtility(voter,cand){
 	if(visit?.backed===cand&&utilityBallotNo()===3&&vTags.has(visit.network))u+=3.5;
 	const supper=S.flags.supper;
 	if(supper && cand===supper.id && utilityBallotNo()===5 && vTags.has(supper.network))u+=4;
+	const conversation=S.flags.interview;
+	if(conversation?.id===cand&&utilityBallotNo()===conversation.after+1)u+=interviewEffect1978(conversation,c,vTags);
 	const heard=S.player.assurances?.[cand];
 	if(heard){
 		let support=0;
@@ -913,6 +916,7 @@ function ballotScore(voter,cand,ballotNo){return baseUtility(voter,cand)+ballotN
 function activeCandidatePool1978(playerVote){
 	const required=new Set([notes1978?.observing?null:S.playerId,playerVote,S.player.transferTo,"siri","benelli","wojtyla","colombo","pignedoli","lorscheider"].filter(Boolean));
 	if(S.flags.visit?.backed&&utilityBallotNo()===3)required.add(S.flags.visit.backed);
+	if(S.flags.interview?.after===utilityBallotNo()-1)required.add(S.flags.interview.id);
 	for(const a of S.politics?.appeals||[])required.add(a.target);
 	if(S.flags.supper && [5,6].includes(utilityBallotNo()))required.add(S.flags.supper.id);
 	for(const [id,appeal] of Object.entries(S.flags.appeals||{}))if(appeal.ballot===utilityBallotNo())required.add(id);
@@ -968,6 +972,11 @@ function runBallot(playerVote){
 		const {id}=S.flags.supper;
 		const before=S.history[3].counts[id]||0, now=counts[id]||0;
 		log(`<b>The name from supper.</b> ${esc(ID[id].short)} had ${before} on Sunday and has ${now} this morning. ${now>before?"You have a gain to build on.":"Your case has yet to carry the room."}`,"event");
+	}
+	const interview=S.flags.interview;
+	if(interview?.after===hist.ballot-1){
+		const id=interview.id;
+		log("<b>After your conversation.</b> "+esc(ID[id].short)+" went from "+(previousHistory.counts[id]||0)+" to "+(counts[id]||0)+". Only the total is known.","event");
 	}
 	const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
 	const leader=sorted[0];
@@ -1108,7 +1117,7 @@ function doFloat(){
 		{cause:true,promote:true,exclude:e=>S.player.withdrawn&&e.id===S.playerId});
 }
 function doDiscourage(){if(!actionEnabled())return;pickCardinal("Discourage which rival?",id=>{if(!spendAP())return;const caught=rnd()<(.25 + S.metrics.exposure/220 - S.metrics.discretion/300 - (notes1978?.difficulty(S)||0));S.visibility[id]-=caught?.5:1.5;S.momentum[id]-=caught?.2:1.3;adjustMetric("exposure",caught?9:4);if(caught){S.relationships[id][S.playerId]-=1.0;notes1978?.remember(S,id,"exposed")}log(caught?`Your doubts about <b>${esc(ID[id].short)}</b> are traced back to you. The rival is bruised, but so are you.`:`A careful objection lands against <b>${esc(ID[id].short)}</b>. Nobody knows it began with you; everyone repeats it by dinner.`,caught?"event":"deal");renderAll()},{exclude:e=>e.id===S.playerId})}
-function doRest(){if(!actionEnabled())return;if(!spendAP())return;adjustMetric("fatigue",-9);adjustMetric("exposure",-6);adjustMetric("trust",3);const e=ID[S.playerId];if(e.tags.includes("Religious")||e.tags.includes("Pastor"))adjustMetric("stature",1.5);log(`You withdraw to prayer and rest. In this conclave a man who stops talking sometimes becomes more credible.`,"holy");renderAll()}
+function doRest(){if(!actionEnabled())return;if(!spendAP())return;adjustMetric("fatigue",-9);adjustMetric("exposure",-6);adjustMetric("trust",3);const e=ID[S.playerId];if(e.tags.includes("Religious")||e.tags.includes("Pastor"))adjustMetric("stature",1.5);log(`You withdraw to prayer and rest. In this conclave a man who stops talking sometimes becomes more credible.`,"holy");if(!S.headless)renderAll()}
 function doTransfer(){if(!actionEnabled())return;if(S.player.withdrawn){toast("Your support has already been transferred.");return}pickCardinal("Transfer your support to…",id=>{if(!spendAP())return;S.player.withdrawn=true;S.player.withdrawnAtBallot=S.ballotNo;S.player.transferTo=id;S.transfers[S.playerId]=id;S.visibility[S.playerId]-=4;S.visibility[id]+=2.2;S.momentum[id]+=1.8;adjustMetric("trust",6);adjustMetric("exposure",-8);log(`You signal that your own candidacy should not block <b>${esc(ID[id].short)}</b>. Your votes, such as they are, now have somewhere to go.`,"deal");renderAll()},{exclude:e=>e.id===S.playerId})}
 function topPreference(voter){let best=null,score=-1e9;for(const e of ELECTORS){const u=voterUtility(voter,e.id);if(u>score){score=u;best=e.id}}return best}
 function fearLine(voter,pref){const v=ID[voter], p=ID[pref];if(pref==="siri")return "a rollback of the Council";if(pref==="benelli")return "another factional administrator";if(pref==="wojtyla")return "Cold War risk and unknown Roman governance";if(p.country!=="Italy"&&v.country==="Italy")return "the end of Italian habit";if(p.tags.includes("Curia")&&!v.tags.includes("Curia"))return "too much palace government";return "a choice without enough peace behind it"}
@@ -1319,6 +1328,139 @@ function visitDecision1978(host,button,finish){
 		openModal("On the stairs",`<p>${esc(visitRequest1978(v))}</p><p>${v.check?esc(soundingSummary(v.check)):"This conversation is imagined. A second opinion may be as fallible as the first."}</p>`,choices);
 	});
 }
+// This encounter follows a public count. Its subject comes from the
+// player's supper choice or the best placed alternative on scrutiny V.
+function caller1978(s,id){
+	const men=["wyszynski","konig","willebrands","krol"].filter(x=>x!==s.playerId&&x!==id);
+	if(id==="wojtyla"&&men.includes("wyszynski"))return "wyszynski";
+	return men[Math.floor(keyedUnit(s.seed,"visitor",id)*men.length)];
+}
+function willing1978(s,e){
+	const chance=hasTag(e,"Reluctant") ? .18 : e.age>75 ? .43 : .75;
+	return s.playerId===e.id||keyedUnit(s.seed,"willing",e.id)<chance;
+}
+function thirdName1978(s){
+	const after=s.ballotNo;
+	if(s.over||![4,5].includes(after)||s.flags.interview)return null;
+	const id=s.flags.supper?.id||(after===5&&sortedCountEntries(s.lastCounts)
+		.find(([x])=>!["siri","benelli"].includes(x)&&!(x===s.playerId&&s.player.withdrawn))?.[0]);
+	if(!id||id===s.playerId&&s.player.withdrawn)return null;
+	const caller=caller1978(s,id);
+	return {id,caller,after};
+}
+function conversation1978(event,player){
+	const e=ID[event.id], own=e.id===player, visitor=ID[event.caller].short;
+	const ministry={
+		hume:"Only two years ago Hume exchanged the abbey of Ampleforth for Westminster. Would the cardinals entrust Rome to a Benedictine so new to a diocese?",
+		wojtyla:"In Kraków, Wojtyła has worked under a Communist government. Some bishops hope he will speak for them. Others worry about the consequences for their own dioceses.",
+		colombo:"Milan has already given the Church one pope in living memory. Colombo’s friends are unsure whether he would accept the burden.",
+		willebrands:"Willebrands has both the see of Utrecht and the work of Christian unity in Rome to attend to. The men who admire him are reluctant to lose him."
+	};
+	const question=own?"If the vote should turn your way, would you accept?":
+		"Would "+e.short+" accept? What would he do with the office?";
+	const text=visitor+" draws you aside. "+question+" "+(ministry[e.id]||
+		(hasTag(e,"Pastor")?"The bishops who run dioceses want to hear about his work at home.":
+		hasTag(e,"Curia")?"The men in Rome know him. What would a bishop with a thousand parishes make of him?":"There are men at this table who have never heard him preach."));
+	return {text,options:[
+		["burden",own?"Say you would accept in obedience":"Ask him privately if he will serve",
+			own?"The undecided may take you seriously. You risk appearing eager.":
+			"An encouraging word helps with the uncommitted. A reluctant answer could empty the table."],
+		...(own?[["decline","Ask to be spared","Your name stays on the ballot. A few friends may look elsewhere, but you quiet talk of ambition."]]:[]),
+		["parish","Talk about life in a diocese","Make the case to pastors. A record of diocesan work carries weight. Some men in the Curia will take offence."],
+		["council","Give bishops a greater say through the Synod","Win a hearing from advocates of Vatican II. Men concerned about discipline want clear limits."],
+		["east","Consult the local bishops before talking to Communist governments","Stand by the bishops behind the Iron Curtain. You could make the diplomats’ job harder."],
+		["channels","Keep the negotiations in Rome","Argue for a direct channel to governments. Some of the bishops living under them fear being bypassed."]
+	]};
+}
+function interview1978(choice){
+	const event=thirdName1978(S);
+	if(!event||!conversation1978(event,S.playerId).options.some(o=>o[0]===choice)||!actionEnabled()||!spendAP())return false;
+	const e=ID[event.id], own=e.id===S.playerId;
+	const offer=S.flags.interview={...event,choice};
+	let answer;
+	if(choice==="burden"){
+		const willing=willing1978(S,e);
+		offer.willing=willing;
+		adjustMetric("exposure",own?6:2);
+		answer=own?"You say you would accept if elected. The hesitation at the table subsides, though you notice who is listening.":
+			willing?e.short+" will not run away from a duty. The men who feared a refusal return to the discussion.":
+			e.short+" asks you to spare him. Some of the men go off to look for another candidate. He remains eligible.";
+	}else if(choice==="decline"){
+		offer.willing=false;
+		adjustMetric("exposure",-7);
+		adjustMetric("trust",3);
+		answer="Your visitor agrees to speak of someone else. At least one man who had doubts about your motives offers you his hand.";
+	}else if(choice==="parish"){
+		adjustMetric("curiaConfidence",-3);
+		answer=hasTag(e,"Pastor")?"The bishops recognise the daily work you describe. A Roman asks who will run the offices.":
+			"Your listener asks for an example from a parish. You can make only a modest case.";
+	}else if(choice==="council"){
+		adjustMetric("conciliarConfidence",5);
+		answer="The bishops interested in the Council want to hear more. A neighbour asks how far one synod should bind the next.";
+	}else if(choice==="east"){
+		adjustMetric("coldWarRisk",5);
+		answer="The Polish benches are listening. Someone asks who can keep the talks going if a government refuses to deal with its bishops.";
+	}else{
+		adjustMetric("coldWarRisk",-5);
+		answer="The diplomats welcome a direct channel. Some bishops wonder what Rome might concede in their absence.";
+	}
+	notes1978?.remember(S,event.caller,choice==="channels"?"refused":"discreet");
+	log("<b>"+esc(ID[event.caller].short)+" on "+esc(e.short)+".</b> "+esc(answer),"deal");
+	return true;
+}
+function audience1978(a){
+	return ({burden:"Bridge",decline:"Bridge",parish:"Pastor",council:"Conciliar",east:"SufferingChurch",channels:"Ostpolitik"})[a.choice];
+}
+function interviewEffect1978(a,candidate,tags){
+	const affected=tags.has(audience1978(a));
+	switch(a.choice){
+		case "decline":case "burden":return (a.willing?1:-1)*(affected?3.8:.9);
+		case "parish":return affected?(hasTag(candidate,"Pastor")?4.8:1.4):tags.has("Curia")?-1.2:0;
+		case "council":return affected?(candidate.profile.vatican2>.5?4.8:3):tags.has("Doctrine")?-1.25:0;
+		case "east":return affected||tags.has("AntiCommunist")?(candidate.profile.antiCommunism>.5?5:3):tags.has("Ostpolitik")?-2.2:0;
+		case "channels":return affected||tags.has("Curia")?3.9:tags.has("SufferingChurch")?-2.6:0;
+	}
+}
+function showInterview1978(){
+	const event=thirdName1978(S);
+	if(!event)return;
+	const {text,options}=conversation1978(event,S.playerId);
+	const link=(title,url)=>'<a href="'+url+'" target="_blank" rel="noopener">'+title+'</a>';
+	const evidence=link("Wojtyła’s recollection","https://www.vatican.va/content/john-paul-ii/en/speeches/1998/october/documents/hf_jp-ii_spe_19981016_xx-pontificate.html")+
+		" · "+link("Bishops at Vatican II","https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_decree_19651028_christus-dominus_en.html")+
+		" · "+link("Wyszyński and Rome","https://www.cambridge.org/core/journals/church-history/article/diplomatic-relations-between-poland-and-the-holy-see-and-the-vaticans-ostpolitik-from-the-perspective-of-cardinal-stefan-wyszynski-primate-of-poland-19481981/FFE51F5CC9F89D956808883C94F59F37");
+	openModal(ID[event.caller].short+" asks about "+ID[event.id].short,
+		'<p>'+esc(text)+'</p><p class="callout">This conversation is imagined. In 1998 John Paul II recalled Wyszyński urging him on 16 October to accept if elected. A private answer carries no obligation.</p>'+
+		'<p>'+evidence+'</p>',options.map(([key,label,sub])=>({label,sub,fn:()=>{
+			if(interview1978(key)){renderAll();$("#ballotBtn").focus()}
+		}})));
+}
+function renderInterview1978(){
+	const host=$("#interview");
+	const event=thirdName1978(S);
+	host.innerHTML="";
+	host.hidden=!event;
+	if(!event)return;
+	const button=el("button",{type:"button",onclick:showInterview1978},
+		ID[event.caller].short+" asks about "+(event.id===S.playerId?"your intentions":ID[event.id].short)+" · 1 conversation");
+	button.disabled=!actionEnabled();
+	host.appendChild(button);
+}
+function validInterview1978(s){
+	const a=s.flags.interview;
+	if(a===undefined)return true;
+	if(!isRecord(a)||![4,5].includes(a.after)||a.after>s.ballotNo||!Object.hasOwn(ID,a.id)||["siri","benelli"].includes(a.id))return false;
+	const caller=caller1978(s,a.id);
+	if(a.caller!==caller||s.flags.supper&&a.id!==s.flags.supper.id||!s.flags.supper&&a.after===4)return false;
+	if(!s.flags.supper){
+		// An elector can withdraw after this visit, even on the same turn.
+		const ranking=sortedCountEntries(s.history[4].counts).map(([id])=>id).filter(id=>!["siri","benelli"].includes(id));
+		if(a.id!==ranking[0]&&!(s.player.withdrawn&&ranking[0]===s.playerId&&a.id===ranking[1]))return false;
+	}
+	if(!conversation1978(a,s.playerId).options.some(o=>o[0]===a.choice))return false;
+	if(a.choice==="burden")return a.willing===willing1978(s,ID[a.id]);
+	return a.choice==="decline"?a.willing===false:a.willing===undefined;
+}
 function supperDecision(){
 	const host=$("#supper"), offer=S.flags.supper;
 	host.innerHTML="";
@@ -1435,6 +1577,7 @@ function renderMeters(){
 }
 function renderBoard(){
 	supperDecision();
+	renderInterview1978();
 	const b=$("#board");
 	if(!S.history.length){
 		b.innerHTML=`<div class="threshold">Election threshold: <b>${THRESHOLD}</b> votes from 111 electors.</div><div class="board-note">No scrutiny has been held yet. Aggregate counts will appear here; identity-level simulated ballots remain sealed until the election ends.</div>`;
@@ -1568,6 +1711,8 @@ function support1978(state){
 	const {visit,supper}=state.flags;
 	if(visit?.backed===winner)check(3,visit.network);
 	if(supper?.id===winner)check(5,supper.network);
+	const interview=state.flags.interview;
+	if(interview?.id===winner&&interview.willing!==false)check(interview.after+1,audience1978(interview));
 	const n=reached.size,margin=(last?.counts[winner]||0)-THRESHOLD;
 	const kingmaker=player!==winner&&(n>=2||n===1&&margin===0);
 	const reason=kingmaker?(n===1?"One elector you approached":n+" electors you approached")+" backed "+ID[winner].short+" on the next scrutiny and on the winning ballot. "+(margin===0?"He needed every vote.":"He finished "+margin+" above the threshold."):"";
@@ -1687,6 +1832,7 @@ function validateSavedState(data){
 		const h=data.history[i];
 		if(!isRecord(h)||h.ballot!==i+1||!savedRollIsValid(h.roll)||!countsMatchRoll(h.counts,h.roll))return false;
 	}
+	if(!validInterview1978(data))return false;
 	if(data.history.length){const last=data.history[data.history.length-1];if(!savedRollIsValid(data.lastRoll)||!countsMatchRoll(data.lastCounts,data.lastRoll)||ids.some(id=>last.roll[id]!==data.lastRoll[id]))return false}
 	else if(data.lastRoll!==null||!isRecord(data.lastCounts)||Object.keys(data.lastCounts).length)return false;
 	if(data.over){
@@ -1735,7 +1881,7 @@ function runNeutralHeadless(seed,maxBallots=20){
 }
 function startGame(){if(!pickedId)return;initState(pickedId,$("#seedin").value.trim()||Math.floor(Math.random()*1e9),{mode:$("#modeSelect").value});$("#screen-select").classList.add("hidden");$("#screen-game").classList.remove("hidden");renderAll();if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo({top:0,left:0})}
 function boot(){renderSelect();$("#startbtn").onclick=startGame;$("#resumeBtn").onclick=resumeGame;if(hasSave())$("#resumeBtn").classList.remove("hidden");$("#helpSelect").onclick=openManual;$("#manualBtn").onclick=openManual;$("#saveBtn").onclick=saveGame;$("#actSound").onclick=doSound;$("#actNetwork").onclick=doNetwork;$("#actFloat").onclick=doFloat;$("#actDiscourage").onclick=doDiscourage;$("#actRest").onclick=doRest;$("#actTransfer").onclick=doTransfer;$("#worldBtn").onclick=showWorld;$("#ballotBtn").onclick=runBallotModal;$("#rosterSearch").addEventListener("input",renderRoster);$("#again").onclick=()=>location.reload();$("#exportLog").onclick=exportChronicle;}
-const OCTOBER_1978_ENGINE={ELECTORS,ID,THRESHOLD,initState,runBallot,runHeadless,runNeutralHeadless,topPreference,voterUtility,baseUtility,ballotScore,legalCandidateFor,papalNameForState,feastName1978,validateSavedState,makeSounding,answerVisit1978,playerNetworks,sharedNetworks,profileAlignment,currentProgrammeFit,networkAccess,workNetwork,promoteName1978,promotion1978,sortedCountEntries,portraitFor,scoreGame,seriesScoreForVerdict,axisPosition,selectionHook1978,activeCandidatePool1978,getState:()=>S};
+const OCTOBER_1978_ENGINE={ELECTORS,ID,THRESHOLD,initState,runBallot,runHeadless,runNeutralHeadless,topPreference,voterUtility,baseUtility,ballotScore,legalCandidateFor,papalNameForState,feastName1978,validateSavedState,makeSounding,answerVisit1978,thirdName1978,interview1978,playerNetworks,sharedNetworks,profileAlignment,currentProgrammeFit,networkAccess,workNetwork,promoteName1978,promotion1978,sortedCountEntries,portraitFor,scoreGame,seriesScoreForVerdict,axisPosition,selectionHook1978,activeCandidatePool1978,getState:()=>S};
 if(typeof module!=="undefined")module.exports=OCTOBER_1978_ENGINE;
 if(typeof window!=="undefined")window.__om=OCTOBER_1978_ENGINE;
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();}
@@ -1791,6 +1937,23 @@ const notes1978=globalThis.window?.EOModern?.register({
 });
 /* The directory adds shared controls. A downloaded election also works alone. */
 if(typeof window!=="undefined")window.EOBinding={
+  moment(){
+    pickedId="hume";
+    $("#seedin").value="outsider-127";
+    $("#modeSelect").value="historical";
+    initState(pickedId,"outsider-127",{headless:true});
+    // Two failed approaches to the Curia before the third gets a hearing.
+    for(const pair of [["Pastor","Bridge"],["English","Young"],["Elder","Curia"],["Curia","Curia"]]){
+      for(const group of pair)workNetwork(group,"world",pickedId);
+      doRest();
+      runBallot("benelli");
+    }
+    S.headless=false;
+    $("#screen-select").classList.add("hidden");
+    $("#screen-game").classList.remove("hidden");
+    renderAll();
+    window.scrollTo({top:0,left:0});
+  },
   year:1978, read:()=>S, people:()=>ELECTORS,
   safe:()=>true,
   serialise:()=>JSON.stringify({...S,schemaVersion:SAVE_SCHEMA,savedAt:Date.now(),rngState:S.rng.state,rng:undefined}),

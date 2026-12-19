@@ -14,7 +14,7 @@ function run(player,seed,mode,month,style,trace=false){
   if(s.phase==="scene"){
    const picks=style==="broker"?(sep?[0,0,1,0]:[2,0,0,0]):(sep?[2,2,0,2]:[0,style==="terms"?0:1,2,2]);
    const path=G.current(s).options;
-   const choice=[picks[s.scene]??2,0,1,2].find(i=>path[i]&&path[i].cost<=s.money);
+   const choice=[style==="seconds"&&G.secondNames(s)?3:picks[s.scene]??2,0,1,2].find(i=>path[i]&&path[i].cost<=s.money);
    record(path[choice].title);assert(G.resolve(s,choice));
   }else if(s.phase==="audience"){
    if(s.appeal){const choice=style==="pass"?"decline":"promise";record("reply",choice);assert(G.reply(s,choice))}
@@ -34,6 +34,7 @@ function run(player,seed,mode,month,style,trace=false){
    assert(G.finishVisits(s));
   }else if(s.phase==="ballot"){
     let paper=[...new Set([...(style==="broker"?[target]:style==="terms"?["amboise"]:[]),...s.promises.filter(p=>p.kind==="paper"&&!p.status).map(p=>p.id),"amboise","riario"])].filter(v=>v!==player).slice(0,Math.min(G.cap(s),style==="broker"?3:1));
+    if(style==="seconds"&&s.rounds.length===1&&s.seconds)paper=s.seconds.men.slice();
     record("paper",paper);assert(G.vote(s,paper));record("counts",s.rounds.at(-1).counts)
   }else if(s.phase==="count")assert(G.next(s));else throw Error(s.phase);
  }

@@ -2178,7 +2178,7 @@ const WITNESSES1492=[
   ["giuliano","sforza","borgia"]
 ];
 function witnessOptions1492(S){
-  if(!S.playerId||S.over||S.day>2||S.pendingScrutiny||!S.oathSworn||S.flags.guaranteed)return [];
+  if(!S.playerId||S.over||S.day>2||S.pendingScrutiny||!S.oathSworn||S.flags.guaranteed||S.flags.copyDecision?.witness)return [];
   const list=S.flags.witnesses||[];
   if(list.some(w=>!w.agreed))return [];
   if(list.length===2)return S.day===2?["publish"]:[];
@@ -2194,7 +2194,7 @@ function seekWitness1492(S,id){
   if(!witnessOptions1492(S).includes(id)||!spendAP(S))return false;
   if(id==="publish"){
     S.flags.guaranteed=true;
-    log(S,"The names of <b>"+S.flags.witnesses.map(w=>byId[w.id].short).join(" and ")+"</b> appear beside yours. They will answer for you at the first two scrutinies. An offer of office would discredit the agreement.","event");
+    log(S,"The names of <b>"+S.flags.witnesses.map(w=>byId[w.id].short).join(" and ")+"</b> appear beside yours. They will answer for you at the first two scrutinies. Any bargain for a vote would discredit the agreement.","event");
     return true;
   }
   const agreed=mulberry32(hashSeed(S.seed+":witness:"+S.playerId+":"+id))()<witnessChance1492(S,id);
@@ -2202,13 +2202,65 @@ function seekWitness1492(S,id){
   log(S,"<b>"+byId[id].short+"</b> "+(agreed?"will put his name to the undertaking.":"declines. Without his name the proposal must be dropped."),"event");
   return true;
 }
+// A secretary shows an ally the terms of the player's bargain. All details
+// come from outstanding business, so a returned instrument cannot be copied.
+function rivalCopy1492(S){
+  if(!S.playerId||S.over||S.pendingScrutiny||S.day<2||S.day>=12||S.flags.copyDecision)return null;
+  const me=S.playerId;
+  for(const p of S.promisesMade){
+    if(!S.cards[p.to].promisesFrom[me]||!present(S).includes(p.to))continue;
+    // Ascanio has his own event for the Chancery.
+    if(S.day>=3&&me==="borgia"&&(p.to==="sforza"||containsGift(p,CHANCERY)))continue;
+    const witness=S.scrutinies.length<2&&S.flags.guaranteed&&S.flags.witnesses.find(w=>w.id!==p.to&&present(S).includes(w.id));
+    const friend=witness?witness.id:present(S).find(id=>id!==p.to&&id!==me&&S.cards[id].pledgedTo===me&&
+      (byId[id].integrity>=65||p.forWhom!==me));
+    if(!friend)continue;
+    const rival=["giuliano","borgia","sforza","costa","carafa"].find(id=>![me,p.to,friend].includes(id)&&present(S).includes(id));
+    if(rival)return {rival,friend,to:p.to,witness:!!witness};
+  }
+  return null;
+}
+function answerCopy1492(S,choice){
+  const incident=rivalCopy1492(S);
+  if(!incident||!["break","stand"].includes(choice))return false;
+  const {friend,to,witness}=incident,me=S.playerId;
+  if(choice==="break"){
+    if(!spendAP(S))return false;
+    // Tear up only this man's instruments. Cash and goods already delivered
+    // stay with him, but a vacant papal office can be offered again.
+    for(const p of S.promisesMade.filter(p=>p.to===to)){
+      for(const gift of PAPAL_GIFTS)if(gift.unique&&containsGift(p,gift)&&!S.giftsLeft.some(g=>g.id===gift.id))S.giftsLeft.push({...gift});
+    }
+    delete S.cards[to].promisesFrom[me];
+    S.promisesMade=S.promisesMade.filter(p=>p.to!==to);
+    S.officeDebts=S.officeDebts.filter(d=>d.broker!==me||d.target!==to);
+    if(S.cards[to].pledgedTo)S.deliveredVotes[to]=S.cards[to].pledgedTo;
+    else {delete S.deliveredVotes[to];S.dealsClosed=Math.max(0,S.dealsClosed-1)}
+    S.R[to][me]-=3;S.heat+=4;
+    log(S,byId[to].short+" keeps what has been paid and takes the torn paper to his friends. "+byId[friend].short+" stays. "+
+      (witness?(S.promisesMade.length?"The other bargains still compromise the undertaking.":"Only one of the two witnesses will now vouch for you."):""),"deal");
+  }else{
+    S.R[friend][me]-=2;S.R[friend][incident.rival]+=1;
+    if(S.cards[friend].pledgedTo===me){
+      S.cards[friend].pledgedTo=null; S.cards[friend].pledgeStrength=0;
+      if(!S.cards[friend].promisesFrom[me])delete S.deliveredVotes[friend];
+    }
+    if(witness)S.flags.guaranteed=false;
+    log(S,byId[friend].short+" crosses to "+byId[incident.rival].short+"’s cell. Your bargain with "+byId[to].short+" stands.","event");
+  }
+  S.flags.copyDecision={...incident,choice};
+  return true;
+}
 function witnessWeight1492(S,v,C){
   if(!S.flags.guaranteed||S.scrutinies.length>=2||S.promisesMade.length)return 0;
-  const friend=S.flags.witnesses.some(w=>w.id===v||rel(S,v,w.id)>.75||byId[v].bloc&&byId[v].bloc===byId[w.id].bloc);
+  const copy=S.flags.copyDecision;
+  const rescued=copy?.witness&&copy.choice==="break";
+  const friend=S.flags.witnesses.some(w=>(!rescued||w.id===copy.friend)&&
+    (w.id===v||rel(S,v,w.id)>.75||byId[v].bloc&&byId[v].bloc===byId[w.id].bloc));
   // The guarantors undertake to govern with an inexperienced or infirm pope.
   // Kinship with the late pope, enmities and the crowns still count.
   const age=C.age>=80?6:C.age>=72?1:C.age<=20?13:C.age<=30?8:C.age<=45?4:0;
-  return 9.25-C.papabile*.92+age+(C.health<=2?2:0)+(friend?3.5:.7);
+  return (9.25-C.papabile*.92+age+(C.health<=2?2:0)+(friend?3.5:.7))*(rescued ? .78 : 1);
 }
 function actDevotions(S){
   const repeated=S.flags.devotionsDay===S.day;
@@ -2837,6 +2889,11 @@ function validateSavedState1492(obj){
   if(witnesses!==undefined&&(!Array.isArray(witnesses)||witnesses.length>2||!obj.oathSworn||
     witnesses.some((w,i)=>!savedRecord1492(w)||!WITNESSES1492[i].includes(w.id)||w.id===obj.playerId||typeof w.agreed!=="boolean")))return false;
   if(obj.flags?.guaranteed&&(!witnesses||witnesses.length!==2||!witnesses.every(w=>w.agreed)))return false;
+  const copied=obj.flags?.copyDecision;
+  if(copied!==undefined&&(!savedRecord1492(copied)||!["break","stand"].includes(copied.choice)||
+    typeof copied.witness!=="boolean"||new Set([copied.rival,copied.friend,copied.to,obj.playerId]).size!==4||
+    ![copied.rival,copied.friend,copied.to].every(k=>obj.initialElectors.includes(k))||
+    copied.witness&&(!witnesses?.some(w=>w.agreed&&w.id===copied.friend)||!!obj.flags.guaranteed!==(copied.choice==="break"))))return false;
   const retired=obj.flags?.priorPope;
   if(retired!==undefined&&(!["giuliano","carafa"].includes(retired)||obj.flags.careerStart!==obj.seed||
     obj.initialElectors.includes(retired)||obj.cards?.[retired]?.out!==true))return false;
@@ -2907,7 +2964,7 @@ const CONCLAVE_1492_ENGINE = {
   initState, present, votingToday, threshold, utility, papabileEff, viability, chanceryPledge, settleChancery, falteringCandidate, answerAppeal,
   beginScrutiny, npcAccessusPass, playerAccede, finalizeScrutiny, maxRunning, accessusCandidates,
   runNight, illnessCheck, advanceDay, doSforzaPivot, recordPromise, offerAcceptChance,
-  actSoundOut, actPressVote, actExchangeNames, actOffer, actAddress, actDevotions, multipleNames1492, witnessOptions1492, seekWitness1492, committee1492, actTend, actSwearOath, ballotSignals, crownsView, scareCandidate, actRota, actSpy, actRumor,
+  actSoundOut, actPressVote, actExchangeNames, actOffer, actAddress, actDevotions, rivalCopy1492, answerCopy1492, multipleNames1492, witnessOptions1492, seekWitness1492, committee1492, actTend, actSwearOath, ballotSignals, crownsView, scareCandidate, actRota, actSpy, actRumor,
   computeEnding, compromissum, roleVerdict, seriesScoreForVerdict, runHeadless, topPreference, byId, IDS, rel, getStance, judgePlayerBallotPromises, scrutinyInsights, promiseForm, agentOf, channelRisk, marketOdds, consultBankers, actBorrowAtBanchi, actMoveMarket, actRotaChoice, rotaMessage, fatigueName, validateSavedState:validateSavedState1492
 };
 if (typeof module !== "undefined") module.exports = CONCLAVE_1492_ENGINE;
@@ -4360,6 +4417,19 @@ function nightFall(){
   }
   if(S.day===12)qEvent("The Twelfth Day","<p>The College is grey with exhaustion. The Camerlengo gives notice: no further ordinary scrutiny will be held. The election will now pass by <b>compromissum</b> to three of the most upright, and God help whomever they choose.</p>");
   S.flags.phase="dawn"; S.flags.vespersDone=false; S.flags.morningDone=false;
+  const copy=rivalCopy1492(S);
+  if(copy){
+    const ally=byId[copy.friend].short,target=byId[copy.to].short,who=byId[copy.rival].short;
+    const terms=S.promisesMade.filter(p=>p.to===copy.to).map(p=>[String(p.label||"").replace(/&/g,"&amp;").replace(/</g,"&lt;"),p.cash?fmtD(p.cash):""].filter(Boolean).join(" and ")).join(", ");
+    qEvent("A copy under the door",
+      "<p>A clerk from "+who+"’s household has shown "+ally+" the price of your bargain with "+target+". The note lists <b>"+terms+"</b>.</p>"+
+      (copy.witness?"<p>Both your witnesses expected a say in appointments. "+ally+" will still defend you if you tear up the bargain before Mass. His fellow witness has walked out.</p>":
+      "<p>"+ally+" promised to vote for you. He wants the agreement torn up before Mass.</p>")+
+      "<p class='dim'>An imagined leak. <a target='_blank' rel='noopener' href='https://ora.ox.ac.uk/objects/uuid%3A5c8b67df-2fea-4104-baae-c3fbf5adb096'>Fellows on the disputed price of the election</a></p>",[
+      {label:"Go to "+target+" and demand the papers.",sub:"One hour. He keeps the money and any goods. Lose his goodwill. "+(copy.witness&&S.promisesMade.some(p=>p.to!==copy.to)?"Other bargains still block your witnesses.":""),fn:()=>answerCopy1492(S,"break")},
+      {label:"Stand by "+target+".",sub:ally+" leaves you for "+who+".",fn:()=>answerCopy1492(S,"stand")}
+    ],true);
+  }
   dawnEvents(S.day);
   BUSY=false;
   renderAll(); showEvents();

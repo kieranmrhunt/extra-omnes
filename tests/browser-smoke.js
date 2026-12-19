@@ -760,7 +760,7 @@ async function checkIndexGeometry(browser, baseUrl, viewport) {
 	try {
 		await page.goto(`${baseUrl}/index.html`, { waitUntil: "domcontentloaded" });
 		assert(await page.locator("a.card").count() === VARIANTS.length+2, "index.html: catalogue should include both 1503 elections");
-		for(const [status,n] of [["complete",7],["beta",6],["",13]]){
+		for(const [status,n] of [["complete",9],["beta",4],["",13]]){
 			await page.selectOption("#edition",status);
 			assert(await page.locator("a.card:visible").count()===n,"index.html: wrong filtered list");
 		}

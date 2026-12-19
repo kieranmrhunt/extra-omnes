@@ -146,6 +146,9 @@ header.mast .date{font-family:var(--mono);font-size:.8rem;color:var(--parch-dim)
 .le .aside{display:block;margin-top:.22rem;font-size:.82em;color:var(--parch-faint);font-style:italic}
 .legendtag{font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--parch-faint);
   border:1px dashed var(--parch-faint);border-radius:2px;padding:.05rem .3rem;margin-left:.35rem}
+#palace-phase button{width:100%; text-align:left; padding:.42rem .55rem; color:var(--gold)}
+#palace-phase small{font:inherit; display:block;color:var(--parch)}
+#palace-phase p{margin:.4rem 0; font-size:.91rem; line-height:1.38}
 #coach{display:none}
 #coach.show{display:block;margin:.2rem 0 .5rem}
 .coachbox{border:1px solid var(--gold-dim);border-left:3px solid var(--gold);background:rgba(198,155,65,.07);padding:.55rem .7rem;border-radius:2px;font-size:.92rem;line-height:1.5}
@@ -431,6 +434,7 @@ window.onerror=function(m,s,l,c){var w=document.getElementById("jswarn");
   </div>
   <div class="col" id="centercol">
     <div class="colhead"><span>The Palace of Viterbo</span><span id="apwrap"></span></div>
+    <div id="palace-phase"></div>
     <div id="coach"></div>
     <div id="log"></div>
     <div id="actionbar">
@@ -815,9 +819,9 @@ const TURNS = [
  {label:"September – October 1269", month:9,  ev:["e_codicil"]},
  {label:"November – December 1269", month:11, ev:["e_arctatio"]},
  {label:"January – February 1270",  month:1,  ev:["e_excomm","e_greekletters"]},
- {label:"March – April 1270",       month:3,  ev:["e_montebuono","e_crusadesails"]},
+ {label:"March – April 1270",       month:3,  ev:["e_montebuono"]},
  {label:"May – June 1270",          month:5,  ev:["e_conclave","e_anathema","e_colleaguesill"]},
- {label:"July 1270",                month:7,  ev:["e_dogdays"]},
+ {label:"July 1270",                month:7,  ev:["e_crusadesails","e_dogdays"]},
  {label:"August 1270",              month:8,  ev:["e_tunis","e_oath","e_return"]},
  {label:"September – October 1270", month:9,  ev:["e_treaty","e_gattidies","e_clementbody"]},
  {label:"November – December 1270", month:11, ev:["e_trapani","e_navarre"]},
@@ -1103,6 +1107,11 @@ function exposure(S){
   return 0;
 }
 function vigourTick(S){
+  const stores=S.flags.petitions?.find(d=>d.key==="bread"&&d.periods>0);
+  if(stores&&S.rations&&S.shieldRations<=0){
+    S.shieldRations=1;stores.periods--;
+    log(S,"Your clerks open a store of grain. No one loses strength for want of bread this turn.","city");
+  }
   var exp = exposure(S) * (S.shieldWeather>0 ? 0.5 : 1);
   present(S).forEach(function(id){
     var C=byId[id], c=S.cards[id];
@@ -1147,15 +1156,15 @@ function setStage(S, n, why){
   if(n===3) log(S,"<b>A makeshift roof.</b> "+why,"city");
 }
 var EVENTS = {
-  e_obsequies:function(S){ log(S,"<b>Clement IV is buried</b> at Santa Maria in Gradi, among his beloved Dominicans. Nine days of obsequies; then the electors gather in the great hall of the episcopal palace. They vote once a day and go home to their own lodgings for supper — no one has yet imagined doing otherwise. The city mints coins stamped <i>sede vacante</i>.","event"); },
+  e_obsequies:function(S){ log(S,"<b>Clement IV is buried</b> at Santa Maria in Gradi, among his beloved Dominicans. The date of the first meeting is uncertain. Our electors gather in the episcopal palace and return to their lodgings for supper. Each turn stands for a period of negotiations. The city mints coins stamped <i>sede vacante</i>.","event"); },
   e_lombardy:function(S){ log(S,"Word from the north: <b>Charles of Anjou</b> holds a parliament at Cremona and gathers Lombardy into his hand. A Church without a head is a Church that cannot tell him no. His envoys are already on the road to Viterbo.","event"); },
   e_benizi:function(S){ log(S,"A name too holy is floated — <b>Philip Benizi</b>, General of the Servites — and, the story will run, the man flees to a cave on Monte Amiata rather than risk election.<span class='legendtag'>legend</span><span class='aside'>The tale is late and loved; the flight is not in the documents.</span>","event"); S.known.benizi=1; },
   e_codicil:function(S){ log(S,"In the chancery, <b>Cardinal Pironti</b> quietly adds a codicil to his will — dated the ninth of September. The Vice-Chancellor is a careful clerk, and he has read his own ledger.","event"); if(S.playerId==="pironti"){ S.flags.codicil=true; } else { S.flags.codicil=true; } },
   e_arctatio:function(S){ setStage(S,1,"The podestà, Corrado de Abiano, begins to <i>press</i> the cardinals within the palace precinct — doors watched, comings and goings curtailed. The city has done its sums on nineteen princely households."); S.patience=clamp(S.patience-1,0,8); },
   e_excomm:function(S){ log(S,"<b>The College strikes back:</b> on the eighth of January the cardinals excommunicate the podestà <i>quia Cardinales arctavit in palatio</i> — for squeezing them in their own palace. Viterbo shrugs, and elects a new podestà in the spring.","event"); },
-  e_greekletters:function(S){ log(S,"Franciscan envoys of the late King Louis pass through, carrying feelers from <b>Michael Palaiologos</b>: the Greek emperor offers union with Rome — chiefly to keep Charles's fleet away from Constantinople. There is no pope to answer him. Charles prefers it that way.","event"); },
+  e_greekletters:function(S){ log(S,"Franciscan envoys of King Louis pass through, carrying feelers from <b>Michael Palaiologos</b>: the Greek emperor offers union with Rome — chiefly to keep Charles's fleet away from Constantinople. There is no pope to answer him. Charles prefers it that way.","event"); },
   e_montebuono:function(S){ log(S,"Viterbo's new podestà takes office: <b>Alberto di Montebuono</b>. With Captain <b>Raniero Gatti</b> he inspects the palace, the stores, and the cardinals — in roughly that order of sympathy.","city"); S.patience=clamp(S.patience-1,0,8); },
-  e_crusadesails:function(S){ log(S,"<b>Saint Louis sails.</b> The King of France takes the cross for Tunis with Cardinal Grosparmi as legate at his side. Christendom's greatest layman goes to war while its first see stands empty.","event"); },
+  e_crusadesails:function(S){ log(S,"<b>Louis IX sails.</b> The French king leaves Aigues-Mortes in July. "+(S.cards.grosparmi?"In this game Grosparmi stayed in Viterbo.":"Cardinal Grosparmi sails as his legate.")+"","event"); },
   e_conclave:function(S){
     setStage(S,2,"About Pentecost, Captain Gatti and the podestà lock the palace — the cardinals shut in <i>with a key</i>, their households thinned, the food let down over the wall. Then the tiles start coming off: the great hall stands open to the June sky. Provisions shrink towards bread and water.");
     S.rations=1; S.patience=clamp(S.patience-2,0,8);
@@ -1172,7 +1181,7 @@ var EVENTS = {
   },
   e_dogdays:function(S){ log(S,"July. The dog days find the hall uncovered and the water short. Even the young cardinals move like old ones.","weather"); },
   e_tunis:function(S){
-    log(S,"<b>Ruin at Tunis.</b> The crusade dies of plague on the African shore: Cardinal-legate <b>Grosparmi</b> on the 16th of August, and on the 25th <b>Saint Louis himself</b>, King of France, on a bed of ashes. The word reaches Viterbo like a struck bell. Charles of Anjou, arriving to find his brother dead, takes charge of the wreck — and of the peace.","event");
+    log(S,"<b>Ruin at Tunis.</b> Illness spreads in the camp. "+(S.cards.grosparmi?"":"The legate Grosparmi dies on 16 August. ")+"Louis IX dies on the 25th. The word reaches Viterbo like a struck bell. Charles of Anjou, arriving to find his brother dead, takes charge of the wreck — and of the peace.","event");
     if(S.cards.grosparmi && !S.cards.grosparmi.dead){ log(S,"<span class='aside'>In this telling Cardinal Grosparmi never sailed — he is here, alive, voting. History files a mild objection.</span>","event"); S.flags.grosparmiAlt=true; }
   },
   e_oath:function(S){
@@ -1192,7 +1201,7 @@ var EVENTS = {
   e_gattidies:function(S){ log(S,"<b>Raniero Gatti is dead.</b> The captain who turned the key on the Sacred College does not live to see what his lock accomplishes. His son stands in his place; the Gatti grip on Viterbo does not loosen.","city"); },
   e_clementbody:function(S){ log(S,"A scandal in the sede vacante: <b>the body of Pope Clement</b> is found to have been carried off from Santa Maria in Gradi to the cathedral — translated without leave, while there is no pope to ask. The Dominicans are incandescent. Someone, someday, will have to answer for it.","event"); },
   e_trapani:function(S){ log(S,"November storms smash the returning crusade fleet at <b>Trapani</b> — men and treasure drowned within sight of harbour. The kings continue by land. God's opinion of the year is widely discussed.","weather"); },
-  e_navarre:function(S){ log(S,"<b>Theobald of Navarre</b>, Champagne's king-poet, dies at Trapani in December on the way home. The Dean had his letters. The obituaries of this vacancy now fill a folio.","event"); },
+  e_navarre:function(S){ log(S,"<b>Theobald II of Navarre</b> dies at Trapani in December on the way home from Tunis.","event"); },
   e_deepwinter:function(S){ log(S,"Deep winter under a patched roof. Snow finds the seams the canvas missed. The cardinals' households burn the last good wood.","weather"); },
   e_kingsnear:function(S){ S.flags.franceActive=true; log(S,"Royal outriders in the Patrimony: <b>Philip of France</b> — a king now, uncrowned by any pope — and <b>Charles of Sicily</b> are coming to Viterbo in person. The College begins rehearsing its excuses.","event"); },
   e_kingsarrive:function(S){
@@ -1201,7 +1210,7 @@ var EVENTS = {
   },
   e_murder:function(S){
     S.exhaust+=1.5; S.flags.murder=true;
-    log(S,"<b>Murder at the altar.</b> The 13th of March, in a church in Viterbo, at the elevation of the Mass: <b>Guy de Montfort</b> — Charles's own vicar in Tuscany — cuts down <b>Henry of Almain</b>, the King of England's nephew, and drags him from the altar by the hair, for a father slain at Evesham. The kings are in the city. The cardinals are in the city. Christendom's entire government watches a man exsanguinate on consecrated stone, and can do nothing, because Christendom has no head.<span class='aside'>Every chronicle in Europe will carry this. Dante will sink the killer in boiling blood.</span>","event");
+    log(S,"<b>Murder at the altar.</b> On 13 March Guy de Montfort kills Henry of Almain, the English king’s nephew, in a church in Viterbo. Guy served Charles in Tuscany. The king writes to Prince Edward the very same day.","event");
   },
   e_kingsdepart:function(S){
     S.kingsHere=false;
@@ -1489,6 +1498,7 @@ function playerAccede(S, to){
 function finalizeScrutiny(S){
   var P=S.pendingScrutiny; if(!P) return {};
   settleSickCall(S,P);
+  settlePetitions(S,P);
   S.scrutinies.push(P);
   S.lastTally={}; for(var c in P.running) S.lastTally[c]=P.running[c];
   S.lastFinal=S.lastTally;
@@ -1679,6 +1689,174 @@ function settleSickCall(S,P){
   P.sickCall={...note};
 }
 
+/* The dates are anchors, the petitions counterfactual. Keep the weather and
+   registration draws independent of browsing a proposal or an old roll. */
+const PALACE_PHASES=[
+  [1,"The succession","Whose name goes first?",
+    "Clement IV died at Viterbo on 29 November 1268. No reliable record of the opening proceedings survives."],
+  [4,"The deadlock","A copy for the king",
+    "Charles of Anjou ruled Sicily. His growing influence in northern Italy divided the cardinals."],
+  [7,"The enclosure","Bread or shelter?",
+    "In January 1270 the cardinals punished the podestà for putting them under pressure. A document of 8 June describes an uncovered palace."],
+  [12,"The attrition","A sick man’s seal",
+    "On 22 August 1270 the city officers swore to desist. The instrument names Hostiensis again, though he had surrendered his vote in June."],
+  [17,"The compromise","Who will sit among the Six?",
+    "The instrument of 1 September 1271 names six men. John of Toledo consented from his chamber. Five could elect the sixth. An outsider needed all six."]
+];
+const COMPACT_MEMBERS=["paltanieri","guy","riccardo","ubaldini","orsini","savelli"];
+function chapter(S){return PALACE_PHASES.findLastIndex(([turn])=>turn<=S.turn)}
+function chapterOptions(S){
+  if(!S.playerId||S.over||S.compact.formed||S.pendingScrutiny||S.scrutinyDone||!S.ap||!canVote(S,S.playerId))return [];
+  const n=chapter(S),me=S.playerId,decisions=S.flags.petitions||[];
+  if(decisions.some(d=>d.n===n))return [];
+  const choices=[];
+  const offer=(key,id,title,hint)=>choices.push({key,id,title,hint});
+  const pool=present(S).filter(id=>id!==me&&canBeElected(S,id));
+  const first=decisions.find(d=>d.n===0&&d.kept)?.id;
+  const ally=pool.includes(first)?first:pool.slice().sort((a,b)=>(S.lastTally[b]||0)-(S.lastTally[a]||0))[0];
+  const patient=pool.slice().sort((a,b)=>S.cards[a].vig-S.cards[b].vig)[0];
+  if(n===0){
+    for(const id of pool)offer("name",id,"Send for "+nameOf(id),"Give him a place on your next paper. He will help you approach the other households if you keep your word.");
+  }else if(n===1&&ally){
+    const origin=ally===first?"You invited "+nameOf(ally)+" to your table. ":nameOf(ally)+" is willing to talk. ";
+    offer("court",ally,"Send the list to Charles",origin+"His clients will consider your man. His enemies will hear of it. Lose 4 integrity.");
+    offer("seal",ally,"Keep the list under seal",origin+"You earn his confidence and lose a hearing at court. His clerks may help when provisions run short.");
+  }else if(n===2){
+    const help=decisions.some(d=>d.key==="seal"&&canVote(S,d.id));
+    offer("bread",null,"Pool the household stores","Cover the next period of short rations for everyone. "+(help?"Your friend’s clerks cover a second period.":"You have enough for one period.")+" The townsmen will ask where you hid the food.");
+    if(patient)offer("room",patient,"Give "+nameOf(patient)+" your room","Restore up to two vigour to the weakest colleague, at the cost of one of yours. "+(help?"Your friend lends you a blanket. You lose only half a point.":""));
+  }else if(n===3&&patient){
+    const thanks=decisions.find(d=>d.key==="room");
+    const friend=thanks&&pool.includes(thanks.id)?thanks.id:patient;
+    offer("attest",friend,"Ask "+nameOf(friend)+" to sign for you","You need an independent voice for the committee. "+(S.grat[friend]?"He remembers your care.":"He will ask for a place on your paper.")+" The household will expect you to honour the request.");
+    offer("rest",patient,"Let "+nameOf(patient)+" rest","His vigour rises by two and your integrity by three. You go to the committee without a signature.");
+  }else if(n===4){
+    offer("acre",null,"Circulate a letter about Visconti","Let the Six hear more about the archdeacon in Acre. The kings will see that you are looking beyond their candidates.");
+    if(!S.historicalMode)offer("aix",null,"Recommend the archbishop of Aix","Put Vicedomino, the king’s adviser, before the Six. Gain favour with Charles and lose four integrity. All six men must agree to elect him.");
+    const sponsor=decisions.find(d=>d.key==="attest");
+    if(!S.historicalMode&&sponsor&&canVote(S,sponsor.id)&&sponsor.kept){
+      const spare=pool.filter(id=>canVote(S,id)&&!COMPACT_MEMBERS.includes(id));
+      if(!COMPACT_MEMBERS.includes(me))spare.unshift(me);
+      const rival=COMPACT_MEMBERS.filter(id=>id!==me&&id!==sponsor.id&&canVote(S,id))
+        .sort((a,b)=>rel(S,a,me)-rel(S,b,me))[0];
+      if(rival)for(const id of spare)offer("replace",id,"Nominate "+nameOf(id)+" in place of "+nameOf(rival),nameOf(sponsor.id)+" will second you. Lose six integrity and make an enemy of "+nameOf(rival)+". The change stands only while the new member is fit to serve.");
+    }
+  }
+  return choices;
+}
+function signPetition(S,key,id){
+  if(!chapterOptions(S).some(o=>o.key===key&&o.id===id))return false;
+  const book=S.flags.petitions||[],me=S.playerId;
+  const entry={n:chapter(S),turn:S.turn,key,id};
+  let line="";
+  const helped=book.some(d=>d.key==="seal"&&canVote(S,d.id));
+  if(key==="name"||key==="attest"){
+    entry.due=key==="name"||!S.grat[id];
+    if(entry.due&&((S.myPledgeTo&&S.myPledgeTo!==id)||
+       (S.flags.sickCall?.choice==="promise"&&S.flags.sickCall.sender!==id)))return false;
+    if(entry.due){
+      entry.onePaper=!S.myPledgeTo;
+      S.myPledgeTo=id;
+      line="You owe "+nameOf(id)+" a place on your paper today.";
+    }else{
+      entry.kept=true;
+      line=nameOf(id)+" signs without asking for a vote. He remembers your visit.";
+    }
+  }else if(key==="court"){
+    S.fav.charles++;
+    S.integrity=clamp(S.integrity-4,0,100);
+    for(const v of S.ids)if(v!==me&&v!==id)bumpRel(S,v,id,Math.sign(byId[v].ang));
+    line="Word reaches the king. "+nameOf(id)+" gains a hearing among his clients and loses ground among his opponents.";
+  }else if(key==="seal"){
+    S.fav.charles--;bumpRel(S,id,me,2);
+    line=nameOf(id)+" offers you his clerks in exchange for your silence.";
+  }else if(key==="bread"){
+    S.patience=clamp(S.patience-2,0,8);
+    entry.periods=helped?2:1;
+    line="The household accounts show enough grain for "+(helped?"two periods":"one period")+" of short rations. The officers of the town are furious.";
+  }else if(key==="room"||key==="rest"){
+    const v=S.cards[id];
+    v.vig=Math.min(6,v.vig+2);v.ill=v.vig<2;
+    S.grat[id]=(S.grat[id]||0)+1;bumpRel(S,id,me,1);
+    if(key==="room"){
+      const m=S.cards[me];m.vig=Math.max(0,m.vig-(helped ? .5 : 1));m.ill=m.vig<2;
+    }else S.integrity=clamp(S.integrity+3,0,100);
+    line=nameOf(id)+" has a bed for the night. "+(canVote(S,me)?"":"You are now too ill to vote. ")+votingToday(S).length+" can vote. "+threshold(S)+" needed.";
+  }else if(key==="aix"){
+    S.flags.vicedominoFloated=true;
+    S.known.vicedomino=Math.min(3,S.known.vicedomino+2);
+    S.fav.charles++;
+    S.integrity=clamp(S.integrity-4,0,100);
+    line="The archbishop of Aix joins the list of men the Six will consider. Charles is delighted.";
+  }else if(key==="acre"){
+    S.known.visconti=Math.min(3,S.known.visconti+2);
+    S.fav.charles--;
+    line="A copy of your letter goes to each of the prospective Six. Charles’s envoy has also seen it.";
+  }else{
+    const sponsor=book.find(d=>d.key==="attest");
+    entry.displaced=COMPACT_MEMBERS.filter(v=>v!==me&&v!==sponsor.id&&canVote(S,v))
+      .sort((a,b)=>rel(S,a,me)-rel(S,b,me))[0];
+    S.integrity=clamp(S.integrity-6,0,100);
+    bumpRel(S,entry.displaced,me,-3);
+    line=nameOf(sponsor.id)+" seconds your proposal. "+nameOf(entry.displaced)+" has heard that "+nameOf(id)+" is taking his chair.";
+  }
+  S.ap--;book.push(entry); S.flags.petitions=book;
+  log(S,"<b>"+PALACE_PHASES[entry.n][1]+".</b> "+line,"deal");
+  return true;
+}
+function settlePetitions(S,P){
+  const entry=S.flags.petitions?.find(d=>d.due&&d.turn===S.turn);
+  if(!entry)return;
+  entry.kept=!!P.votes[S.playerId]?.includes(entry.id);
+  if(entry.onePaper&&S.myPledgeTo===entry.id)S.myPledgeTo=null;
+  if(entry.kept)bumpRel(S,entry.id,S.playerId,2);
+  log(S,nameOf(entry.id)+(entry.kept?" sees his name on your paper. "+(entry.key==="attest"?"You have his signature for the choice of the Six.":"His door is open to you."):" withdraws his offer. He had expected your vote."),"deal");
+}
+function chapterReport(S,old=S.scrutinies.at(-1)){
+  const voters=votingToday(S);
+  let line=voters.length+" voters · "+threshold(S)+" needed.";
+  if(!old)return line;
+  const before=Object.keys(old.votes),lost=before.filter(id=>!voters.includes(id)),back=voters.filter(id=>!before.includes(id));
+  if(old.electors!==voters.length||threshold(S)!==old.threshold)line=old.electors+" → "+voters.length+" voters · majority "+old.threshold+" → "+threshold(S)+".";
+  if(lost.length){
+    const missing=lost.map(id=>{
+      const names=old.votes[id].concat(old.accessions.filter(x=>x.from===id).map(x=>x.to));
+      return nameOf(id)+(S.cards[id].dead?" died":S.cards[id].ill?" is ill":" cannot vote")+
+        (names.length?" ("+names.map(nameOf).join(", ")+" on his last return)":" (blank paper)");
+    });
+    line+=" "+missing.join(". ")+".";
+  }
+  const deaths=S.ids.filter(id=>S.cards[id].dead&&!lost.includes(id)&&
+    (S.deathTurn[id]>old.turn||id==="pironti"&&old.turn===6&&S.deathTurn[id]===6));
+  if(deaths.length)line+=" Died while off the roll · "+deaths.map(nameOf).join(", ")+".";
+  if(back.length)line+=" Back on the roll · "+back.map(nameOf).join(", ")+".";
+  const order=arr=>arr.sort((a,b)=>(S.lastTally[b]||0)-(S.lastTally[a]||0));
+  const lead=order(S.ids.filter(id=>S.lastTally[id]&&canBeElected(S,id)))[0];
+  if(lead){
+    const target=order(lost.flatMap(id=>old.votes[id]).filter(id=>canBeElected(S,id)))[0]||lead;
+    const last=S.scrutinies.at(-1);
+    const possible=voters.filter(id=>id!==S.playerId&&id!==target&&!last.votes[id]?.includes(target)&&
+      !last.accessions.some(x=>x.from===id&&x.to===target)&&Math.abs(byId[id].ang-byId[target].ang)<4)
+      .sort((a,b)=>rel(S,b,target)-rel(S,a,target))[0];
+    line+=" "+nameOf(target)+" had "+(last.running[target]||0)+" at the last count."+
+      (possible?" Try "+nameOf(possible)+" for another voice.":"");
+  }
+  return line;
+}
+function marchMoment(){
+  const s=initState("orsini","council-0",[],{historicalMode:false});
+  EVENTS.e_obsequies(s);
+  while(s.turn<17&&!s.over){
+    beginScrutiny(s,canVote(s,s.playerId)?[]:undefined);
+    npcAccessusPass(s,1);npcAccessusPass(s,2);finalizeScrutiny(s);
+    if(s.over)break;
+    s.scrutinyDone=true;
+    if(canVote(s,s.playerId))sleepAtViterbo(s);
+    runNight(s);advanceTurn(s);s.scrutinyDone=false;
+  }
+  return s;
+}
+
 /* ---------- turn advance ---------- */
 function advanceTurn(S){
   if(S.turn===6 && S.cards.pironti && !S.cards.pironti.dead){
@@ -1698,7 +1876,7 @@ function advanceTurn(S){
   vigourTick(S);
   sendSickCall(S);
   if(exposure(S)>0){
-    log(S,"<b>Weather over the open hall:</b> "+S.weather.label+".","weather");
+    log(S,"<b>Weather over the "+(S.stage===2?"open hall":"patched roof")+"</b> · "+S.weather.label+".","weather");
   }
 }
 
@@ -1724,18 +1902,19 @@ function repeatPaperStop(S,picks){
 }
 function repeatUntilChange(S,watch="all"){
   const first=S.scrutinies.at(-1), picks=first?.votes?.[S.playerId];
-  const stop=reason=>({reason,counts:S.scrutinies.length-(first?.number||0)});
+  const stop=reason=>({reason,counts:S.scrutinies.length-(first?.number||0),brief:chapterReport(S,first)});
   let reason=repeatPaperStop(S,picks);
   if(reason)return stop(reason);
   while(S.turn<17){
     if(S.scrutinyDone){
-      const old=S.ids.map(id=>S.cards[id].ill), voters=votingToday(S), stage=S.stage, rations=S.rations;
+      const old=S.ids.map(id=>S.cards[id].ill), voters=votingToday(S), stage=S.stage, rations=S.rations, n=chapter(S), living=present(S).length;
       if(!S.nightUsed)sleepAtViterbo(S);
       runNight(S);
       advanceTurn(S);
       S.scrutinyDone=false;
       if(S.cards[S.playerId].away)S.ap=0;
-      if(old.some((ill,i)=>ill!==S.cards[S.ids[i]].ill)||voters.join()!==votingToday(S).join())return stop("The roll has changed. Check the College.");
+      if(living!==present(S).length||old.some((ill,i)=>ill!==S.cards[S.ids[i]].ill)||voters.join()!==votingToday(S).join())return stop("Households report a change in the College.");
+      if(n!==chapter(S))return stop(PALACE_PHASES[chapter(S)][1]+" · "+PALACE_PHASES[chapter(S)][2]);
       if(stage!==S.stage||rations!==S.rations)return stop("Conditions in the palace have changed.");
       reason=repeatPaperStop(S,picks);
       if(reason)return stop(reason);
@@ -1810,7 +1989,13 @@ function compactRule(S){
 }
 function formCompact(S, opts){
   opts=opts||{};
-  var histSix=["paltanieri","guy","riccardo","ubaldini","orsini","savelli"];
+  var histSix=COMPACT_MEMBERS.slice();
+  const sub=S.flags.petitions?.find(d=>d.key==="replace");
+  if(sub&&canVote(S,sub.id)){
+    histSix[histSix.indexOf(sub.displaced)]=sub.id;
+    S.flags.sixDiverged=true;
+    log(S,nameOf(sub.id)+" takes the place of "+nameOf(sub.displaced)+" by your amendment. The actual compact kept the original six.","deal");
+  }else if(sub)log(S,"Your nominee is no longer fit to serve. The amendment lapses.","deal");
   var six=histSix.filter(function(id){ var c=S.cards[id]; return c && !c.dead && !c.away && !c.renounced; });
   if(six.length<6){
     S.flags.sixDiverged=true;
@@ -1882,6 +2067,12 @@ function honourFinalLetter(S,tops,round){
     letter.round=round;
     log(S,"In round "+round+" <b>"+nameOf(letter.sponsor)+"</b> honours his undertaking to name "+nameOf(letter.target)+".","deal");
   }
+}
+function invokeAcre(S){
+  S.compact.adv=S.compact.adv||{};
+  S.compact.adv.visconti=(S.compact.adv.visconti||0)+1.1;
+  S.known.visconti=clamp((S.known.visconti||0)+1,0,3);
+  log(S,"You read the letters from Acre aloud. You ask the Six to consider <b>Visconti</b> and his work for the crusade.","event");
 }
 function committeeTops(S, round, playerPick){
   var cands=committeeCandidates(S);
@@ -2257,6 +2448,20 @@ function validateSavedState(raw,version){
     if(!plainObject(X[k])) saveError("invalid "+k);
   });
   if(X.historicalMode===undefined && version===1) X.historicalMode=false;
+  const book=X.flags.petitions;
+  if(book!==undefined){
+    if(!Array.isArray(book)||book.length>5)saveError("invalid petitions");
+    const allowed=[["name"],["seal","court"],["bread","room"],["attest","rest"],["replace","acre","aix"]];
+    book.forEach((d,i)=>{
+      if(!plainObject(d)||!Number.isInteger(d.turn)||d.turn<1||d.turn>X.turn||d.n!==chapter(d)||
+         (i&&d.n<=book[i-1].n)||!allowed[d.n].includes(d.key)||
+         (["acre","bread","aix"].includes(d.key)?d.id!==null:!X.ids.includes(d.id))||
+         (["kept","due","onePaper"].some(k=>d[k]!==undefined&&typeof d[k]!=="boolean"))||
+         (d.key==="bread"&&![0,1,2].includes(d.periods)))saveError("invalid petition");
+      if(d.key==="replace"&&(X.historicalMode||!COMPACT_MEMBERS.includes(d.displaced)||
+         COMPACT_MEMBERS.includes(d.id)||!book.some(r=>r.key==="attest"&&r.kept)))saveError("invalid amendment");
+    });
+  }
   const terms=X.flags.terms;
   if(terms!==undefined&&(X.historicalMode||!plainObject(terms)||
     !Object.entries(terms).every(([key,ok])=>Object.hasOwn(PEACE_TERMS,key)&&typeof ok==="boolean")))
@@ -2589,6 +2794,43 @@ function openTerms(){
     mo.appendChild(h("button",{onclick:close},"Leave"));
   });
 }
+function renderChapter(){
+  const node=$("#palace-phase"), n=chapter(S), [,period,title,source]=PALACE_PHASES[n];
+  node.innerHTML="";
+  if(S.over||S.compact.formed)return;
+  const entry=S.flags.petitions?.find(d=>d.n===n);
+  const b=h("button",{id:"phase-choice",type:"button",onclick:()=>{
+    openModal((mo,close)=>{
+      mo.appendChild(h("h3",null,period+" · "+title));
+      mo.appendChild(h("p",null,source," ",h("a",{href:"https://www.csun.edu/~hcfll004/SV1268.html",target:"_blank",rel:"noopener noreferrer"},"The documents from Viterbo ↗")));
+      if(!entry&&chapterOptions(S).length){
+        mo.appendChild(h("p",null,"Your household brings a proposal. These negotiations are imagined. You can spend one action on one proposal during this chapter."));
+        if(S.myPledgeTo)mo.appendChild(h("p",null,"Your paper is promised to "+nameOf(S.myPledgeTo)+"."));
+        if(n===3&&!S.historicalMode)mo.appendChild(h("p",null,"With a seconder at the next meeting you can challenge the membership of the Six. Keep the man who signs for you fit to vote."));
+        if(n===4)mo.appendChild(h("p",null,S.historicalMode?"The six named in the compact will sit if they can.":"A change to the list requires a signature from the previous chapter and a seconder fit to vote."));
+        const box=h("div",{class:n===0?"tgrid":"choices"});
+        for(const o of chapterOptions(S)){
+          const btn=h("button",{onclick:()=>{
+            if(signPetition(S,o.key,o.id)){close();renderAll()}
+          }},o.title,h("small",null,o.hint));
+          const owed=S.myPledgeTo||(S.flags.sickCall?.choice==="promise"&&S.flags.sickCall.sender);
+          btn.disabled=!!(owed&&owed!==o.id&&(o.key==="name"||o.key==="attest"&&!S.grat[o.id]));
+          box.appendChild(btn);
+        }
+        mo.appendChild(box);
+      }else if(!entry)mo.appendChild(h("p",null,"A petition needs one action before a scrutiny and a place on the voting roll."));
+      if(S.flags.petitions?.length){
+        mo.appendChild(h("h4",null,"Your household ledger"));
+        const labels={name:"Invited",court:"Sent the king a copy for",seal:"Kept the list sealed for",room:"Gave up your room for",bread:"Pooled grain",rest:"Found a bed for",attest:"Sought a signature from",replace:"Nominated",aix:"Proposed the archbishop of Aix",acre:"Circulated a letter about Visconti"};
+        for(const d of S.flags.petitions)mo.appendChild(h("p",null,turnLabel(d.turn)+" · "+labels[d.key]+(d.id?" "+nameOf(d.id):"")+(d.due?d.kept==null?" · Vote owed":d.kept?" · Word kept":" · Promise broken":"")));
+      }
+      mo.appendChild(h("button",{onclick:close},"Return to the hall"));
+    });
+  }},roman(n+1)+" / V · "+period,h("small",null,entry?"Read your household ledger":title+" →"));
+  node.appendChild(b);
+  if(S.scrutinies.length&&!S.scrutinyDone)node.appendChild(h("p",{id:"phase-report"},chapterReport(S)));
+}
+
 function renderMotionButton(){
   $("#a-terms")?.remove();
   if(S.playerId&&!S.historicalMode&&!S.over&&!S.compact.formed){
@@ -2604,7 +2846,7 @@ function renderMotionButton(){
   }
 }
 function renderAll(){
-  renderMast(); renderRoster(); renderBoard(); renderMeters(); renderLedger(); renderLog(); renderDaybtn(); renderMotionButton();
+  renderChapter(); renderMast(); renderRoster(); renderBoard(); renderMeters(); renderLedger(); renderLog(); renderDaybtn(); renderMotionButton();
   renderSickCall();
   var meAway=S.playerId&&S.cards[S.playerId]&&(S.cards[S.playerId].away||S.cards[S.playerId].dead);
   var can=S.ap>0 && !S.over && !S.compact.formed && !S.scrutinyDone && !meAway;
@@ -3145,11 +3387,15 @@ function repeatPaperDialog(){
     function repeat(watch){
       close();
       const report=repeatUntilChange(S,watch);
-      if(S.pendingScrutiny){runCeremony(undefined,true);return}
+      if(S.pendingScrutiny){
+        log(S,"<b>Standing instructions.</b> "+report.reason+" "+report.brief,"deal");
+        runCeremony(undefined,true);return;
+      }
       if(playerGoneCheck())return;
       if(S.stage>=1)coach("sealed");
       renderAll();
-      $("#repeat-report").textContent=(report.counts?report.counts+(report.counts===1?" count. ":" counts. "):"")+report.reason;
+      $("#phase-report")?.remove();
+      $("#repeat-report").textContent=(report.counts?report.counts+(report.counts===1?" count. ":" counts. "):"")+report.reason+" "+report.brief;
       pendingBeats();
     }
     choices.appendChild(h("button",{id:"repeat-all",onclick:()=>repeat("all")},"Stop at any change in the tally"));
@@ -3667,9 +3913,7 @@ function committeeScene(round, prevTops, remaining){
     }},"Pledge for a voice",h("small",null,"Bind one of the Six to your man, at a price on the ledger."));
     var acreB=h("button",{class:"eff",onclick:function(){
       if(tokens<=0) return toast("No efforts left.");
-      S.compact.adv.visconti=(S.compact.adv.visconti||0)+1.1;
-      S.known.visconti=clamp((S.known.visconti||0)+1,0,3);
-      log(S,"You read Edward's letters aloud at the table — Acre, the falling castles, and the archdeacon who holds the legation together. The name <b>Visconti</b> sits down among the Six like a seventh chair.","event");
+      invokeAcre(S);
       useToken();
     }},"Invoke Acre",h("small",null,"Put the Crusade's claim — and Visconti's name — on the table."));
     fx.appendChild(advB); fx.appendChild(pledgeB); fx.appendChild(acreB);
@@ -4081,6 +4325,7 @@ window.__om = {
   finalizeScrutiny:finalizeScrutiny, runNight:runNight, advanceTurn:advanceTurn, offerTerms:offerTerms, termsOdds:termsOdds,
   answerSickCall:answerSickCall, repeatUntilChange:repeatUntilChange, sleepAtViterbo:sleepAtViterbo,
   attemptCompromise:attemptCompromise, formCompact:formCompact,
+  chapterOptions,chapterReport,signPetition,chapter,marchMoment,invokeAcre,
   committeeCandidates:committeeCandidates, finalTerms:finalTerms, signFinalLetter:signFinalLetter,
   committeeTops:committeeTops, committeeCheck:committeeCheck, committeeSettlementResult:committeeSettlementResult, runCommitteeHeadless:runCommitteeHeadless,
   serialiseState:serialiseState, restoreState:restoreState, mulberry:mulberry, hashSeed:hashSeed,
@@ -4093,6 +4338,14 @@ if(typeof window!=="undefined")window.EOBinding={
   safe:()=>!modalStack.length&&!S.queue?.length&&!S.pendingScrutiny&&document.getElementById("ceremony").classList.contains("hidden"),
   serialise:()=>JSON.stringify(serialiseState(S)),
   restore:()=>{resumeGame()},
+  moment:()=>{
+    pickedId="orsini";extraSel={};wideCompactSel=false;historicalModeSel=false;
+    S=marchMoment();
+    if(DEBUG)window.S=S;
+    $("#screen-select").classList.add("hidden");$("#screen-end").classList.add("hidden");
+    $("#screen-game").classList.remove("hidden");
+    renderAll();window.scrollTo(0,0);
+  },
   launch:(id,extra,mode)=>{extraSel=Object.fromEntries(extra.map(id=>[id,true]));historicalModeSel=mode==="historical";pickedId=id;startGame()}
 };
 </script>

@@ -472,15 +472,42 @@ function nextPaper(s){
   s.caller=candidates[0]||null;
   if(s.caller)s.stage="caller";
 }
-function answer(s,yes){
-  if(s.stage!=="caller"||typeof yes!=="boolean")return false;
-  const v=s.caller, id=s.debts[v];delete s.debts[v];
-  tie(s,v,yes?2:-3);
-  bond(s,v,yes);
-  if(yes){s.bonus[id]=(s.bonus[id]||0)+.35;s.hours--}
-  else s.bonus[s.focus]=(s.bonus[s.focus]||0)-.18;
-  s.notes.push(names[v]+(yes?" gets the hour you promised for "+names[id]+".":" leaves empty-handed and speaks against your candidate."));
+// The audience is the last hour before chapel. Both men want the same
+// introduction. The other hour remains available for a private visit.
+function callers(s){
+  if(s.stage!=="caller")return [];
+  const second=s.roll.find(v=>v!=="borgia"&&v!==s.caller&&typeof s.debts[v]==="string"&&s.contenders.includes(s.debts[v]));
+  return second?[s.caller,second]:[s.caller];
+}
+function familyPetition(s){
+  if(s.stage!=="caller"||s.index!==4||s.house?.familyHeard)return "";
+  const kin=s.house?.kin;
+  return kin?.lucrezia?"Lucrezia’s marriage contract":kin?.cesare?"Cesare’s benefices":kin?.gandia?"the title to Gandía":"";
+}
+function audience(s,choice){
+  const men=callers(s),family=choice==="family";
+  if(!men.length||!(choice==="none"||men.includes(choice)||family&&familyPetition(s)&&s.money>=150))return false;
+  upgrade(s);
+  for(const v of men){
+    const id=s.debts[v],kept=choice===v;
+    delete s.debts[v];
+    tie(s,v,kept?2:-3);
+    bond(s,v,kept);
+    if(kept){s.bonus[id]=(s.bonus[id]||0)+.35;s.hours--}
+    else s.bonus[s.focus]=(s.bonus[s.focus]||0)-.18;
+    s.notes.push(names[v]+(kept?" gets the hour you promised for "+names[id]+".":" leaves empty-handed and speaks against your candidate."));
+  }
+  if(family){
+    s.notes.push("The notaries receive 150 ducats to defend "+familyPetition(s)+". You send a copy to every household.");
+    s.house.familyHeard=true;s.money-=150;s.hours--;
+    // The family has a public title to show, so a Borgia election looks
+    // less likely to lead to claims against other estates.
+    for(const v of s.roll)alter(s,v,{fear:-9});
+  }
   s.caller=null;s.stage="canvass";return true;
+}
+function answer(s,yes){
+  return typeof yes==="boolean"&&audience(s,yes?s.caller:"none");
 }
 function order(s,v,focus=s.focus){
   const p=assessment(s,v);
@@ -680,7 +707,7 @@ function validHouse(s){
   if(h===undefined)return s.stage!=="interlude";
   if(!record(h)||!cash(h.origin)||h.origin>s.index||!cash(h.year)||h.year<chapter(s).year||h.year>1492||
     typeof h.mortgage!=="boolean"||!record(h.kin)||!["gandia","cesare","lucrezia"].every(k=>typeof h.kin[k]==="boolean")||
-    !["florence","doubleContract"].every(k=>h[k]===undefined||typeof h[k]==="boolean")||
+    !["florence","doubleContract","familyHeard"].every(k=>h[k]===undefined||typeof h[k]==="boolean")||
     h.kin.gandia&&h.year<1485||h.kin.cesare&&h.year<1491||h.kin.lucrezia&&h.year<1492||
     !mapOK(h.offices,(id,year)=>Object.hasOwn(offices,id)&&cash(year)&&year>=1458&&year<=h.year)||
     !mapOK(h.politics,(id,p)=>known(id)&&record(p)&&Object.keys(axes).every(k=>cash(p[k])&&p[k]<=100))||
@@ -691,6 +718,7 @@ function validHouse(s){
   const pact=p=>record(p)&&known(p.v)&&known(p.id)&&p.v!=="borgia"&&p.id!=="borgia"&&p.v!==p.id;
   if(h.pact!==null&&(!pact(h.pact)||s.stage!=="canvass"||s.instructions?.[h.pact.v]!==h.pact.id||
      !Array.isArray(s.visited)||!s.visited.includes(h.pact.v)))return false;
+  if(h.familyHeard&&(s.index!==4||!Object.values(h.kin).some(Boolean)))return false;
   if(h.pacts.length>25||!h.pacts.every(p=>pact(p)&&chapters.some(c=>c.year===p.year)&&
     cash(p.ballot)&&p.ballot>=1&&p.ballot<=5&&typeof p.kept==="boolean"))return false;
   const expected=intervals.slice(h.origin,s.index).flat().concat(mid?intervals[s.index].slice(0,h.step):[]);
@@ -749,7 +777,7 @@ function valid(s){
      !s.visited.every(id=>id!=="borgia"&&roll.includes(id))||!validMeetings(roll,ids,s.instructions,s.rumours))return false;
   return s.stage!=="caller"||s.hours===2&&roll.includes(s.caller)&&s.caller!=="borgia"&&ids.includes(s.debts[s.caller]);
 }
-const engine={chapters,names,chapter,create,pledgeTally,possible,open,neutral,answer,action,cast,prices,lastOffers,compromise,advance,score,key,valid,
+const engine={chapters,names,chapter,create,pledgeTally,possible,open,neutral,answer,callers,familyPetition,audience,action,cast,prices,lastOffers,compromise,advance,score,key,valid,
   upgrade,interlude,archive,decide,receipts,annual,offices,assessment,axes,canPact,patron,sources,interests};
 if(typeof module!=="undefined")module.exports=engine;else host.Borgia=engine;
 })(globalThis);

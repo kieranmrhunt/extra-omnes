@@ -139,10 +139,38 @@ function carried() {
         '<br>Friends · '+(join(a.allies)||"none")+'. Opponents · '+(join(a.foes)||"none")+
         '. Your household brings '+a.purse+' unspent ducats.'+(a.pacts.limit?" The limit on new hats still stands.":""));
 }
+function grievances(){
+    const a=s.carried;
+    if(!a?.grievances?.length||s.scene!==0)return "";
+    const lines=a.grievances.map(w=>{
+        const p=a.promises.find(p=>p.to===w&&p.status==="broken");
+        return '<li>'+escape(E.promiseText(p))+(a.amends===w?" · escort accepted":"")+'</li>';
+    });
+    return '<section class="request"><div class="rubric">Your word in September</div><ul>'+lines.join("")+'</ul>'+
+        p("Every man you crossed has told his friends."+(s.ids.includes("giuliano")?" Della Rovere has been listening.":""))+
+        (a.amends?p("You paid for "+name(a.amends)+"’s household to cross the river. The others must find their own way."):
+        p("Pay for one household’s crossing to recover some trust, or go on and leave the quarrel open.")+
+        '<div class="buttons">'+a.grievances.map(w=>btn("amends","Escort "+name(w)+" · 100 ducats",w,"",s.money<100)).join("")+'</div>')+
+        '<small>The flooding is recorded. The quarrel and the offer are imagined.</small></section>';
+}
+function rival(){
+    if(s.scene!==3||isSep())return "";
+    if(s.bid)return note(escape(s.decisions.at(-1)));
+    const offer=E.overture(s);
+    if(!offer)return "";
+    const {who,id,chance}=offer;
+    return '<section class="request"><div class="rubric">A message from della Rovere</div>'+
+        p(name(who)+" has promised to name "+name(id)+". Now the bishop of Ostia offers him a place at the head of the procession. Will you keep him?")+
+        p(chance===100?"Your written agreement and the guard on the river have convinced him to stay. You could still ask for his friends.":
+            "Go straight to the evening meeting and there is a "+chance+"% chance he stays with you. If he defects, he takes his paper to della Rovere.")+
+        '<div class="buttons">'+btn("counter","Escort his friends · 100 ducats","escort","",s.money<100)+btn("counter","Promise him a place on your paper","word")+
+        btn("counter","Leave him to decide","wait")+'</div>'+
+        '<small>Either commitment secures his paper and improves your standing with his friends. This approach is imagined. <a href="https://www.csun.edu/~hcfll004/SV1503b.html" target="_blank" rel="noopener">Burchard describes the visits that evening.</a></small></section>';
+}
 function scene() {
     const ev=E.current(s);
     return head(ev.date+" · 1503",escape(ev.title))+(s.scene===0?carried():"")+
-        p(escape(ev.text))+(!isSep()&&s.scene===0?note("If you mean to resist the favourite, get men from different circles to promise their votes before 31 October."):"")+
+        p(escape(ev.text))+(!isSep()&&s.scene===4?note("Historically the election ended on 1 November. A second scrutiny here is imagined."):"")+grievances()+rival()+(!isSep()&&s.scene===0?note("If you mean to resist the favourite, get men from different circles to promise their votes before 31 October."):"")+
         '<div class="choices">'+ev.options.map((o,i)=>btn("choice",
          '<b>'+escape(o.title)+'</b><span>'+escape(o.hint)+(o.cost>s.money?" You cannot afford this.":"")+'</span>',i,"choice",o.cost>s.money)).join("")+
         '</div><small>Each decision leaves time for '+(s.scene===0||s.scene===3?"two visits.":"one visit.")+'</small>';
@@ -327,6 +355,8 @@ function act(action,id) {
         params={...params,month:s.month,mode:s.mode,seed:s.seed,secret:s.secret,player:s.player,sponsor:null};
         setup();window.scrollTo(0,0);return;
     }
+    if(action==="amends")return change(()=>E.makeAmends(s,id));
+    if(action==="counter")return change(()=>E.counter(s,id));
     if(action==="choice")return change(()=>E.resolve(s,Number(id)));
     if(action==="reply")return change(()=>E.reply(s,id));
     if(action==="college")return directory();

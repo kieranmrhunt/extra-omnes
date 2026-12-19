@@ -40,7 +40,7 @@ function venice(){
 				conductBallot(hasArrived(id)?(id==="gerdil"?"mattei":"gerdil"):null);
 			}
 			if(!validateVeniceSave({...S,rngState:S.rng.state}))throw Error(id+" invalid save at "+S.ballotNo);
-			return {winner:S.electedId,tally:S.history.map(b=>b.counts[id]||0),threshold:S.history.at(-1).threshold};
+			return {winner:S.electedId,tally:S.history.map(b=>b.counts[id]||0),counts:S.history.map(b=>b.counts),threshold:S.history.at(-1).threshold};
 		}
 	};
 }
@@ -69,7 +69,7 @@ function rome(){
 				simulateBallot(S,id==="gotti"?"oreglia":"gotti");
 			}
 			if(!validateSavedState1903(S))throw Error(id+" invalid save at "+S.ballotNo);
-			return {winner:S.electedId,tally:S.history.map(b=>b.counts[id]||0),threshold:THRESHOLD};
+			return {winner:S.electedId,tally:S.history.map(b=>b.counts[id]||0),counts:S.history.map(b=>b.counts),threshold:THRESHOLD};
 		}
 	};
 }
@@ -100,7 +100,7 @@ function october(){
 				runBallot(id==="benelli"?"siri":"benelli");
 			}
 			if(!validateSavedState({...S,rngState:S.rng.state}))throw Error(id+" invalid save at "+S.ballotNo);
-			return {winner:S.electedId,tally:S.history.map(b=>b.counts[id]||0),threshold:THRESHOLD};
+			return {winner:S.electedId,tally:S.history.map(b=>b.counts[id]||0),counts:S.history.map(b=>b.counts),threshold:THRESHOLD};
 		}
 	};
 }

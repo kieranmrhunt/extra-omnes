@@ -372,6 +372,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<button id="actColloquy" type="button">Seek a colloquy</button>
 			<button id="actCaucus" type="button">Caucus your bench</button>
 			<button id="actEmbassy" type="button">Send an embassy</button>
+			<button id="actArticles" type="button" hidden>English terms</button>
 			<button id="actSponsors" type="button" hidden>Seek a seconder</button>
 			<button id="actProgramme" type="button">Offer a programme</button>
 			<button id="actPromote" type="button">Promote one name</button>
@@ -1354,6 +1355,11 @@ function beginScrutiny(S,rawPlayerPicks){
 		addLog(S,"No accession is permitted at the first scrutiny; the cedulae are carried to the stove and burnt. The afternoon is left to talk.","","Wednesday 10 November · after the scrutiny");
 		return finalizeScrutiny(S,record,null,null);
 	}
+	if(S.flags.articles?.ballot===record.ballot){
+		settleArticles(S,record);
+		const winner=electedNow(S,collegeTallies(record.votes,record.accessions));
+		if(winner)return finalizeScrutiny(S,record,winner,"accessio");
+	}
 	if(joint&&playerPicks.includes(joint.target)){
 		let supporter;
 		if(joint.private){
@@ -1983,7 +1989,80 @@ function actionEmbassy(S,collegeKey,targetId){
 	addLog(S,"The "+COLLEGE_KEY[collegeKey].label+" receives your embassy with perfect courtesy and perfect deafness.","");
 	return {ok:false};
 }
+// A proposed exchange, resolved against the written German returns before
+// anyone accedes. A promise never changes a paper already in the urn.
+function articlesOffer(S){
+	if(S.mode!=="open"||S.over||S.pending||!S.ballotNo||S.ballotNo>=MAX_SCRUTINIES-1||
+		S.flags.articles||S.flags.jointAccession)return null;
+	const old=S.history.at(-1);
+	const rival=sortedCounts(S.lastVoteColleges.germania).find(r=>r.count>0&&r.id!==S.playerId)?.id;
+	if(!rival)return null;
+	const target=coalitionRoutes(S).find(r=>r.id!==S.playerId&&r.id!==rival&&
+		r.needs.some(n=>n.college==="anglia"))?.id;
+	if(!target)return null;
+	const eligible=v=>v.id!==S.playerId&&v.id!==target&&v.id!==rival;
+	const english=collegeMembers("anglia").find(v=>eligible(v)&&
+		!old.votes.find(p=>p.voter===v.id).candidate.includes(target));
+	const german=collegeMembers("germania").find(v=>eligible(v)&&
+		old.votes.find(p=>p.voter===v.id).candidate.includes(rival));
+	if(!english||!german)return null;
+	return {english:english.id,german:german.id,rival,target,ballot:S.ballotNo+1,
+		before:S.lastVoteColleges.germania[rival]};
+}
+function bargainArticles(S,action){
+	if(S.over||S.pending)return false;
+	if(action==="accept"){
+		const offer=articlesOffer(S);
+		if(!offer||!spendAP(S))return false;
+		S.flags.articles={...offer,reply:"waiting"};
+		adjustMetric(S,"exposure",2);
+		addLog(S,"<b>"+ID[offer.english].short+"</b> offers to rise for "+ID[offer.target].short+" if the Germans withdraw at least one voice from "+ID[offer.rival].short+". "+ID[offer.german].short+" wants to see the terms.","deal");
+		return true;
+	}
+	const terms=S.flags.articles;
+	if(!terms||terms.reply!=="waiting"||!["reform","counter"].includes(action)||!spendAP(S))return false;
+	terms.reply=action;
+	const {target,german,rival}=terms;
+	if(action==="reform"){
+		strengthenLean(S,"germania",target,1.6);
+		addMomentum(S,target,1.5);
+		adjustMetric(S,"collegePride",-5);
+		addLog(S,"You ask for a hearing on the German grievances over fees. <b>"+ID[german].short+"</b> takes "+ID[target].short+" to his bench. The cardinals resent the concession. Watch "+ID[rival].short+" on the German return.","deal");
+	}else{
+		strengthenLean(S,"germania",rival,1.6);
+		strengthenLean(S,"cardinals",rival,1.2);
+		addMomentum(S,rival,2);
+		adjustMetric(S,"trust",-5);
+		addLog(S,ID[german].short+" takes your name off the memorial about fees and brings "+ID[rival].short+" before the cardinals. Your English correspondent hears of it. Trust falls by five.","warn");
+	}
+	return true;
+}
+function settleArticles(S,record){
+	const terms=S.flags.articles;
+	if(!terms||terms.ballot!==record.ballot)return;
+	const {english,target,before,rival,reply}=terms;
+	const now=collegeTallies(record.votes,[]).germania[rival]||0;
+	const ours=record.votes.find(v=>v.voter===S.playerId).candidate;
+	let line;
+	if(reply==="counter"){
+		line="You took the German counteroffer. The English undertaking lapses.";
+	}else if(!ours.includes(target)||ours.includes(rival)){
+		line="Your paper breaks the agreement. Trust falls by six.";
+		adjustMetric(S,"trust",-6);
+	}else if(now>=before){
+		line=ID[english].short+" is free of his pledge. The German bench has conceded nothing.";
+	}else if(!addAccession(S,record,english,target)){
+		line=ID[english].short+" already named "+ID[target].short+". He cannot support him twice.";
+	}else{
+		line=ID[english].short+" rises for "+ID[target].short+". You hear the Englishmen arguing about the king’s instructions.";
+		S.flags.blocBroken=true;
+		S.playerStats.deals++;
+	}
+	terms.reply="closed";
+	addLog(S,"<b>"+ID[rival].short+" in Germania</b> · "+before+" → "+now+". "+line,"deal",record.date);
+}
 function arrangeJointAccession(S,college,target){
+	if(S.flags.articles?.ballot===S.ballotNo+1)return false;
 	if(S.mode!=="open"||S.ap<2||S.flags.jointAccession||S.ballotNo<1||S.playerId===target)return false;
 	const route=coalitionRoutes(S).find(r=>r.id===target);
 	if(!route||!route.needs.some(n=>n.college===college)||!spendAP(S))return false;
@@ -1996,6 +2075,7 @@ function arrangeJointAccession(S,college,target){
 
 /* An unsolicited, personal undertaking, less certain than the written instrument. */
 function galleryRequest(S){
+	if(S.flags.articles?.ballot===S.ballotNo+1)return null;
 	if(S.mode!=="open"||S.pending||S.over||S.ballotNo<1||S.ballotNo>=MAX_SCRUTINIES-1||
 		S.flags.galleryReply||S.flags.jointAccession)return null;
 	const last=S.history[S.history.length-1];
@@ -2406,6 +2486,14 @@ function validateSavedState(data){
 	}))return false;
 	if(!savedRecord1417(data.intel)||!Object.entries(data.intel).every(function(entry){return ID[entry[0]]&&Number.isInteger(entry[1])&&entry[1]>=1&&entry[1]<=3}))return false;
 	if(!savedRecord1417(data.personalPressure)||!savedRecord1417(data.flags)||!savedRecord1417(data.playerStats)||!savedRecord1417(data.player))return false;
+	const articles=data.flags.articles;
+	if(articles!==undefined&&(!savedRecord1417(articles)||data.mode!=="open"||
+		![articles.english,articles.german,articles.rival,articles.target].every(id=>IDS.includes(id))||
+		new Set([data.playerId,articles.english,articles.german,articles.rival,articles.target]).size!==5||
+		collegeOf(articles.english)!=="anglia"||collegeOf(articles.german)!=="germania"||
+		!Number.isInteger(articles.before)||articles.before<1||articles.before>6||
+		!Number.isInteger(articles.ballot)||articles.ballot<2||articles.ballot>data.ballotNo+1||
+		!["waiting","reform","counter","closed"].includes(articles.reply)))return false;
 	const seconds=data.flags.seconders;
 	if(seconds!==undefined&&(data.mode!=="open"||!savedRecord1417(seconds)||!PROGRAMMES.some(p=>p.key===data.flags.playerProgramme)||
 		!Object.entries(seconds).every(([key,v])=>Object.hasOwn(TERMS1417,key)&&typeof v==="boolean")))return false;
@@ -2712,6 +2800,10 @@ function renderActionBar(){
 	["actSound","actColloquy","actCaucus","actEmbassy","actProgramme","actPromote","actWall","actRetreat"].forEach(function(id){
 		$(id).disabled=busy||S.ap<=0;
 	});
+	const a=S.flags.articles;
+	$("actArticles").hidden=busy||!(articlesOffer(S)||a?.reply==="waiting"&&a.ballot===S.ballotNo+1);
+	$("actArticles").textContent=a?"German counteroffer":"English terms";
+	$("actArticles").disabled=!S.ap;
 	$("actSponsors").hidden=S.mode!=="open";
 	$("actSponsors").disabled=busy||S.ap<=0||Object.keys(S.flags.seconders||{}).length===COLLEGES.length;
 	$("actSponsors").textContent="Seek a seconder"+(S.flags.seconders?" · "+Object.values(S.flags.seconders).filter(Boolean).length+"/6":"");
@@ -2792,7 +2884,7 @@ function renderCoalitionPlan(board){
 	const plan=el("details","coalition-plan");
 	plan.appendChild(el("summary","","Whose six majorities are closest?"));
 	plan.appendChild(elHTML("p","hint","The <a href='https://www.csun.edu/~hcfll004/SV1417.html' target='_blank' rel='noopener noreferrer'>Constance record</a> describes a separate count for each bench. These gaps use the last reading. Spend one action to ask the nearest uncommitted bench for support. The odds measure a successful hearing."));
-	const offer=S.mode==="open"&&!S.flags.jointAccession;
+	const offer=S.mode==="open"&&!S.flags.jointAccession&&S.flags.articles?.ballot!==S.ballotNo+1;
 	if(offer)plan.appendChild(el("p","hint","Adimari spoke for twenty at the historical accession. In this model, spend two actions and gain 4 exposure for a joint undertaking. Name the man next time and one eligible colleague will accede if needed. Break your word and lose 6 trust."));
 	for(const r of routes){
 		const n=r.needs[0];
@@ -3103,6 +3195,30 @@ function doEmbassy(){
 		body.appendChild(list);
 	});
 }
+function seeArticles(){
+	const a=S.flags.articles||articlesOffer(S);
+	if(!a)return;
+	openModal("A message between two benches",body=>{
+		const t=ID[a.target].short,r=ID[a.rival].short;
+		body.appendChild(el("p","",ID[a.english].short+" will break ranks for "+t+" at the next accession if "+r+" slips below "+a.before+" on the German papers. Write "+t+" on yours and leave out "+r+"."));
+		body.appendChild(elHTML("p","hint","The <a href='https://www.papalencyclicals.net/councils/ecum16.htm' target='_blank' rel='noopener noreferrer'>decree of 30 October</a> reserved reform of fees and appointments for the new pope and council. This private exchange is imagined."));
+		const option=(key,label,hint)=>{
+			const b=el("button","",label);
+			const detail=el("small","",hint);
+			detail.style.display="block";
+			b.appendChild(detail);
+			b.disabled=S.ap<=0;
+			b.onclick=()=>{if(bargainArticles(S,key)){closeModal();saveState();renderAll()}};
+			body.appendChild(b);
+		};
+		if(!S.flags.articles)option("accept","Accept the terms · 1 action","Gain 2 exposure. You may spend another action on the German reply or trust the next count.");
+		else if(a.reply==="waiting"){
+			body.appendChild(el("p","",ID[a.german].short+" offers to bring your proposal before the Germans if you put their complaint about fees first. But he has an offer from the other camp as well."));
+			option("reform","Take up their complaint · 1 action","Win a hearing for "+t+" in Germania. The cardinals lose 5 pride.");
+			option("counter","Accept the counteroffer · 1 action","Help "+r+" among the Germans and cardinals. Lose the English undertaking and 5 trust.");
+		}
+	});
+}
 function doSponsors(){
 	openModal("Who would put your name forward?",function(body){
 		body.appendChild(el("p","","The cardinals need sixteen voices. Each nation needs four. Even a deputy must win all six majorities. These private terms are imagined."));
@@ -3172,6 +3288,11 @@ function doScrutiny(){
 			limitCount.textContent=UI.picks.length+" of 3 names selected";
 			if(!UI.picks.length)chosen.appendChild(el("span","hint","Blank cedula"));
 			UI.picks.forEach(function(id){chosen.appendChild(el("span","pickchip",ID[id].short))});
+			const articles=S.flags.articles;
+			if(articles?.ballot===S.ballotNo+1&&articles.reply!=="counter"){
+				const {english,target,rival,before}=articles;
+				chosen.appendChild(el("p","hint",ID[english].short+" expects "+ID[target].short+" on your paper and "+ID[rival].short+" left out. The German return for "+ID[rival].short+" must fall below "+before+"."));
+			}
 			if(S.flags.jointAccession){
 				const joint=S.flags.jointAccession;
 				chosen.appendChild(el("p","hint",(joint.private?ID[joint.envoy].short:COLLEGE_KEY[joint.college].label)+" expects "+ID[joint.target].short+" on this paper. "+
@@ -3569,6 +3690,7 @@ function wire(){
 	$("actSound").addEventListener("click",doSound);
 	$("actColloquy").addEventListener("click",doColloquy);
 	$("actCaucus").addEventListener("click",doCaucus);
+	$("actArticles").addEventListener("click",seeArticles);
 	$("actSponsors").addEventListener("click",doSponsors);
 	$("actEmbassy").addEventListener("click",doEmbassy);
 	$("actProgramme").addEventListener("click",doProgramme);
@@ -3617,7 +3739,7 @@ const CONSTANCE_1417_ENGINE={
 	makeSounding:makeSounding,forecastCounts:forecastCounts,forecastColleges:forecastColleges,
 	actionColloquy:actionColloquy,colloquySnapshot:colloquySnapshot,rankedPreferences:rankedPreferences,
 	galleryRequest:galleryRequest,answerGallery:answerGallery,
-	actionSeconder,actionProgramme,actionEmbassy,
+	actionSeconder,actionProgramme,actionEmbassy,articlesOffer,bargainArticles,
 	thresholds:thresholds,thresholdFor:thresholdFor,electedNow:electedNow,collegeTallies:collegeTallies,
 	scoreGame:scoreGame,seriesScoreForVerdict:seriesScoreForVerdict,achievementsFor:achievementsFor,objectiveFor:objectiveFor,
 	papalNameForState:papalNameForState,regnalOptionsFor:regnalOptionsFor,feastName1417:feastName1417,
