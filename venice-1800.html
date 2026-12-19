@@ -314,6 +314,11 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<label class="sr-only" for="orderFilter">Filter by cardinal order</label><select id="orderFilter" aria-label="Filter by cardinal order"><option value="">All orders</option><option value="B">Cardinal-bishops</option><option value="P">Cardinal-priests</option><option value="D">Cardinal-deacons</option></select>
 		<label class="seedrow" for="seedin">Seed <input id="seedin" aria-label="Game seed" placeholder="lagoon"></label>
 	</div>
+	<div class="edition-mode" data-eo-options>
+		<label for="modeSelect">Election</label>
+		<select id="modeSelect"><option value="historical">Historical pressure</option><option value="open">Open conclave</option></select>
+		<p id="modeExplanation">Historical play favours the eventual compromise on Chiaramonti. In Open play, win over a friend of Bellisomi and one of Mattei, then take your name to Consalvi.</p>
+	</div>
 	<div class="grid-cards" id="selgrid"></div>
 	<div class="startbar">
 		<button id="startbtn" class="primary" disabled>Choose a cardinal</button>
@@ -706,14 +711,19 @@ function networkAccess(state,network){
 	const relationship=members.reduce((sum,e)=>sum+(state.relationships[player.id]?.[e.id]||0),0)/members.length;
 	return clamp((inside?.66:.28)+relationship*.1+(state.metrics.trust-50)/250-(state.metrics.exposure-35)/350,0,1);
 }
+function networkSpent(state,network,candidateId){
+	return state.networkActions.some(a=>a.network===network&&a.candidateId===candidateId&&(a.success||a.ballot===state.ballotNo));
+}
 function resolveNetworkAction(state,network,candidateId){
 	if(state!==S)throw new Error("Network actions must resolve against the active conclave");
 	if(!playerNetworks(state).includes(network)||!ID[candidateId])throw new Error("Invalid network action");
+	if(networkSpent(state,network,candidateId))return {success:false,gain:0,repeat:true};
 	const access=networkAccess(state,network),fit=networkFit(state,network,candidateId);
 	const roll=unitFrom(`${state.seed}|${state.ballotNo}|${network}|${candidateId}|${state.networkActions.length}`);
 	const chance=clamp(.18+access*.48+fit*.32-state.metrics.exposure/500,.12,.9);
 	const success=roll<chance;
-	const gain=success?.85+access*.65+fit*.55:.18+fit*.25;
+	const carried=state.networkActions.filter(a=>a.success&&a.candidateId===candidateId).length;
+	const gain=success?(.72+access*.5+fit*.48)/(1+.4*carried):0;
 	modSupport(candidateId,gain);
 	modMetric("trust",success?3:-1);
 	modMetric("exposure",success?3:6);
@@ -721,7 +731,7 @@ function resolveNetworkAction(state,network,candidateId){
 	if(["Bellisomi","Accommodation","Cisalpine","Pastor"].includes(network))modMetric("adaptation",4);
 	if(["Compromise","Broker","Diplomat","Curia","Monastic"].includes(network))modMetric("compromise",3);
 	state.player.endorsedId=candidateId;
-	const result={network,candidateId,success,access,fit,gain,roll};
+	const result={network,candidateId,success,access,fit,gain,roll,ballot:state.ballotNo};
 	state.networkActions.push(result);
 	return result;
 }
@@ -739,12 +749,16 @@ function privateIntention(electorId,state=S){
 		ballot:state.ballotNo+1
 	};
 }
+function privateCaseHeard(state,electorId,candidateId){
+	return state.colloquies.some(c=>c.electorId===electorId&&c.candidateId===candidateId&&c.mode!=="sound"&&(c.success||c.ballot===state.ballotNo+1));
+}
 function resolveColloquy(state,electorId,mode,candidateId=null){
 	if(state!==S)throw new Error("Colloquies must resolve against the active conclave");
 	if(!ID[electorId]||electorId===state.playerId||!hasArrived(electorId))throw new Error("Invalid colloquy partner");
 	if(!["sound","press","promise"].includes(mode))throw new Error("Invalid colloquy purpose");
 	if(mode!=="sound"&&!ID[candidateId])throw new Error("Invalid colloquy candidate");
 	const elector=ID[electorId],player=ID[state.playerId];
+	if(mode!=="sound"&&privateCaseHeard(state,electorId,candidateId))return {success:false,repeat:true};
 	const intention=privateIntention(electorId,state);
 	const relation=state.relationships[player.id][elector.id];
 	const sequence=state.colloquies.length;
@@ -843,7 +857,7 @@ function initState(playerId,seed,opts={}){
 	const destiny = {};
 	ELECTORS.forEach(a=>{destiny[a.id]={};ELECTORS.forEach(b=>{destiny[a.id][b.id]=rng()-.5})});
 	const contingencies=Object.fromEntries(ELECTORS.map(e=>[e.id,(unitFrom(`${seed}|venice-temper|${e.id}`)-.5)*2.4]));
-	S = {schemaVersion:SAVE_SCHEMA,version:"venice-1800-v4",seed:String(seed),rng,rngState:rng.state,playerId,headless:!!opts.headless,ballotNo:0,ap:3,over:false,electedId:null,papalName:null,log:[],history:[],lastCounts:{},lastRoll:null,lastSounding:null,soundingStale:false,networkActions:[],colloquies:[],intel:{},obligations:[],leverageUsed:false,pendingApproach:null,approachSeen:[],support:{},momentum:{},flags:{herzanArrived:false,imperialBloc:false,committeeTalk:false,spanishWarning:false,consalviPlan:false},destiny,contingencies,relationships:{},
+	S = {schemaVersion:SAVE_SCHEMA,version:"venice-1800-v4",seed:String(seed),rng,rngState:rng.state,playerId,mode:opts.mode==="open"?"open":"historical",headless:!!opts.headless,ballotNo:0,ap:3,over:false,electedId:null,papalName:null,log:[],history:[],lastCounts:{},lastRoll:null,lastSounding:null,soundingStale:false,networkActions:[],colloquies:[],intel:{},obligations:[],leverageUsed:false,pendingApproach:null,approachSeen:[],support:{},momentum:{},flags:{herzanArrived:false,imperialBloc:false,committeeTalk:false,spanishWarning:false,consalviPlan:false},destiny,contingencies,relationships:{},
 		metrics:{stature:42,trust:52,secrecy:68,exposure:8,fatigue:16,austrianGrip:62,frenchAlarm:34,temporal:58,adaptation:42,compromise:18,deadlock:10},
 		player:{objective:objectiveFor(ID[playerId]),endorsedId:null}
 	};
@@ -854,6 +868,10 @@ function initState(playerId,seed,opts={}){
 	notes1800?.begin(S);
 	log(`<b>San Giorgio Maggiore, Venice.</b> With Rome lost, the College has accepted Austria’s offer of shelter. ${activeElectors().length} cardinals have reached the island. You are <b>${esc(ID[playerId].name)}</b>.`,"holy");
 	if(S.politics?.rules.ill)log(`Delayed by illness until the next scrutiny · ${S.politics.rules.ill.map(id=>esc(ID[id].short)).join(", ")}.`,"event");
+	if(S.mode==="open"){
+		log("Austria favours Mattei. Bellisomi’s friends have hopes of Spanish help. Win a private undertaking from one man in each camp and Consalvi can take your proposal to both after the first count.","event");
+		if(S.contingencies[playerId]>.75)log("Several men have asked the secretary about you. You may be worth a second look.","event");
+	}
 	if(playerId==="herzan")log(`You’re still on the road and will miss the first ballot. You can vote once the College admits you on <b>12 December</b>.`,"event");
 	log(`Your private objective: <b>${esc(S.player.objective.title)}</b> — ${esc(S.player.objective.text)}`,"event");
 	log(`Bellisomi has support across several factions. ${S.flags.herzanForbearance?"Vienna has left Herzan a free hand.":"Vienna wants Mattei."} Neither is assured of the ${threshold()} votes needed today.`,"");
@@ -862,7 +880,7 @@ function initState(playerId,seed,opts={}){
 function scoreCandidate(voter,candidate,forecast=false){
 	if(voter.id===candidate.id)return -1e9;
 	let score = candidate.papabile*.72 + (S.support[candidate.id]||0) + (S.momentum[candidate.id]||0)*.55 + S.relationships[voter.id][candidate.id] + profileScore(voter,candidate);
-	const history=S.politics?.rules.history??1;
+	const history=(S.politics?.rules.history??1)*(S.mode==="open"?.88:1);
 	score += historicalPhaseBias(candidate.id)*history;
 	// A stronger historical setting stiffens the early opposition to
 	// both leaders. It does not give either court an extra paper.
@@ -1395,6 +1413,7 @@ function openPrivateAppealTargets(electorId,mode){
 	openFilteredCardinalPicker(mode==="promise"?`What will you ask of ${elector.short}?`:`Whose cause will you press with ${elector.short}?`,
 		mode==="promise"?"You offer him a voice in the settlement. If he accepts and your candidate falls behind, he may ask you to give another name a hearing. Each outstanding promise costs eight role points.":"Choose the name you want him to carry. You may press your own candidacy or another cardinal's.",
 		candidates,candidate=>{
+			if(privateCaseHeard(S,electorId,candidate.id)){toast("He has heard the case. Speak to someone else.");return}
 			if(!spendAP())return;
 			const result=resolveColloquy(S,electorId,mode,candidate.id);
 			S.player.endorsedId=candidate.id;
@@ -1473,21 +1492,23 @@ function actionNetwork(){
 }
 function openNetworkTargets(network){
 	const candidates=ELECTORS.slice().sort((a,b)=>networkFit(S,network,b.id)-networkFit(S,network,a.id)||b.papabile-a.papabile||a.rank-b.rank);
-	openFilteredCardinalPicker(`${displayLabel(network)} network`,"Whose name will you test? A poor fit can still gain a little notice, but it is likelier to expose the attempt.",candidates,candidate=>{
-		const fit=networkFit(S,network,candidate.id);
+	openFilteredCardinalPicker(`${displayLabel(network)} network`,"Each circle can carry a name once. If it refuses, you can try again after the next scrutiny.",candidates,candidate=>{
+		if(networkSpent(S,network,candidate.id)){toast("They’ve heard this case. Try a different circle.");return}
 		if(!spendAP())return;
 		const result=resolveNetworkAction(S,network,candidate.id);
 		log(result.success
 			?`Your <b>${esc(displayLabel(network))}</b> circle begins carrying <b>${esc(candidate.short)}</b> from cell to cell. The fit is credible, though no promise is binding.`
 			:`The <b>${esc(displayLabel(network))}</b> circle hears the case for <b>${esc(candidate.short)}</b>, but the approach feels premature and leaves more trace than support.`,"deal");
 		render();
-	},candidate=>`${Math.round(networkFit(S,network,candidate.id)*100)}% fit · ${candidate.office}`,{focusSearch:true});
+	},candidate=>networkSpent(S,network,candidate.id)?"Already approached":`${Math.round(networkFit(S,network,candidate.id)*100)}% fit · ${candidate.office}`,{focusSearch:true});
 }
 function actionCompromise(){
 	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
 	const candidates = ELECTORS.filter(e=>e.papabile>=4 || hasTag(e,"Compromise") || hasTag(e,"Broker")).sort((a,b)=>b.papabile-a.papabile || a.rank-b.rank);
 	openFilteredCardinalPicker("Broker a compromise","Test a consensus name as a remedy rather than a campaign. This does not require network access: it is modest early, grows stronger as deadlock rises, and particularly suits compromise-minded candidates.",candidates,c=>{
+		if(S.flags.compromiseNames?.includes(c.id)){toast("You have already put that name forward.");return}
 		if(!spendAP())return;
+		(S.flags.compromiseNames??=[]).push(c.id);
 		const bonus = 1.0 + S.metrics.deadlock/70 + (hasTag(c,"Compromise")?.55:0);
 		modSupport(c.id,bonus);
 		modMetric("compromise",6);
@@ -1555,7 +1576,10 @@ function actionHerzan(){
 }
 function actionConsalvi(){
 	if(S.ap<=0){toast("No action points remain; proceed to scrutiny.");return}
-	showModal("Consult Consalvi",`<p>As secretary, Consalvi has no vote. He does have a rather good idea of who might change theirs.</p>`,[
+	const backing=sponsors1800(S.playerId);
+	const need=["Bellisomi","Mattei"].filter(tag=>!backing.includes(tag));
+	const brief=need.length?"Seek a private undertaking from the friends of "+need.join(" and ")+". A successful appeal or promise will do.":"You have a backer in each camp. After the first count, Consalvi can sound out both sides on your name.";
+	showModal("Consult Consalvi",`<p>Consalvi, the secretary, has no vote. He knows who might change theirs.</p>${S.mode==="open"?"<p>"+brief+"</p>":""}`,[
 		{label:"Map the fixed refusals",small:"Sharpen private intelligence on several pivotal electors.",fn:()=>resolveConsalviAdvice("refusals")},
 		{label:"Test a governable name",small:"Choose a candidate and ask whether a settlement can be built around him.",fn:openConsalviCandidates},
 		{label:"Draft a formula both parties can sign",small:"Raise compromise pressure without promoting a particular cardinal.",fn:()=>resolveConsalviAdvice("formula")}
@@ -1565,9 +1589,17 @@ function openConsalviCandidates(){
 	const candidates=ELECTORS.filter(e=>e.papabile>=4||hasTag(e,"Compromise")||e.id===S.playerId);
 	openFilteredCardinalPicker("A name for Consalvi's memorandum","Ask Consalvi whether this man could govern. His recommendation helps most if several factions already find the candidate acceptable.",candidates,candidate=>resolveConsalviAdvice("candidate",candidate.id),candidate=>`${alignmentWithPlayer(candidate.id).score}% aligned with you · ${displayLabel(candidate.tags[0])}`,{focusSearch:true});
 }
+function sponsors1800(id){
+	const backers=S.colloquies.filter(c=>c.success&&c.mode!=="sound"&&c.candidateId===id);
+	return ["Bellisomi","Mattei"].filter(tag=>backers.some(c=>hasTag(ID[c.electorId],tag)));
+}
 function resolveConsalviAdvice(mode,candidateId=null){
 	if(!["refusals","formula","candidate"].includes(mode)||(mode==="candidate"&&!ID[candidateId]))throw new Error("Invalid Consalvi consultation");
-	if(!spendAP())return;
+	const joint=mode==="candidate"&&S.mode==="open"&&S.ballotNo>0&&sponsors1800(candidateId).length===2;
+	const key=mode==="candidate"?candidateId+(joint?"-joint":""):mode;
+	if(S.flags.consultations?.includes(key)||mode==="candidate"&&S.flags.consultations?.includes(candidateId+"-joint")){toast("Consalvi has given his answer. Bring him a different proposal.");return false}
+	if(!spendAP())return false;
+	(S.flags.consultations??=[]).push(key);
 	const late=S.metrics.deadlock>42||S.flags.committeeTalk;
 	if(mode==="refusals"){
 		const pivotal=activeElectors().filter(e=>e.id!==S.playerId).sort((a,b)=>{
@@ -1584,6 +1616,10 @@ function resolveConsalviAdvice(mode,candidateId=null){
 		const candidate=ID[candidateId],fitness=clamp((candidate.profile.compromise||0)+1.2,0,2.8);
 		modMetric("compromise",late?9:5);modMetric("secrecy",4);modMetric("trust",3);modSupport(candidateId,.45+fitness*(late?.55:.3));
 		S.player.endorsedId=candidateId;
+		if(joint){
+			modSupport(candidateId,1.25+Math.max(0,S.contingencies?.[candidateId]||0)*2.7);
+			log("A friend of Bellisomi and a friend of Mattei will both carry your proposal. Consalvi can show each side that it needn’t surrender to the other. Neither man can bind the rest of his party.","deal");
+		}
 		if(candidateId==="chiaramonti"&&late)S.flags.consalviPlan=true;
 		log(`Consalvi tests <b>${esc(candidate.short)}</b> against the refusals in his register. ${fitness>1.7?"The name survives the first quiet objections.":"The memorandum finds a path, though not yet a coalition."}`,"deal");
 	}
@@ -1915,6 +1951,7 @@ function savedCountsMatch(counts,roll){
 	return ELECTORS.every(e=>counts[e.id]===rebuilt[e.id]);
 }
 function validateVeniceSave(data){
+	if(data?.mode!==undefined&&!["historical","open"].includes(data.mode))return false;
 	if(notes1800&&!notes1800.valid(data?.politics))return false;
 	const late=data?.politics?.rules?.ill||[];
 	if(!Array.isArray(late)||late.includes(data?.playerId))return false;
@@ -1936,8 +1973,12 @@ function validateVeniceSave(data){
 	const fund=data.flags.winterFund;
 	if(fund!==undefined&&(!isRecord(fund)||!["reserve","fires"].includes(fund.choice)||!Number.isInteger(fund.remaining)||fund.remaining<0||fund.remaining>(fund.choice==="reserve"?3:0)))return false;
 	if(data.player.endorsedId!==null&&!ID[data.player.endorsedId])return false;
+	for(const key of ["compromiseNames","consultations"]){
+		const entries=data.flags[key];
+		if(entries!==undefined&&(!Array.isArray(entries)||entries.length>2*ELECTORS.length+2||!entries.every(v=>typeof v==="string"&&(Object.hasOwn(ID,v)||key==="consultations"&&(["refusals","formula"].includes(v)||v.endsWith("-joint")&&Object.hasOwn(ID,v.slice(0,-6)))))))return false;
+	}
 	if(typeof data.soundingStale!=="boolean"||typeof data.leverageUsed!=="boolean"||!Array.isArray(data.networkActions)||data.networkActions.length>(data.ballotNo+1)*3)return false;
-	if(!data.networkActions.every(action=>isRecord(action)&&WORKABLE_NETWORKS.includes(action.network)&&ID[action.candidateId]&&typeof action.success==="boolean"&&["access","fit","gain","roll"].every(k=>typeof action[k]==="number"&&Number.isFinite(action[k]))))return false;
+	if(!data.networkActions.every(action=>isRecord(action)&&WORKABLE_NETWORKS.includes(action.network)&&ID[action.candidateId]&&(action.ballot===undefined||Number.isInteger(action.ballot)&&action.ballot>=0&&action.ballot<=data.ballotNo)&&typeof action.success==="boolean"&&["access","fit","gain","roll"].every(k=>typeof action[k]==="number"&&Number.isFinite(action[k]))))return false;
 	if(!Array.isArray(data.colloquies)||data.colloquies.length>(data.ballotNo+1)*6||!data.colloquies.every(item=>isRecord(item)&&ID[item.electorId]&&item.electorId!==data.playerId&&["sound","press","promise"].includes(item.mode)&&Number.isInteger(item.ballot)&&item.ballot>=1))return false;
 	if(!isRecord(data.intel)||!Object.entries(data.intel).every(([id,item])=>ID[id]&&isRecord(item)&&item.electorId===id&&ID[item.preferredId]&&(item.alternateId===null||ID[item.alternateId])&&["firm","leaning","unsettled"].includes(item.confidence)&&Number.isInteger(item.ballot)&&Number.isInteger(item.heardAt)))return false;
 	if(!Array.isArray(data.obligations)||!data.obligations.every(item=>isRecord(item)&&ID[item.toId]&&ID[item.candidateId]&&Number.isInteger(item.madeAt)&&item.madeAt>=0&&item.status==="open"))return false;
@@ -1988,6 +2029,7 @@ function resumeGame(){
 	const data=readSavedGame();
 	if(!data){toast("The sealed conclave could not be read. It remains in this browser.");$("#resumeBtn").classList.add("hidden");return}
 	S=data;
+	S.mode??="historical";
 	S.rng=mulberry32(hashSeed(S.seed));S.rng.set(S.rngState);
 	$("#screen-select").classList.add("hidden");
 	activeFaction="All";
@@ -2182,7 +2224,7 @@ function renderFactionTabs(){
 function startPicked(){
 	if(!pickedId)return;
 	const seed=$("#seedin").value.trim()||`venice-${Date.now().toString(36)}`;
-	initState(pickedId,seed);
+	initState(pickedId,seed,{mode:$("#modeSelect").value});
 	$("#screen-select").classList.add("hidden");
 	$("#screen-game").classList.remove("hidden");
 	renderFactionTabs();
@@ -2304,7 +2346,7 @@ if(typeof window!=="undefined")window.EOBinding={
   safe:()=>true,
   serialise:()=>JSON.stringify({...S,schemaVersion:SAVE_SCHEMA,rng:null,rngState:S.rng.state,savedAt:Date.now()}),
   restore:()=>{resumeGame()},
-  launch:(id,extra,mode)=>{pickedId=id;startPicked()}
+  launch:(id,extra,mode)=>{pickedId=id;$("#modeSelect").value=mode==="open"?"open":"historical";startPicked()}
 };
 </script>
 <script src="./assets/analysis.js"></script>

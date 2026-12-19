@@ -1,18 +1,17 @@
 // The harness provides each example a fresh VM with in-memory storage.
 probe("1903", "A player ballot survives a 61-to-1 forecast", function () {
     S = initState("gibbons", "audit2", "open");
-    chooseElector = (_, choose) => choose("sarto");
-    render = () => {};
     simulateBallot(S, "gotti");
     simulateBallot(S, "gotti");
-    for (let i = 0; i < 3; i++) actionFloat();
     resolveVeto(S, "deliver");
     reactToVeto(S, "third");
     simulateBallot(S, "gotti");
-    for (let i = 0; i < 3; i++) actionFloat();
-    const forecast = forecastCounts(S);
-    if (forecast.sarto !== 61 || forecast.rampolla !== 1) throw Error("Fixture no longer tests the capacity boundary");
-    const record = simulateBallot(S, "rampolla");
+    // Exercise the allocator at capacity independently of campaign balance.
+    // Sarto cannot vote for himself. Gibbons has already voted for Rampolla.
+    const forecast = {sarto: 61, rampolla: 1};
+    const votes = assignVotes(S, forecast, "rampolla", S.ballotNo + 1);
+    const record = {votes, counts: countVotes(votes)};
+    if (forecast.sarto !== 61 || forecast.rampolla !== 1) throw Error("Changed the forecast during allocation");
     if (record.counts.sarto !== 60 || new Set(record.votes.map(v => v.voter)).size !== 62 ||
         record.votes.some(v => v.candidate === v.voter) ||
         record.votes.find(v => v.voter === "gibbons").candidate !== "rampolla") throw Error("Invalid fourth scrutiny");

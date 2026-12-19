@@ -6,6 +6,12 @@ There are three sorts of evidence in the last four elections. The rules tell us 
 
 The Austrian interest favoured Mattei. Bellisomi could count on discreet Spanish support. Several men moved between the two groups. [Treccani’s account of Pius VII](https://www.treccani.it/enciclopedia/papa-pio-vii_%28Dizionario-Biografico%29/) describes their importance to a College that needed 24 votes once all 35 participants had arrived. [The Fondation Napoléon account](https://www.napoleon.org/histoire-des-2-empires/articles/le-conclave-de-venise-novembre-1799-mars-1800) places Herzan’s admission on 12 December. The long interval before agreement on Chiaramonti is compressed into a handful of representative scrutinies. [Consalvi’s biography](https://www.treccani.it/enciclopedia/ercole-consalvi_%28Dizionario-Biografico%29/) gives the political background.
 
+### A name for Consalvi
+
+In Open play, try to enlist one private advocate from Bellisomi’s circle and one from Mattei’s. You can ask each man outright or promise him a say in the settlement. Each successful promise leaves you in his debt. After the first scrutiny, take the name to Consalvi. Even a candidate with no votes can give both camps a way out. The test of two sponsors is a game rule. No elector has to follow them.
+
+A circle will carry a particular name once. If it refuses, come back after another count. Consalvi will reconsider a proposal if you have since secured support on both sides.
+
 ### A courier to Vienna
 
 You have one proposal to put to Herzan. You can ask him to stand aside, accept his terms, challenge him in public or send a courier to Vienna. If you send the courier, try to keep Bellisomi in contention for one more scrutiny. Should the vote fail, call on Herzan again. What will you tell the College when he has no letter to show you?
@@ -30,6 +36,12 @@ You have one proposal to put to Herzan. You can ask him to stand aside, accept h
 * The historical setting starts from the reported totals. The game apportions whole votes and assigns the papers by preference, with a separate entry for a blank. In an open contest the first estimates depend on each candidate’s standing. Later counts depend much more on the previous one. A large change in the diplomatic situation reduces the weight given to the reported sequence.
 * A private introduction can win a man a place in a count in which he had no recorded support. A former confidant may be easier to recruit for a declaration. Asking him to endorse a particular candidate still carries a separate risk.
 
+### A fresh hearing
+
+In Open play the first count starts from the reported returns. Later counts follow what the electors actually did in this game. After a public appeal, seek out a new circle or persuade another elector in private. The same man cannot give you a second introduction. A programme, a compromise and a proposal to transfer support each use that candidate’s public appeal for the count. As the deadlock drags on, electors give more weight to a candidate who already has a substantial following.
+
+Ages refer to the opening on 31 July. [James Gibbons](https://www.archbalt.org/his-eminence-james-cardinal-gibbons/) had turned 69 eight days earlier. [Georg Kopp](https://www.catholic-hierarchy.org/bishop/bkopp.html) was 66, [Adolphe Perraud](https://www.academie-francaise.fr/les-immortels/adolphe-perraud) 75, [Andreas Steinhuber](https://www.catholic-hierarchy.org/bishop/bste.html) 78 and [Raffaele Pierotti](https://www.catholic-hierarchy.org/bishop/bpierotti.html) 67.
+
 ## Rome, October 1978
 
 [Paul VI’s election rules](https://www.vatican.va/content/paul-vi/es/apost_constitutions/documents/hf_p-vi_apc_19751001_romano-pontifici-eligendo.html) required two thirds plus one. In a College of 111 that meant 75. [Le Monde on 20 October](https://www.lemonde.fr/archives/article/1978/10/20/sub-secreto-ou-comment-tout-savoir-sur-le-conclave_2976269_1819218.html) distinguished König’s public interest in a non-Italian pope from the reconstruction of a contest between Siri and Benelli. The game treats the latter as a possibility. [John Paul II’s first radio message](https://www.vatican.va/content/john-paul-ii/en/speeches/1978/documents/hf_jp-ii_spe_19781017_primo-radiomessaggio.html) shows the importance he attached to carrying out the Council’s work. [A study of Wyszyński and Vatican diplomacy](https://www.cambridge.org/core/journals/church-history/article/diplomatic-relations-between-poland-and-the-holy-see-and-the-vaticans-ostpolitik-from-the-perspective-of-cardinal-stefan-wyszynski-primate-of-poland-19481981/FFE51F5CC9F89D956808883C94F59F37) gives some sense of the differences over how to deal with communist governments.
@@ -42,6 +54,16 @@ Playing a well-known candidate used to give him credit twice for his visibility.
 * Stronger historical pull reinforces the early competition between the Italians and the later opening for Wojtyła. With that pull removed, a lead in the previous scrutiny counts for more as the election wears on.
 * A colleague who hears your private request can help your claim to have made the pope. He must switch to the eventual winner at the next count and support him on the decisive ballot. The game counts each man once, even if you also reached him through a larger group.
 
+### Sunday supper
+
+[Wojtyła was the first non-Italian pope in 455 years](https://www.vaticannews.va/en/pope/news/2018-10/pope-francis-feast-john-paul-ii-october-22.html). In Open play, a third name at supper carries further if at least four circles have already heard it. An extra hearing on Monday can still help. The tables and their reactions are invented.
+
+Try Basil Hume on Historical pressure with the seed `outsider-127`. In the first four rounds ask two groups for a hearing and spend the third conversation resting. Start with pastors and bridge figures, then the English speakers and younger men, then the elders and the Curia. Try the Curia twice more if necessary. Make the same case for the world Church each time. Vote for Benelli throughout.
+
+At supper, put your own name to the Curia. Speak to the global South and promote your candidacy. After the fifth count, press the case, approach the doctrinal group and promote your name again. Hume gets 76. Play it again, changing just the supper table to North America. He reaches 72 before the votes slip away.
+
+The three campaigns in [the playable examples](../tests/modern-outsiders.js) use fixed deals and the normal action costs. Run `node tests/modern-outsiders.js --all` for one Open win per seat across all three elections. Those deals establish possibility. A run of 24 consecutive seeds with the same tactics gave Stuart one win in Venice and Puzyna two in Rome.
+
 ## Rome, May 2025
 
 The [2 May briefing](https://press.vatican.va/content/salastampa/en/comunicazioni/2025/05/02/250502a.html) records discussion of evangelisation, sexual abuse and financial scandals. The [5 May briefing](https://press.vatican.va/content/salastampa/en/comunicazioni/2025/05/05/250505a.html) confirms that all 133 electors had reached Rome. The three subjects give the player a way to ask how the priorities of those meetings might have shifted the election.
@@ -51,6 +73,14 @@ The [2 May briefing](https://press.vatican.va/content/salastampa/en/comunicazion
 **22 April** gives you the whole fortnight. Try working the coffee bar, then use **Advance a name**. The list shows how many colleagues would give each candidate a fresh hearing. Each listener will hear your case for the same man once. If nobody new will listen, seek out an elector you scarcely know. A second conversation may earn his trust. Your save remembers who has heard whose name.
 
 **7 May** takes you to the day of the conclave. The earlier events and their effects are in place. You begin with two introductions in addition to your usual acquaintances. Read their dossiers in the College before deciding how to vote. You’ve done no canvassing on the way in.
+
+### A word at supper
+
+The electors may exchange views. They may not bind themselves to give or withhold their vote. See [paragraph 81 of *Universi Dominici gregis*](https://www.vatican.va/content/john-paul-ii/en/apost_constitutions/documents/hf_jp-ii_apc_22021996_universi-dominici-gregis.html). No record tells us how each man voted.
+
+In **Open**, look for three men from different regions who can each speak about a different aspect of your work. Raise the subject in the hall, seek out the man and ask him to speak. An acquaintance may agree, but a friend carries more weight. Choose a speaker at supper. A narrow circle of friends, conspicuous ambition or an impatient College can all spoil your chances. If the first count goes badly, look at the next one before giving up. The other tables take time to hear the story. All three invitations and their effects on the vote are inventions for the game.
+
+On a 7 May start you can ask men you already know at meals. You have much less time to persuade them. On the full start a first interview on 1 May can lead to a second on 4 May if you make a fresh intervention. Each subject allows two ordinary speeches. The prepared replies on 5 and 6 May are separate.
 
 ### A conversation about peace
 

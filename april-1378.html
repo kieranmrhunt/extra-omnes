@@ -1138,6 +1138,13 @@ function scoreCandidate(S,voterId,candId,running,jitter){
 	}else{
 		sc-=cap*0.30+Math.max(0,S.metrics.fury-55)*0.20; /* an ultramontane: the square's nightmare */
 	}
+	if(candId===S.playerId&&S.mode==="open"&&S.flags.residence){
+		const terms=S.flags.residence;
+		// Rival French parties can each vouch for a man the square distrusts.
+		// Fear and votes already heard still count, even after both agree.
+		if(terms[voter.faction])sc+=5;
+		if(terms.limousin&&terms.gallican)sc+=mobTier(candId)===0?20+Math.min(8,cap*.24):7;
+	}
 	sc+=jitter;
 	return sc;
 }
@@ -1845,9 +1852,18 @@ function achievementsFor(X){
 }
 
 /* ---------- interval actions ---------- */
+function residenceOffer(S){
+	const terms=S.flags.residence;
+	if(!terms)return {label:"Swear to keep the Curia in Rome",blurb:"After a parley, pledge to stay. Lose 5 integrity for bargaining under pressure. Then seek a witness from each French party."};
+	const key=["limousin","gallican"].find(k=>!Object.hasOwn(terms,k));
+	if(!key)return {done:true,label:"The pledge to Rome",blurb:["limousin","gallican"].map(k=>factionLabel(k)+(terms[k]?" · witnessed":" · refused")).join(" / ")};
+	const odds=clamp(Math.round(22+(ID[S.playerId].faction===key?14:0)+(terms.limousin?8:0)+.5*(S.metrics.standing-45)+.45*(48-S.metrics.fury)),16,75);
+	return {key,odds,label:"Ask the "+(key==="limousin"?"Limousins":"Gallicans")+" to witness it",blurb:odds+"% chance. Lose 3 standing either way. A man from each party must speak for you to sway the room."};
+}
 var ACTIONS=[
+	{id:"residence",cost:1,open:true},
 	{id:"colloquy",label:"Hold a colloquy",cost:1,blurb:"Win support for your candidate. The men you meet may offer evidence at Anagni."},
-	{id:"rally",label:"Rally your bloc",cost:1,blurb:"Rally support for yourself if you’re Italian, or for your faction’s candidate otherwise."},
+	{id:"rally",label:"Rally your bloc",cost:1,blurb:"Rally support for yourself if you’re Italian, or for your faction’s candidate otherwise. In Open, rally once per scrutiny. Follow it with a colloquy to argue for the same name."},
 	{id:"parley",label:"Parley with the Banderesi",cost:1,blurb:"Send wine to the men who command the square to calm the crowd."},
 	{id:"bar",label:"Bar the doors",cost:1,once:"barred",blurb:"It takes 10 more fury to force the doors. Dread rises by 3. In historical mode the crowd still breaks in if you conceal the result."},
 	{id:"protest",label:"Notarised protestatio",cost:1,once:"protestatio",blurb:"Lodge a reservation before the vote. At Anagni you may release it as evidence of coercion."},
@@ -1860,6 +1876,9 @@ function actionAvailable(S,id){
 	if(!a)return false;
 	if(S.over||S.pending||S.oral||S.electedId)return false;
 	if(S.ap<a.cost)return false;
+	if(a.open&&S.mode!=="open")return false;
+	if(id==="residence"&&(!S.playerStats.parleys||residenceOffer(S).done))return false;
+	if(id==="rally"&&S.mode==="open"&&S.flags.rallyRound===S.ballotNo)return false;
 	if(a.once&&S.playerStats[a.once])return false;
 	return true;
 }
@@ -1868,9 +1887,22 @@ function performAction(S,id){
 	const a=ACTIONS.find(function(x){return x.id===id});
 	S.ap-=a.cost;
 	S.actionSerial++;
-	if(id==="colloquy"){
+	if(id==="residence"){
+		const {key,odds}=residenceOffer(S);
+		if(!key){
+			S.flags.residence={};
+			adjustMetric(S,"integrity",-5);
+			addLog(S,"You promise to keep the court in Rome if elected. Gregory XI had brought it back from Avignon scarcely a year ago. The Romans want a guarantee that it will stay. Who will vouch for your word?","action");
+		}else{
+			const accepted=pureRand([S.seed,"residence",S.playerId,key].join("|"))*100<odds;
+			S.flags.residence[key]=accepted;
+			adjustMetric(S,"standing",-3);
+			addLog(S,factionLabel(key)+" · "+(accepted?"One cardinal agrees to propose you. His companions still speak for themselves.":"Nobody will put his name to the pledge. You will have to win the voices another way."),accepted?"action":"warn");
+		}
+	}else if(id==="colloquy"){
 		S.playerStats.colloquies++;
-		const line=factionLine(S,S.playerId);
+		const ownBid=S.mode==="open"&&S.flags.rallyRound===S.ballotNo&&mobTier(S.playerId)>0;
+		const line=ownBid?S.playerId:factionLine(S,S.playerId);
 		const mine=ID[S.playerId].faction;
 		let moved=0;
 		const heard=[];
@@ -1880,7 +1912,7 @@ function performAction(S,id){
 			if(c.faction===mine||S.trust[oid]>=55){
 				const before=S.trust[oid];
 				S.trust[oid]=clamp(before+4+Math.round(nextRand(S)*4),0,100);
-				S.lean[oid][line]=(S.lean[oid][line]||0)+0.7;
+				S.lean[oid][line]=(S.lean[oid][line]||0)+(ownBid ? .4 : .7);
 				heard.push({id:oid,before:before,after:S.trust[oid]});
 				moved++;
 			}
@@ -1889,18 +1921,21 @@ function performAction(S,id){
 		addLog(S,"You visit the neighbouring cells. "+moved+" cardinals agree to hear your case.","action");
 	}else if(id==="rally"){
 		S.playerStats.rallied++;
+		if(S.mode==="open")S.flags.rallyRound=S.ballotNo;
 		/* a cardinal the square would accept can rally the room toward himself; one it
 		   would not can only stiffen his faction behind its own best name */
 		const selfViable=mobTier(S.playerId)>0;
 		const target=selfViable?S.playerId:factionLine(S,S.playerId);
-		S.momentum[target]=(S.momentum[target]||0)+(selfViable?1.9:1.4);
-		if(selfViable){
-			/* warm the waverers to your own name */
-			IDS.forEach(function(oid){if(oid!==S.playerId&&S.trust[oid]>=48){S.lean[oid][S.playerId]=(S.lean[oid][S.playerId]||0)+0.6}});
+		const first=S.playerStats.rallied===1;
+		const pull=S.mode==="open"?(first?1.25:.45):1.9;
+		S.momentum[target]=(S.momentum[target]||0)+(selfViable?pull:1.4);
+		if(selfViable&&(first||S.mode!=="open")){
+			/* The same waverers cannot be won over twice. */
+			IDS.forEach(function(oid){if(oid!==S.playerId&&S.trust[oid]>=48){S.lean[oid][S.playerId]=(S.lean[oid][S.playerId]||0)+(S.mode==="open" ? .4 : .6)}});
 		}
 		adjustMetric(S,"standing",2);
 		addLog(S,selfViable
-			?"You let it be known — never quite in words — that there is an Italian in this room already, sound in law and acceptable at the window, who need not be sent for. Heads turn. Your own name begins to move."
+			?(S.mode!=="open"?"Your friends tell the waverers that the square would accept you.":first?"Your friends tell the waverers that the square would accept you. Another rally will carry less weight.":"The waverers have heard this once. A few of your friends repeat your name.")
 			:"You ask your party to back <b>"+displayName(target)+"</b> at the next scrutiny.","action");
 	}else if(id==="parley"){
 		S.playerStats.parleys++;
@@ -2068,6 +2103,11 @@ function validateSavedState(data){
 	if(!savedFiniteMap1378(data.trust,IDS,false)||!savedFiniteMap1378(data.momentum,CANDIDATE_IDS,false)||!savedFiniteMap1378(data.lastCounts,CANDIDATE_IDS,true))return false;
 	if(!savedRecord1378(data.lean)||!IDS.every(function(id){return savedFiniteMap1378(data.lean[id],CANDIDATE_IDS,false)}))return false;
 	if(!savedRecord1378(data.flags)||!savedRecord1378(data.playerStats)||!savedRecord1378(data.conscience)||!savedRecord1378(data.player)||!savedRecord1378(data.epilogue))return false;
+	const {residence,rallyRound}=data.flags;
+	if(residence!==undefined&&(data.mode!=="open"||!data.playerStats.parleys||!savedRecord1378(residence)||
+		!Object.entries(residence).every(([k,v])=>["limousin","gallican"].includes(k)&&typeof v==="boolean")||
+		(Object.hasOwn(residence,"gallican")&&!Object.hasOwn(residence,"limousin"))))return false;
+	if(rallyRound!==undefined&&(data.mode!=="open"||!Number.isInteger(rallyRound)||rallyRound<0||rallyRound>data.ballotNo))return false;
 	if(!Array.isArray(data.history)||!Array.isArray(data.log)||data.log.length>1200||!data.history.every(savedBallot1378))return false;
 	if(data.history.length<data.ballotNo||data.history.length>data.ballotNo+1)return false;
 	if(data.oral!=null){
@@ -2241,6 +2281,8 @@ function renderActions(){
 	const host=$("actionBtns");if(!host)return;
 	host.innerHTML="";
 	ACTIONS.forEach(function(a){
+		if(a.open&&S.mode!=="open")return;
+		if(a.id==="residence")a={...a,...residenceOffer(S)};
 		const ok=actionAvailable(S,a.id);
 		const btn=el("button",{type:"button","class":"actbtn"+(ok?"":" off"),onclick:function(){
 			if(!ok)return;

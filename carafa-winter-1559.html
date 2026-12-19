@@ -69,6 +69,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
     <button id="briefbtn" data-eo-summary>How to play</button>
     <button id="rulesbtn" data-eo-options>Full rules</button>
     <button id="resumeBtn" class="hidden" data-eo-summary>Resume saved game</button>
+    <label class="seedrow" data-eo-options for="modeSelect">Course <select id="modeSelect"><option value="historical">Historical</option><option value="open">Open · negotiate a compromise</option></select></label>
     <label class="seedrow" data-eo-options for="seedin">Seed <input id="seedin" placeholder="Optional" autocomplete="off" title="Reuse a seed to play the same draw"></label>
   </div>
 </section>
@@ -76,7 +77,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
  <header class="mast"><a class="backlink" href="index.html" aria-label="Back to the conclave directory">← Directory</a><span class="crossmark">✠</span><h1>The Carafa Winter</h1><button id="helpbtn" aria-label="How to play">?</button><button id="savebtn">Save</button><button id="exportbtn">Export chronicle</button><div class="date" id="daylabel"></div></header>
  <nav class="mobile-tabs" id="mobiletabs" role="tablist" aria-label="Conclave panels"><button id="tab-chapel" type="button" role="tab" aria-selected="true" aria-controls="centercol" data-panel="centercol">Chapel</button><button id="tab-position" type="button" role="tab" aria-selected="false" aria-controls="rightcol" data-panel="rightcol">Position</button><button id="tab-college" type="button" role="tab" aria-selected="false" aria-controls="leftcol" data-panel="leftcol">College</button></nav>
  <div class="col" id="leftcol" role="tabpanel" aria-labelledby="tab-college"><div class="colhead"><span>The Sacred College</span></div><div id="roster"></div></div>
- <div class="col mobile-active" id="centercol" role="tabpanel" aria-labelledby="tab-chapel"><div class="colhead"><span>The Chapel</span><span id="apwrap"></span></div><div id="crisisbrief" class="crisis-brief"></div><div id="log"></div><div id="actionbar"><div class="acts"><button id="a-sound">Sound the benches</button><button id="a-colloquy">Private colloquy</button><button id="a-caucus">Caucus a faction</button><button id="a-address">Address the College</button><button id="a-crown">Crown channel</button><button id="a-security">Night business</button><button id="a-devotion">Devotions / mercy</button><button id="a-direct">Release adherents</button><button id="a-acclaim">Attempt acclamation</button></div><button id="scrutinybtn" class="primary">Proceed to scrutiny</button></div></div>
+ <div class="col mobile-active" id="centercol" role="tabpanel" aria-labelledby="tab-chapel"><div class="colhead"><span>The Chapel</span><span id="apwrap"></span></div><div id="crisisbrief" class="crisis-brief"></div><div id="log"></div><div id="actionbar"><div class="acts"><button id="a-sound">Sound the benches</button><button id="a-colloquy">Private colloquy</button><button id="a-articles" hidden>Offer articles</button><button id="a-caucus">Caucus a faction</button><button id="a-address">Address the College</button><button id="a-crown">Crown channel</button><button id="a-security">Night business</button><button id="a-devotion">Devotions / mercy</button><button id="a-direct">Release adherents</button><button id="a-acclaim">Attempt acclamation</button></div><button id="scrutinybtn" class="primary">Proceed to scrutiny</button></div></div>
  <div class="col" id="rightcol" role="tabpanel" aria-labelledby="tab-position"><div class="colhead"><span>Your Eminence</span></div><div id="playerbrief" class="player-brief"></div><button class="meter metric-button" id="metric-heat" type="button"><div class="lb"><span>Guarantee / simony heat</span><span id="heatval"></span></div><div class="bar"><div class="fill heat" id="heatbar"></div></div></button><button class="meter metric-button" id="metric-taint" type="button"><div class="lb"><span>Doctrinal suspicion</span><span id="taintval"></span></div><div class="bar"><div class="fill heresy" id="taintbar"></div></div></button><button class="meter metric-button" id="metric-integrity" type="button"><div class="lb"><span>Integrity</span><span id="intval"></span></div><div class="bar"><div class="fill int" id="intbar"></div></div></button><button class="meter metric-button" id="metric-security" type="button"><div class="lb"><span>Conclave security</span><span id="secval"></span></div><div class="bar"><div class="fill sec" id="secbar"></div></div></button><button class="meter metric-button" id="metric-peril" type="button"><div class="lb"><span>Carafa peril</span><span id="perilval"></span></div><div class="bar"><div class="fill peril" id="perilbar"></div></div></button><div id="cashrow"></div><button class="sidebtn" id="crownbtn">Crowns &amp; factions</button><button class="sidebtn" id="marketbtn">Banchi &amp; rumours</button><button class="sidebtn" id="sourcebtn">Historical note</button><hr style="border:0;border-top:1px solid var(--line);margin:.7rem 0"><div class="colhead"><span>Scrutiny Board</span></div><div class="board" id="board"></div><hr style="border:0;border-top:1px solid var(--line);margin:.7rem 0"><div class="colhead"><span>Faction Pulse</span><span class="mono dim">inferred</span></div><div id="factionboard" class="faction-board"></div><hr style="border:0;border-top:1px solid var(--line);margin:.7rem 0"><div class="colhead"><span>Guarantees</span></div><div id="ledger"></div></div>
 </section>
 <div id="ceremony" class="hidden"><div class="over" id="cer-over"></div><h2 id="cer-title"></h2><div class="dim" id="cer-sub"></div><div class="tallyzone" id="tallyzone"></div><div class="tallyzone" id="acczone"></div><div class="smoke" id="smokestage"><div class="chimney"></div></div><div class="cer-controls" id="cer-controls"></div></div>
@@ -278,10 +279,10 @@ function renderSelect(){
 	});
 	const count=$('#select-count');if(count)count.textContent=visible.length+' of '+ELECTORS.length+' electors';
 }
-function initState(playerId,seed){if(!BY_ID[playerId])throw new Error('Unknown player: '+playerId);const rng=mulberry32(hashSeed(seed));const state={seed:String(seed),rng,playerId,stage:0,ap:3,over:false,electedId:null,unresolved:false,log:[],scrutinies:[],lastFinal:{},lastTally:{},lastSounding:null,playerDirective:null,actionSerial:0,cash:BY_ID[playerId].wealth,heat:0,integrity:BY_ID[playerId].integrity,taint:BY_ID[playerId].taint*18,security:42,carafaPeril:70,flags:{},cards:{},R:{},boost:Object.fromEntries(IDS.map(id=>[id,0])),pledgeMade:[],finalSettlement:null,delivered:{},known:{},market:[],objectiveDone:false};IDS.forEach(a=>{state.R[a]={};IDS.forEach(b=>{state.R[a][b]=a===b?0:(rng()*0.8-0.4)})});REL_PAIRS.forEach(([a,b,d])=>{state.R[a][b]+=d;state.R[b][a]+=d});IDS.forEach(a=>IDS.forEach(b=>{if(a!==b&&BY_ID[a].bloc&&BY_ID[a].bloc===BY_ID[b].bloc)state.R[a][b]+=0.9}));IDS.forEach(id=>{state.cards[id]={ill:false,out:false,dead:false,incapacitated:false,canBeElected:true,arrivalStage:ARRIVAL_STAGE[id]||0,qualifiedStage:VOTING_QUALIFICATION_STAGE[id]||0,promisesFrom:{},pledgedTo:null,directive:null,playerDirection:null,playerDirectionBallot:null,intel:id===playerId?3:0,knownLean:null,lastSoundedScrutiny:null,fatigue:0,lastVote:null,accession:null,status:(ARRIVAL_STAGE[id]||0)>0?'travelling':'present'};state.known[id]=id===playerId});globalThis.window?.EOPolitics?.init(state);return state}
+function initState(playerId,seed,mode='historical'){if(!BY_ID[playerId])throw new Error('Unknown player: '+playerId);const rng=mulberry32(hashSeed(seed));const state={mode:mode==='open'?'open':'historical',seed:String(seed),rng,playerId,stage:0,ap:3,over:false,electedId:null,unresolved:false,log:[],scrutinies:[],lastFinal:{},lastTally:{},lastSounding:null,playerDirective:null,actionSerial:0,cash:BY_ID[playerId].wealth,heat:0,integrity:BY_ID[playerId].integrity,taint:BY_ID[playerId].taint*18,security:42,carafaPeril:70,flags:{},cards:{},R:{},boost:Object.fromEntries(IDS.map(id=>[id,0])),pledgeMade:[],finalSettlement:null,delivered:{},known:{},market:[],objectiveDone:false};IDS.forEach(a=>{state.R[a]={};IDS.forEach(b=>{state.R[a][b]=a===b?0:(rng()*0.8-0.4)})});REL_PAIRS.forEach(([a,b,d])=>{state.R[a][b]+=d;state.R[b][a]+=d});IDS.forEach(a=>IDS.forEach(b=>{if(a!==b&&BY_ID[a].bloc&&BY_ID[a].bloc===BY_ID[b].bloc)state.R[a][b]+=0.9}));IDS.forEach(id=>{state.cards[id]={ill:false,out:false,dead:false,incapacitated:false,canBeElected:true,arrivalStage:ARRIVAL_STAGE[id]||0,qualifiedStage:VOTING_QUALIFICATION_STAGE[id]||0,promisesFrom:{},pledgedTo:null,directive:null,playerDirection:null,playerDirectionBallot:null,intel:id===playerId?3:0,knownLean:null,lastSoundedScrutiny:null,fatigue:0,lastVote:null,accession:null,status:(ARRIVAL_STAGE[id]||0)>0?'travelling':'present'};state.known[id]=id===playerId});globalThis.window?.EOPolitics?.init(state);return state}
 function installBoundedMetrics(state){for(const name of ['heat','integrity','taint','security','carafaPeril']){let value=clamp(Number.isFinite(state[name])?state[name]:0,0,100);Object.defineProperty(state,name,{enumerable:true,configurable:true,get:()=>value,set:next=>{value=clamp(Number.isFinite(next)?next:0,0,100)}})}let cash=Math.max(0,Number.isFinite(state.cash)?state.cash:0);Object.defineProperty(state,'cash',{enumerable:true,configurable:true,get:()=>cash,set:next=>{cash=Math.max(0,Number.isFinite(next)?next:0)}});return state}
 const initStateCore=initState;
-initState=function(playerId,seed){return installBoundedMetrics(initStateCore(playerId,seed))};
+initState=function(playerId,seed,mode){return installBoundedMetrics(initStateCore(playerId,seed,mode))};
 function settleGameAtTop1559(){if(typeof window==='undefined'||!window.scrollTo)return;const reset=()=>window.scrollTo({top:0,left:0,behavior:'auto'});reset();if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(reset));setTimeout(reset,180)}
 let MOBILE_PANEL_1559='centercol';
 function setMobilePanel1559(panelId,moveToTop=false){
@@ -292,7 +293,7 @@ function setMobilePanel1559(panelId,moveToTop=false){
 	for(const id of ['centercol','rightcol','leftcol']){const panel=$('#'+id),active=id===panelId;panel.classList.toggle('mobile-active',active);panel.setAttribute('aria-hidden',mobile?String(!active):'false')}
 	if(moveToTop&&mobile)settleGameAtTop1559();
 }
-function start(){if(!picked)return;HEADLESS=false;const seed=$('#seedin').value.trim()||String(Math.floor(Math.random()*1e9));S=initState(picked,seed);$('#screen-select').classList.add('hidden');$('#screen-game').classList.remove('hidden');setMobilePanel1559('centercol');log(`<b>Paul IV is dead.</b> Rome has torn down his arms, burned the Inquisition palace, and dragged prisoners into daylight. Now ${present().length} cardinals enter enclosure. You are <b>${BY_ID[picked].name}</b>.`,'holy');if(!hasArrived(picked))log(`<b>${BY_ID[picked].short}</b> is still travelling to Rome. Until you enter, you may observe the opening rounds but cannot act or vote.`,'event');openingEvents();renderAll()}
+function start(){if(!picked)return;HEADLESS=false;const seed=$('#seedin').value.trim()||String(Math.floor(Math.random()*1e9));S=initState(picked,seed,$('#modeSelect').value);$('#screen-select').classList.add('hidden');$('#screen-game').classList.remove('hidden');setMobilePanel1559('centercol');log(`<b>Paul IV is dead.</b> Rome has torn down his arms, burned the Inquisition palace, and dragged prisoners into daylight. Now ${present().length} cardinals enter enclosure. You are <b>${BY_ID[picked].name}</b>.`,'holy');if(!hasArrived(picked))log(`<b>${BY_ID[picked].short}</b> is still travelling to Rome. Until you enter, you may observe the opening rounds but cannot act or vote.`,'event');openingEvents();renderAll()}
 function openingEvents(){queueEvent('The Capitulation','<p>After the reading of the bull against buying votes, you’re asked to sign the electoral capitulation. It commits the next pope to reform and to continuing the Council of Trent. How much detail do you want in writing?</p>',[{label:'Insist on a firm commitment to reform',sub:'Gain integrity and the goodwill of the reformers',fn:()=>{S.integrity=clamp(S.integrity+3,0,100);for(const id of present())if(BY_ID[id].reform>.65)S.R[id][S.playerId]+=0.35;log('Your insistence on reform goes down well with the stricter cardinals.','holy')}},{label:'Leave the details to the new pope',sub:'Win favour with the more ambitious cardinals',fn:()=>{for(const id of present())if(BY_ID[id].ambition>=4)S.R[id][S.playerId]+=0.25;log('You sign. The new pope will have considerable latitude.','') }}]);queueEvent('Morone Released','<p>The College orders <b>Morone</b>’s release and upholds his right to sit. He offers to withdraw all the same. Will you speak in his defence?</p>',[{label:'Defend Morone’s right',sub:'Gain support among moderates at the risk of suspicion',fn:()=>{S.boost.morone=(S.boost.morone||0)+0.8;S.taint+=2;for(const id of present()){if(BY_ID[id].reform>.75)S.R[id][S.playerId]-=0.2;else S.R[id][S.playerId]+=0.15}log('You defend Morone’s place in the College. The Inquisition men store the fact for later.','event')}},{label:'Say nothing',sub:'Avoid attracting the Holy Office’s attention',fn:()=>log('Morone keeps his seat. You leave his defence to others.','')}]);showEvents()}
 const openingEventsCore=openingEvents;
 openingEvents=function(){
@@ -364,6 +365,10 @@ function renderLedger(){
 function renderLog(){if(!S)return;const el=$('#log');el.innerHTML='';S.log.slice(-100).forEach((e,i,rows)=>el.appendChild(h('div',{class:'le '+e.cls},i&&rows[i-1].stage===e.stage?null:h('div',{class:'stamp'},STAGES[e.stage]||''),h('div',{html:e.html}))));if(window.EOFolio?.showRecent)window.EOFolio.showRecent(el);else el.scrollTop=el.scrollHeight}
 function renderActions(){
   const active=!S.over&&canCampaign(S.playerId);
+  const articles=$('#a-articles');
+  articles.hidden=S.mode!=='open';
+  articles.disabled=S.ap<=0||!availableArticles1559().length;
+  articles.textContent='Offer articles · '+Object.keys(S.flags.articles||{}).length+'/3';
   const actionIds=['a-sound','a-colloquy','a-caucus','a-address','a-crown','a-security','a-devotion','a-acclaim'];
   actionIds.forEach(id=>$('#'+id).disabled=!active||S.ap<=0);
   const cells=availableCells1559(),devotion=$('#a-devotion');
@@ -402,7 +407,7 @@ function promisePull(v,c){let pull=0;for(const [b,p] of Object.entries(S.cards[v
 function viability(c){const last=Math.max(S.lastFinal[c]||0,S.lastTally[c]||0);return clamp(last/Math.max(1,threshold()),0,1.25)}
 function fearOf(v,c){const V=BY_ID[v], C=BY_ID[c];let f=0;if(C.taint>0.8||S.flags['taint_'+c]){let t=(C.taint*1.4+(S.flags['taint_'+c]||0));if(V.reform>.65)t*=1.35;if(['ghislieri','rebiba','scotti','truchsess','dolera'].includes(v))t*=1.45;f+=t}if(['pacheco','cueva'].includes(c)&&V.nation!=='Spain')f+=1.2;if(C.patron==='france'&&V.patron==='spain')f+=1.4;if(C.patron==='spain'&&V.patron==='france')f+=1.4;if(['ghislieri','rebiba','scotti'].includes(c)&&V.reform<.45)f+=1.8;if(['ccarafa','acarafa','vitelli'].includes(c))f+=4;if(c==='deste'){f+=2.0;if(S.heat>50)f+=0.8}if(c==='medici'&&S.stage>=8&&S.flags.mediciRumour)f+=V.reform>.65?1.3:0.4;if(hasPromiseFor(v,c))f*=0.38;if(S.stage>=8)f*=0.85;return f}
 function hasPromiseFor(v,c){return Object.values(S.cards[v].promisesFrom).some(p=>p.cause===c)}
-function utility(v,c,strategic=false){if(v===c||!canBeElected(c))return -999;const V=BY_ID[v],C=BY_ID[c];let u=C.papabile*1.35+(S.boost[c]||0);u+=rel(v,c)*1.75;u+=globalThis.window?.EOPolitics?.weight(S,v,c,C.bloc)||0;if(V.bloc&&V.bloc===C.bloc)u+=1.2;if(V.patron&&V.patron!=='none')u+=0.65*(POWERS[V.patron].grip[v]||0)*crownStance(V.patron,c)*(S.counsel?.rules?.power===V.patron?S.counsel.rules.pressure:1);for(const p in POWERS){const g=POWERS[p].grip[v]||0;if(g&&p!==V.patron)u+=0.22*g*crownStance(p,c)*(S.counsel?.rules?.power===p?S.counsel.rules.pressure:1)}if(S.cards[v].directive===c)u+=6;if(S.cards[v].pledgedTo===c)u+=5;if(S.cards[v].playerDirection===c&&S.cards[v].playerDirectionBallot===S.scrutinies.length+1)u+=5.2;u+=promisePull(v,c);if(strategic)u+=(S.lastFinal[c]||S.lastTally[c]||0)*(.25+.06*S.stage);if(C.age>=75)u-=2.2;if(C.age<=35)u-=2.5;if(C.health<=2)u-=1.2;if(!C.nation.includes('Italy')&&!C.nation.includes('Rome')&&!C.nation.includes('Milan')&&!C.nation.includes('Mantua')&&!C.nation.includes('Venice')&&!C.nation.includes('Florence')&&V.nation.includes('Rome'))u-=0.8;u-=fearOf(v,c);if(c===S.playerId){u-=S.heat*.035;u-=S.taint*.055}if(C.integrity>=80&&V.reform>=.65)u+=0.6;if(C.reform<.3&&V.reform>.75)u-=1.5;if(S.stage>=9&&['medici','cesi'].includes(c))u+=2.4;if(S.stage>=9&&c==='pacheco')u-=0.8;if(S.cards[v].fatigue>2&&strategic)u+=viability(c)*S.cards[v].fatigue*.6;return u}
+function utility(v,c,strategic=false){if(v===c||!canBeElected(c))return -999;const V=BY_ID[v],C=BY_ID[c];let u=C.papabile*1.35+(S.boost[c]||0);if(c===S.playerId)u+=paperWeight1559(v);u+=rel(v,c)*1.75;u+=globalThis.window?.EOPolitics?.weight(S,v,c,C.bloc)||0;if(V.bloc&&V.bloc===C.bloc)u+=1.2;if(V.patron&&V.patron!=='none')u+=0.65*(POWERS[V.patron].grip[v]||0)*crownStance(V.patron,c)*(S.counsel?.rules?.power===V.patron?S.counsel.rules.pressure:1);for(const p in POWERS){const g=POWERS[p].grip[v]||0;if(g&&p!==V.patron)u+=0.22*g*crownStance(p,c)*(S.counsel?.rules?.power===p?S.counsel.rules.pressure:1)}if(S.cards[v].directive===c)u+=6;if(S.cards[v].pledgedTo===c)u+=5;if(S.cards[v].playerDirection===c&&S.cards[v].playerDirectionBallot===S.scrutinies.length+1)u+=5.2;u+=promisePull(v,c);if(strategic)u+=(S.lastFinal[c]||S.lastTally[c]||0)*(.25+.06*S.stage);if(C.age>=75)u-=2.2;if(C.age<=35)u-=2.5;if(C.health<=2)u-=1.2;if(!C.nation.includes('Italy')&&!C.nation.includes('Rome')&&!C.nation.includes('Milan')&&!C.nation.includes('Mantua')&&!C.nation.includes('Venice')&&!C.nation.includes('Florence')&&V.nation.includes('Rome'))u-=0.8;u-=fearOf(v,c);if(c===S.playerId){u-=S.heat*.035;u-=S.taint*.055}if(C.integrity>=80&&V.reform>=.65)u+=0.6;if(C.reform<.3&&V.reform>.75)u-=1.5;if(S.stage>=9&&['medici','cesi'].includes(c))u+=2.4;if(S.stage>=9&&c==='pacheco')u-=0.8;if(S.cards[v].fatigue>2&&strategic)u+=viability(c)*S.cards[v].fatigue*.6;return u}
 const utilityCore=utility;
 utility=function(v,c,strategic=false){let u=utilityCore(v,c,strategic);if(u<=-900)return u;const affinity=(hashSeed(S.seed+':affinity:'+v+':'+c)%2001)/1000-1;u+=affinity*4.6;if(strategic){const last=S.lastFinal[c]||S.lastTally[c]||0;u-=last*(.25+.06*S.stage);u+=clamp(last/Math.max(1,threshold()),0,1)*3}if(c==='medici'&&S.stage<8)u-=8.5-S.stage*.65;if(S.stage<=1&&c==='carpi')u+=1.2;if(S.stage<=2&&['pacheco','cueva','lenoncourt'].includes(c))u+=.9;if(S.stage>=2&&S.stage<=4&&c==='tournon')u+=2.4;if(S.stage===5&&c==='gonzaga')u+=3.2;if(S.stage===8&&c==='pacheco')u+=2.8;return u};
 function chooseBallot(v){const arr=eligibleCandidates(v).map(c=>({c,u:utility(v,c,S.stage>=4)+S.rng()*2.2})).sort((a,b)=>b.u-a.u);if(!arr.length)return [];const picks=[arr[0].c];if(S.stage<5&&arr[1]&&arr[0].u-arr[1].u<1.4)picks.push(arr[1].c);if(S.stage<3&&arr[2]&&arr[0].u-arr[2].u<2.0)picks.push(arr[2].c);return picks}
@@ -435,12 +440,90 @@ function caucusAccess1559(bloc,candidateId){
 	let chance=.16+(me.eloquence+me.cunning)/50+(inside?.22:0)+Math.max(-.08,avgRelation*.035)+fit*.34-S.heat*.0012;
 	return {chance:clampProbability(clamp(chance,.12,.9)),fit,inside,members};
 }
+// Open play. A written undertaking is credible only if three separate
+// interests accept it. It expires with the next scrutiny, even on failure.
+const ARTICLES1559={
+  carafa:'Safeguard the property of the Carafa household.',
+  reform:'Allow an inquiry into the administration of Paul IV.',
+  france:'Consult the French crown before recalling the council.',
+  spain:'Consult Philip II first on the council.',
+  farnese:'Leave the Farnese clients in their offices.',
+  italian:'Keep the government of the Papal States in Italian hands.'
+};
+const OPPOSITE1559={carafa:'reform',reform:'carafa',france:'spain',spain:'france'};
+function hearsArticle1559(bloc,id){
+  // Reform cuts across the national benches. Morone cannot be his own witness.
+  return bloc==='reform'?BY_ID[id].reform>=.7:BY_ID[id].bloc===bloc;
+}
+function articleChance1559(bloc){
+  const me=BY_ID[S.playerId],members=voters().filter(id=>hearsArticle1559(bloc,id)&&id!==me.id);
+  const trust=members.reduce((a,id)=>a+rel(id,me.id),0)/Math.max(1,members.length);
+  return clamp(.235+me.papabile*.055+(me.bloc===bloc?.21:0)+trust*.07-S.heat*.004-S.taint*.0015,.11,.89);
+}
+function availableArticles1559(){
+  if(S.mode!=='open'||S.over||!canCampaign(S.playerId))return [];
+  const p=S.flags.articles||{};
+  if(Object.keys(p).length>=3||Object.values(p).filter(a=>a.stage===S.stage).length>=2)return [];
+  return BLOC_ORDER_1559.filter(b=>!p[b]&&!p[OPPOSITE1559[b]]&&voters().some(id=>id!==S.playerId&&hearsArticle1559(b,id)));
+}
+function offerArticle1559(bloc){
+  if(!availableArticles1559().includes(bloc)||!spend())return false;
+  const chance=articleChance1559(bloc);
+  // A fixed private reservation for each bench. Reopening a save cannot
+  // change its mind, though improved relations before the offer can.
+  const agreed=mulberry32(hashSeed(S.seed+':articles:'+S.playerId+':'+bloc))()<chance;
+  const p=S.flags.articles||={};
+  p[bloc]={stage:S.stage,agreed};
+  changeMetric('heat',2);
+  log('<b>'+BLOC_LABEL_1559[bloc]+'</b> · '+ARTICLES1559[bloc]+' '+(agreed?'They sign.':'They decline. The other signatures now carry only local weight.'),agreed?'deal':'event');
+  if(Object.keys(p).length===3&&Object.values(p).every(a=>a.agreed)){
+    S.flags.compactStage=S.stage;
+    log('Three benches allow your name to go round with the articles. The paper will be withdrawn after this scrutiny. Each man still writes his own ballot.','deal');
+  }
+  return true;
+}
+function paperWeight1559(v){
+  if(S.mode!=='open'||!S.flags.articles)return 0;
+  const signatory=S.flags.articles[BY_ID[v].bloc]?.agreed||S.flags.articles.reform?.agreed&&hearsArticle1559('reform',v);
+  if(S.flags.compactStage!==S.stage)return signatory?.8:0;
+  const me=BY_ID[S.playerId];
+  // A council of guarantors assumes some of a weak candidate’s burden.
+  const surety=Math.max(0,14-me.papabile*1.15)+(me.age<=35||me.age>=75?2:0);
+  // Guarantors can answer a charge against their candidate. They cannot
+  // erase an elector's personal ties or his instructions from a prince.
+  const reassurance=.84*fearOf(v,S.playerId)+Math.min(2,S.taint*.048);
+  const deadlock=S.stage>=9?8:0;
+  const inquiry=S.flags.articles.reform?.agreed?Math.min(1.6,S.taint*.04):0;
+  return surety+reassurance+deadlock+inquiry+(signatory?4:1.4);
+}
+function askArticles1559(){
+  const p=S.flags.articles||{};
+  const past=Object.keys(p).map(b=>BLOC_LABEL_1559[b]+(p[b].agreed?' signed':' refused')).join(' · ');
+  const choices=availableArticles1559().map(b=>({
+    label:BLOC_LABEL_1559[b]+' · '+Math.round(articleChance1559(b)*100)+'%',
+    sub:ARTICLES1559[b]+(OPPOSITE1559[b]?' Rules out '+BLOC_LABEL_1559[OPPOSITE1559[b]]+'.':''),
+    fn:()=>{offerArticle1559(b);renderAll()}
+  }));
+  openModal('Articles for a compromise','<p>The future of the Carafa family and the council divided the College. In this imagined bargain, three benches can put your name forward together for one scrutiny.</p><p>One action per offer. Three offers in all, at most two before each vote. A refusal leaves you with the support of individual signatories only.</p>'+past,choices);
+}
+// No repeat deputation without another count and fresh evidence of support.
+function caucusRecord1559(bloc,id){
+  const p=S.flags.hearings||{};
+  const last=p[bloc+'_'+id],votes=S.lastFinal[id]||0;
+  const others=BLOC_ORDER_1559.filter(b=>b!==bloc&&p[b+'_'+id]?.won).length;
+  const allowed=!last||last.count<2&&last.stage<S.stage&&(others>last.others||votes>=last.votes+3);
+  return {last,votes,others,allowed};
+}
 function resolveCaucus1559(bloc,candidateId){
 	if(!BLOC_ORDER_1559.includes(bloc)||!canBeElected(candidateId))throw new Error('Invalid caucus');
+	const {last,votes,others,allowed}=caucusRecord1559(bloc,candidateId);
+	if(!allowed)return {success:false,refused:true,moved:[]};
 	const access=caucusAccess1559(bloc,candidateId),success=chanceResult(access.chance);
+	const hearings=S.flags.hearings||={};
+	hearings[bloc+'_'+candidateId]={votes,others,won:success||!!last?.won,stage:S.stage,count:last?2:1};
 	const ranked=access.members.filter(id=>id!==candidateId).map(function(id){const best=Math.max(...eligibleCandidates(id).map(c=>utility(id,c,true)));return {id,score:utility(id,candidateId,true)-best+rel(id,S.playerId)*.4}}).sort((a,b)=>b.score-a.score);
 	const moved=ranked.slice(0,success?Math.min(5,Math.max(2,Math.round(access.members.length*.45))):Math.min(2,ranked.length));
-	moved.forEach(function(row){S.R[row.id][candidateId]+=success?.7:.16;S.R[row.id][S.playerId]+=success?.2:-.05});
+	moved.forEach(function(row){S.R[row.id][candidateId]+=success?.7:0;S.R[row.id][S.playerId]+=success?.2:-.05});
 	if(S.playerId==='sforza'&&bloc==='spain'&&success&&moved.some(row=>row.id!==S.playerId)){
 		const undertaking=S.cards.sforza.promisesFrom[candidateId];
 		if(undertaking?.kind==='personal'){
@@ -448,12 +531,17 @@ function resolveCaucus1559(bloc,candidateId){
 			log('Your undertaking from <b>'+BY_ID[candidateId].short+'</b> now carries the backing of the Spanish bench.','deal');
 		}
 	}
-	S.boost[candidateId]=(S.boost[candidateId]||0)+(success?1.25:.18);changeMetric('heat',candidateId===S.playerId?(success?3:2):1);
+	S.boost[candidateId]=(S.boost[candidateId]||0)+(success?(last?.2:.65):0);changeMetric('heat',candidateId===S.playerId?(success?3:2):1);
 	log(`You caucus the <b>${BLOC_LABEL_1559[bloc]}</b> for <b>${BY_ID[candidateId].short}</b>. ${success?`The argument travels through ${moved.length} influential cells.`:'The bench hears you, but no common movement forms.'} <span class="aside">${Math.round(access.chance*100)}% access estimate · ${Math.round(access.fit*100)}% candidate fit.</span>`,success?'deal':'event');
 	return {success,chance:access.chance,fit:access.fit,moved:moved.map(row=>row.id)};
 }
-function openCaucus1559(bloc){pickTarget('Work '+BLOC_LABEL_1559[bloc]+' for whose cause?',id=>canBeElected(id),function(candidateId){if(!spend())return;const result=resolveCaucus1559(bloc,candidateId);renderAll();toast(result.success?'The caucus moves.':'The caucus remains divided.')},function(id){const access=caucusAccess1559(bloc,id),affinity=workingAffinity1559(id);return `${Math.round(access.chance*100)}% access · ${Math.round(access.fit*100)}% bench fit · ${affinity}% affinity with you`})}
-function actCaucus1559(){const choices=BLOC_ORDER_1559.map(function(bloc){const snap=factionSnapshot1559(bloc),inside=BY_ID[S.playerId].bloc===bloc;return {label:BLOC_LABEL_1559[bloc]+(inside?' · your faction':''),sub:snap.members.length+' voting elector'+(snap.members.length===1?'':'s')+' · '+BLOC_AGENDA_1559[bloc],fn:()=>openCaucus1559(bloc)}});openModal('Caucus a faction','<div class="howto">A caucus reaches a whole bench, but each elector moves less than in a private colloquy. Membership, relationships and the candidate’s fit determine access.</div>',choices)}
+function petitionCaucus1559(bloc,candidateId){
+  if(S.over||S.ap<1||!canCampaign(S.playerId)||!BLOC_ORDER_1559.includes(bloc)||
+    !canBeElected(candidateId)||!caucusRecord1559(bloc,candidateId).allowed||!spend())return null;
+  return resolveCaucus1559(bloc,candidateId);
+}
+function openCaucus1559(bloc){pickTarget('Work '+BLOC_LABEL_1559[bloc]+' for whose cause?',id=>canBeElected(id),function(candidateId){const result=petitionCaucus1559(bloc,candidateId);if(!result){toast('This bench has already heard that case.');return}renderAll();toast(result.success?'The caucus moves.':'The caucus remains divided.')},function(id){if(!caucusRecord1559(bloc,id).allowed)return 'Already heard · no new audience';const access=caucusAccess1559(bloc,id),affinity=workingAffinity1559(id);return `${Math.round(access.chance*100)}% access · ${Math.round(access.fit*100)}% bench fit · ${affinity}% affinity with you`})}
+function actCaucus1559(){const choices=BLOC_ORDER_1559.map(function(bloc){const snap=factionSnapshot1559(bloc),inside=BY_ID[S.playerId].bloc===bloc;return {label:BLOC_LABEL_1559[bloc]+(inside?' · your faction':''),sub:snap.members.length+' voting elector'+(snap.members.length===1?'':'s')+' · '+BLOC_AGENDA_1559[bloc],fn:()=>openCaucus1559(bloc)}});openModal('Caucus a faction','<div class="howto">A caucus reaches a whole bench, but each elector moves less than in a private colloquy. You may return once after a scrutiny if another bench has agreed or your candidate has gained three votes.</div>',choices)}
 function supportersForPlayer1559(){const last=S.scrutinies[S.scrutinies.length-1];if(!last||!last.votes)return [];return Object.entries(last.votes).filter(function([voter,picks]){return voter!==S.playerId&&Array.isArray(picks)&&picks.includes(S.playerId)&&canVote(voter)}).map(row=>row[0])}
 function supportDirectionChance1559(voterId,candidateId){const voterBest=Math.max(...eligibleCandidates(voterId).map(id=>utility(voterId,id,true))),fit=clamp((utility(voterId,candidateId,true)-voterBest+8)/10,0,1);let chance=.12+fit*.48+Math.max(0,rel(voterId,S.playerId))*.07;if(S.cards[voterId].pledgedTo===S.playerId||S.cards[voterId].directive===S.playerId)chance+=.2;return clampProbability(clamp(chance,.08,.9))}
 function resolveSupportDirection1559(candidateId){
@@ -1072,6 +1160,14 @@ function validateSavedState1559(data){
 	if(!savedRecord1559(data.R)||!IDS.every(function(a){return savedRecord1559(data.R[a])&&IDS.every(function(b){return Number.isFinite(data.R[a][b])})}))return false;
 	if(!savedRecord1559(data.lastFinal)||!savedRecord1559(data.lastTally)||!savedRecord1559(data.flags)||!savedRecord1559(data.boost)||!savedRecord1559(data.delivered)||!savedRecord1559(data.known))return false;
 	if(IDS.some(id=>data.boost[id]!=null&&!Number.isFinite(data.boost[id])))return false;
+  const p=data.flags.articles;
+  if(data.mode!==undefined&&!['historical','open'].includes(data.mode))return false;
+  if(p!==undefined&&(data.mode!=='open'||!savedRecord1559(p)||Object.keys(p).length>3||
+    Object.keys(p).some(b=>!BLOC_ORDER_1559.includes(b)||p[OPPOSITE1559[b]]||!savedRecord1559(p[b])||
+      typeof p[b].agreed!=='boolean'||!Number.isInteger(p[b].stage)||p[b].stage<0||p[b].stage>data.stage)))return false;
+  if(data.flags.compactStage!==undefined&&(!p||Object.keys(p).length!==3||Object.values(p).some(a=>!a.agreed)||
+    data.flags.compactStage!==Math.max(...Object.values(p).map(a=>a.stage))))return false;
+  if(data.flags.hearings!==undefined&&!savedRecord1559(data.flags.hearings))return false;
   const final=data.finalSettlement;
   if(final!=null&&(!savedRecord1559(final)||!IDS.includes(final.candidateId)||final.stage!==data.stage||
     !Number.isInteger(final.electors)||final.electors<1||final.electors>IDS.length||final.threshold!==Math.ceil(2*final.electors/3)||
@@ -1113,7 +1209,7 @@ function bind(){
 	$('#select-search').addEventListener('input',renderSelect);$('#select-bloc').addEventListener('change',renderSelect);
 	const mobileTabs=[...document.querySelectorAll('#mobiletabs [role="tab"]')];mobileTabs.forEach(function(tab,index){tab.addEventListener('click',()=>setMobilePanel1559(tab.dataset.panel,true));tab.addEventListener('keydown',function(event){if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();let next=index;if(event.key==='ArrowLeft')next=(index+mobileTabs.length-1)%mobileTabs.length;if(event.key==='ArrowRight')next=(index+1)%mobileTabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=mobileTabs.length-1;mobileTabs[next].focus();setMobilePanel1559(mobileTabs[next].dataset.panel)})});if(typeof matchMedia==='function'){const mobileQuery=matchMedia('(max-width:760px)');if(typeof mobileQuery.addEventListener==='function')mobileQuery.addEventListener('change',()=>setMobilePanel1559(MOBILE_PANEL_1559))}setMobilePanel1559(MOBILE_PANEL_1559);
 	$('#startbtn').addEventListener('click',start);$('#resumeBtn').addEventListener('click',resumeGame1559);$('#briefbtn').addEventListener('click',manual);$('#rulesbtn').addEventListener('click',manual);$('#helpbtn').addEventListener('click',manual);
-	$('#a-sound').addEventListener('click',actSound1559);$('#a-colloquy').addEventListener('click',actColloquy);$('#a-caucus').addEventListener('click',actCaucus1559);$('#a-address').addEventListener('click',actAddress);$('#a-crown').addEventListener('click',actCrown);$('#a-security').addEventListener('click',actSecurity);$('#a-devotion').addEventListener('click',actDevotion);$('#a-direct').addEventListener('click',actDirectSupport1559);$('#a-acclaim').addEventListener('click',actAcclaim);$('#scrutinybtn').addEventListener('click',holdScrutiny);
+	$('#a-sound').addEventListener('click',actSound1559);$('#a-colloquy').addEventListener('click',actColloquy);$('#a-articles').addEventListener('click',askArticles1559);$('#a-caucus').addEventListener('click',actCaucus1559);$('#a-address').addEventListener('click',actAddress);$('#a-crown').addEventListener('click',actCrown);$('#a-security').addEventListener('click',actSecurity);$('#a-devotion').addEventListener('click',actDevotion);$('#a-direct').addEventListener('click',actDirectSupport1559);$('#a-acclaim').addEventListener('click',actAcclaim);$('#scrutinybtn').addEventListener('click',holdScrutiny);
 	$('#metric-heat').addEventListener('click',()=>openMetric1559('heat'));$('#metric-taint').addEventListener('click',()=>openMetric1559('taint'));$('#metric-integrity').addEventListener('click',()=>openMetric1559('integrity'));$('#metric-security').addEventListener('click',()=>openMetric1559('security'));$('#metric-peril').addEventListener('click',()=>openMetric1559('carafaPeril'));
 	$('#crownbtn').addEventListener('click',openCrowns);$('#marketbtn').addEventListener('click',openMarket);$('#sourcebtn').addEventListener('click',sourceNote);$('#savebtn').addEventListener('click',saveGame1559);$('#exportbtn').addEventListener('click',exportChronicle);$('#exportend').addEventListener('click',exportChronicle);
 	if(loadGame1559())$('#resumeBtn').classList.remove('hidden');
@@ -1121,8 +1217,8 @@ function bind(){
 }
 function headlessAdvance(){const last=S.scrutinies[S.scrutinies.length-1];log(`<b>Scrutiny ${rn(last.number)}.</b> No election; ${last.threshold} votes were required.`,'scrut');aiPolitics();illness();S.stage++;applyHistoricalAttendance();S.ap=3;for(const id of present())S.cards[id].fatigue=clamp(S.cards[id].fatigue+0.15+(S.stage>=7?0.35:0)+(BY_ID[id].health<=2?0.18:0),0,5);changeMetric('heat',-2);changeMetric('taint',-1);normaliseState();if(S.stage>11&&!S.over)forceSettlement()}
 function serialisableScrutiny(P){return {number:P.number,stage:P.stage,votes:P.votes,tally:P.tally,final:P.final,accessions:P.accessions,threshold:P.threshold,electors:P.electors,elected:P.elected||null,submittedPlayerVote:P.submittedPlayerVote,acclamationSupporters:P.acclamationSupporters||[],confirmatory:!!P.confirmatory}}
-function runHeadless(seed='carafa-1559',playerId='medici',options={}){const previousHeadless=HEADLESS;HEADLESS=true;Q.length=0;S=initState(playerId,seed);const maxRounds=Number.isInteger(options.maxRounds)?options.maxRounds:16;log(`<b>Paul IV is dead.</b> ${present().length} electors open the conclave.`,'holy');let rounds=0;while(!S.over&&rounds++<maxRounds){const picks=canVote(playerId)?chooseBallot(playerId):[];runScrutiny(picks);if(S.over)break;headlessAdvance()}if(!S.over){S.stage=12;forceSettlement()}const result={seed:S.seed,playerId,winner:S.electedId,electedId:S.electedId,unresolved:S.unresolved,finalSettlement:S.finalSettlement,ballots:S.scrutinies.length,scrutinies:S.scrutinies.map(serialisableScrutiny),finalElectors:voters().length,finalThreshold:threshold(),metrics:{heat:S.heat,taint:S.taint,integrity:S.integrity,security:S.security,carafaPeril:S.carafaPeril},rngState:S.rng.state};HEADLESS=previousHeadless;return result}
-const CARAFA_1559_ENGINE={ELECTORS,POWERS,initState:(playerId,seed,options={})=>{HEADLESS=!!options.headless;S=initState(playerId,seed);return S},getState:()=>S,beginScrutiny:(playerPicks)=>beginScrutiny(playerPicks),playerAccede,resolveScrutiny,runScrutiny,runHeadless,present,voters,canVote,canBeElected,threshold,collectCellPapers1559,applyHistoricalAttendance,normaliseState,validateSavedState:validateSavedState1559,serialiseState:serialiseState1559,seriesScore1559,workingAffinity1559,factionSnapshot1559,metricDetail1559,forecastTally1559,makeSounding1559,refineSounding1559,moroneVindication1559,personalObligationStatus1559,personalUndertakingChance1559,recordPersonalUndertaking1559,incomingColloquyCandidate1559,queueIncomingColloquy1559,tournonCrisis1559,caucusAccess1559,resolveCaucus1559,supportersForPlayer1559,supportDirectionChance1559,resolveSupportDirection1559,acclamationReadiness1559,pressChance1559,nightDisparageRisk1559,resolveNightDisparage1559,settlementPlan1559,aiPolitics1559:aiPolitics,headlessAdvance1559:headlessAdvance,ceremonyOrder1559,ceremonyTiming1559,objective1559:objective,feastDay1559,regnalOptions1559,endGame1559Regnal,portraitFor1559};
+function runHeadless(seed='carafa-1559',playerId='medici',options={}){const previousHeadless=HEADLESS;HEADLESS=true;Q.length=0;S=initState(playerId,seed,options.mode);const maxRounds=Number.isInteger(options.maxRounds)?options.maxRounds:16;log(`<b>Paul IV is dead.</b> ${present().length} electors open the conclave.`,'holy');let rounds=0;while(!S.over&&rounds++<maxRounds){const picks=canVote(playerId)?chooseBallot(playerId):[];runScrutiny(picks);if(S.over)break;headlessAdvance()}if(!S.over){S.stage=12;forceSettlement()}const result={seed:S.seed,playerId,winner:S.electedId,electedId:S.electedId,unresolved:S.unresolved,finalSettlement:S.finalSettlement,ballots:S.scrutinies.length,scrutinies:S.scrutinies.map(serialisableScrutiny),finalElectors:voters().length,finalThreshold:threshold(),metrics:{heat:S.heat,taint:S.taint,integrity:S.integrity,security:S.security,carafaPeril:S.carafaPeril},rngState:S.rng.state};HEADLESS=previousHeadless;return result}
+const CARAFA_1559_ENGINE={ELECTORS,POWERS,initState:(playerId,seed,options={})=>{HEADLESS=!!options.headless;S=initState(playerId,seed,options.mode);return S},getState:()=>S,beginScrutiny:(playerPicks)=>beginScrutiny(playerPicks),playerAccede,resolveScrutiny,runScrutiny,runHeadless,present,voters,canVote,canBeElected,threshold,collectCellPapers1559,applyHistoricalAttendance,normaliseState,validateSavedState:validateSavedState1559,serialiseState:serialiseState1559,seriesScore1559,workingAffinity1559,factionSnapshot1559,metricDetail1559,forecastTally1559,makeSounding1559,refineSounding1559,moroneVindication1559,personalObligationStatus1559,personalUndertakingChance1559,recordPersonalUndertaking1559,incomingColloquyCandidate1559,queueIncomingColloquy1559,tournonCrisis1559,caucusAccess1559,resolveCaucus1559,petitionCaucus1559,offerArticle1559,availableArticles1559,articleChance1559,canCampaign,supportersForPlayer1559,supportDirectionChance1559,resolveSupportDirection1559,acclamationReadiness1559,pressChance1559,nightDisparageRisk1559,resolveNightDisparage1559,settlementPlan1559,aiPolitics1559:aiPolitics,headlessAdvance1559:headlessAdvance,ceremonyOrder1559,ceremonyTiming1559,objective1559:objective,feastDay1559,regnalOptions1559,endGame1559Regnal,portraitFor1559};
 if(typeof window!=='undefined'){window.CARAFA_1559_ENGINE=CARAFA_1559_ENGINE;window.__om=Object.assign(window.__om||{},CARAFA_1559_ENGINE)}
 if(typeof module!=='undefined'&&module.exports)module.exports=CARAFA_1559_ENGINE;
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind()}
@@ -1133,7 +1229,7 @@ if(typeof window!=="undefined")window.EOBinding={
   safe:()=>!MODALS.length&&!S.queue?.length&&!S.pendingScrutiny,
   serialise:()=>JSON.stringify(serialiseState1559()),
   restore:()=>{resumeGame1559()},
-  launch:(id,extra,mode)=>{picked=id;start()}
+  launch:(id,extra,mode)=>{picked=id;$('#modeSelect').value=mode==='open'?'open':'historical';start()}
 };
 </script>
 <script src="./assets/analysis.js"></script>

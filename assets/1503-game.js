@@ -152,7 +152,9 @@ function current(s) {
         options:[
             opt("Bring the waverers to "+label(main),"Help the leader. Risk losing the men you canvassed for someone else.",main,"all",1.15,"rally"),
             opt("Send for "+label(other),"Ask the College to start again. The leader loses ground.",other,"all",2.5,"block"),
-            opt("Hold out for "+label(s.sponsor),"Spend 100 ducats on a final round of letters to your friends.",s.sponsor,"all",2.9,"letters",100)
+            opt("Hold out for "+label(s.sponsor),s.pacts.letters?
+                "Spend another 100 ducats. Most of your friends have already seen the list.":
+                "Spend 100 ducats on a final round of letters to your friends.",s.sponsor,"all",s.pacts.letters ? .55 : 2.9,"letters",100)
         ]};
     if(september(s))return [
         {date,title:"The price of a passage",text:!eligible(s,"sforza")?"D’Amboise and d’Aragona arrive in Rome. The French minister expects his journey to end in the papal palace. The Italians have other plans.":"Three cardinals enter Rome together. D’Amboise has brought Sforza and d’Aragona with him. The French minister believes their friends will elect him. Outside, the crowd is cheering for Milan.",
@@ -353,6 +355,8 @@ function options(s,id) {
         {key:"ask",title:"Ask for a reading",text:"Get a private estimate of support and a possible second name. He may mislead you."},
         {key:"plead",title:"Make the case for "+candidate,text:self?"Ask him to rally his friends.":chances(s,id)+"% chance of a pledge, given his friends and your standing."}
     ];
+    // Once he has heard this case, go to another household or change tack.
+    if(s.visits.some(v=>v.key==="plead"&&v.id===id&&v.for===s.sponsor))reasons.pop();
     if(s.oldDebts.includes(id)&&!self)
         reasons.push({key:"debt",title:"Call in the debt",text:"He will name "+candidate+". The debt is discharged."});
     const opposing=Object.keys(s.vows).find(k=>(k==="france"&&group==="italy")||(k==="italy"&&group==="france")||
@@ -376,6 +380,15 @@ function preference(s,v,id) {
     if(faction==="spain"&&id==="castro")value+=1;
     if(faction==="france"&&id==="amboise")value+=.8;
     if(faction==="rome"&&id==="giuliano")value+=1;
+    // A promise puts one name on a paper. Convincing the rest of the
+    // household takes more, particularly for the young Florentine exile.
+    if(id===s.player) {
+        const circles=Object.values(s.vows).filter(p=>p.for===id).length;
+        const reluctance=({sforza:2.6,grimani:3.1,soderini:3.4,medici:4})[id];
+        // Promises, petitions and letters to the same people overlap.
+        value-=.48*Math.max(0,(s.favour[v][id]||0)-3);
+        value-=reluctance+Math.max(0,3-circles)*.55;
+    }
     const weight=s.mode==="historical"?1:.25;
     if(september(s)){
         if(s.rounds.length===0&&id==="francesco")value-=1.4*weight;
@@ -531,15 +544,26 @@ function next(s) {
     if(s.over)s.phase="end";else {s.scene++;s.phase="scene";}
     return true;
 }
+function needsSettlement(s) {
+    return s.phase==="end"&&s.winner===s.player&&!s.settlement&&
+        (s.player!=="sforza"||!eligible(s,"amboise"));
+}
+function settle(s,choice) {
+    if(!needsSettlement(s)||!["honour","refuse"].includes(choice))return false;
+    s.settlement=choice;
+    s.decisions.push("First audience · "+(choice==="honour"?"Hear the petition of your allies.":"Dismiss the petition."));
+    return true;
+}
 function ambition(s) {
     const w=s.winner;
     if(!w)return false;
     const first=s.rounds[0].roll[s.player];
     const mine=last(s).roll[s.player];
-    if(s.player==="sforza")return eligible(s,"amboise")?first.includes("amboise")&&w!=="amboise":mine.includes(w)&&C[w].group!=="france";
-    if(s.player==="soderini")return frenchConcession(s)&&mine.includes(w);
+    const backed=w===s.player?s.settlement==="honour":mine.includes(w);
+    if(s.player==="sforza")return eligible(s,"amboise")?first.includes("amboise")&&w!=="amboise":backed&&C[w].group!=="france";
+    if(s.player==="soderini")return frenchConcession(s)&&backed;
     const role=roles[s.player];
-    return w!==role.rival&&mine.includes(w)&&(!eligible(s,role.contact)||(s.secret?s.trust[role.contact]>=2:
+    return w!==role.rival&&backed&&(!eligible(s,role.contact)||(s.secret?s.trust[role.contact]>=2:
         Boolean(last(s).roll[role.contact]?.includes(w))));
 }
 // Starting effort for the household aim. In an unsigned game, Medici and
@@ -665,11 +689,13 @@ function valid(s) {
             const qualified=rank(r.counts).filter(id=>r.counts[id]>=r.threshold);
             winner=qualified.length===1?qualified[0]:null;
         }
+        if(s.settlement!=null&&(!["honour","refuse"].includes(s.settlement)||s.winner!==s.player||
+            s.phase!=="end"||(s.player==="sforza"&&eligible(s,"amboise"))))return false;
         return winner===s.winner && s.over===(!!winner||s.rounds.length===maxRounds);
     } catch {return false;}
 }
 const api={...data,seedLimit,roster,readLegacy,initState,october,sponsor,available,resolve,reply,current,visit,options,finishVisits,
-    delegation,frenchConcession,roleGuide,
+    delegation,frenchConcession,roleGuide,needsSettlement,settle,
     scrutinyDate,vote,next,valid,goal,cap,ambition,advanceAI,runHeadless,historicalWinner,promiseText,rank,sandbox,label,clone,maxRounds};
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 else {

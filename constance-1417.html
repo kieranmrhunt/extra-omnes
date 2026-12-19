@@ -372,6 +372,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			<button id="actColloquy" type="button">Seek a colloquy</button>
 			<button id="actCaucus" type="button">Caucus your bench</button>
 			<button id="actEmbassy" type="button">Send an embassy</button>
+			<button id="actSponsors" type="button" hidden>Seek a seconder</button>
 			<button id="actProgramme" type="button">Offer a programme</button>
 			<button id="actPromote" type="button">Promote one name</button>
 			<button id="actWall" type="button">Word through the wall</button>
@@ -1070,6 +1071,7 @@ function openCollegeWeights(S,collegeKey,ballotNumber){
 		base*=1+candidate.papabile*.05;
 		const seedFactor=Math.exp((unitFrom(S.seed+"|quota|"+ballotNumber+"|"+collegeKey+"|"+candidateId)-.5)*.9);
 		weights[candidateId]=base*seedFactor;
+		if(candidateId===S.playerId)weights[candidateId]*=recommendation1417(S,collegeKey);
 	});
 	if(ballotNumber>=3&&Object.keys(S.lastVoteCounts).length){
 		IDS.forEach(function(id){
@@ -1263,12 +1265,12 @@ function locksFor(S,perCollege,candidateId){
 	});
 	return met;
 }
+function mandates(S,perCollege){
+	return IDS.filter(id=>locksFor(S,perCollege,id).length===COLLEGES.length);
+}
 function electedNow(S,perCollege){
-	let winner=null;
-	IDS.forEach(function(id){
-		if(locksFor(S,perCollege,id).length===COLLEGES.length)winner=winner||id;
-	});
-	return winner;
+	const qualified=mandates(S,perCollege);
+	return qualified.length===1?qualified[0]:null;
 }
 function sortedCounts(counts){
 	return Object.keys(counts).map(function(id){
@@ -1336,7 +1338,15 @@ function beginScrutiny(S,rawPlayerPicks){
 		record.gallery={...joint,result:playerPicks.includes(joint.target)?"kept":"broken"};
 	}
 	const perCollege=collegeTallies(votes,[]);
-	const immediate=electedNow(S,perCollege);
+	const qualified=mandates(S,perCollege);
+	if(qualified.length>1){
+		// Simultaneous endorsements have no chronological priority. A fresh
+		// scrutiny is the game's convention for this counterfactual situation.
+		record.disputed=qualified;
+		addLog(S,qualified.map(id=>ID[id].short).join(" and ")+" each have two thirds in every college. The written papers give nobody priority. In this simulation the electors vote afresh.","warn",record.date);
+		return finalizeScrutiny(S,record,null,null);
+	}
+	const immediate=qualified[0];
 	if(immediate){
 		return finalizeScrutiny(S,record,immediate,"scrutiny");
 	}
@@ -1536,13 +1546,14 @@ function openAccessions(S,record){
 	const passCount=record.ballot<=3 ? 1 : (record.ballot<=7 ? 2 : 3);
 	const cap=record.ballot<=3 ? .4 : .75;
 	let anyChance=false;
-	for(let pass=0;pass<passCount;pass++){
+	let decisive=null;
+	for(let pass=0;pass<passCount&&!decisive;pass++){
 		let changed=false;
 		const tallies=collegeTallies(record.votes,record.accessions);
 		const poleLocks={};
 		poles.forEach(function(pole){poleLocks[pole.id]=locksFor(S,tallies,pole.id).length});
 		ELECTORS.forEach(function(member){
-			if(member.id===S.playerId)return;
+			if(decisive||member.id===S.playerId)return;
 			/* Each man weighs the poles and, at most, rises for the one he prefers. */
 			let target=null;let targetScore=-999;
 			poles.forEach(function(pole){
@@ -1554,8 +1565,15 @@ function openAccessions(S,record){
 			const gap=targetScore-(ownBest[member.id]!==undefined ? ownBest[member.id] : 0);
 			const pull=gap*.3+poleLocks[target]*.07+ripeness;
 			if(nextRand(S)<clamp(pull,.005,cap)){
-				addAccession(S,record,member.id,target);
+				if(!addAccession(S,record,member.id,target))return;
 				changed=true;
+				const bench=tallies[member.college];
+				bench[target]=(bench[target]||0)+1;
+				if(locksFor(S,tallies,target).length===COLLEGES.length){
+					decisive=member;
+					S.flags.finalLockCollege=member.college;
+					addLog(S,member.short+" of the "+COLLEGE_KEY[member.college].label+" bench supplies the last necessary voice for "+ID[target].short+". The public accessions stop here.","holy",record.date);
+				}
 			}
 		});
 		if(!changed)break;
@@ -2014,10 +2032,55 @@ function answerGallery(S,choice){
 	S.flags.galleryReply=choice;
 	return true;
 }
+// A counterfactual bid. Deputies can recommend a colleague as well as a
+// cardinal. No undertaking overrides a vote, threshold or accession.
+const TERMS1417={
+	anglia:["peace","Give the English a place in the peace talks.","courtShadow",6],
+	gallia:["reformcanon","Hear the university men on the price of benefices.","collegePride",-5],
+	cardinals:["liberty","Consult the cardinals before sending out legates.","reformJealousy",5],
+	germania:["frequens","Set a date for the next council before leaving Constance.","collegePride",-4],
+	italia:["rome","Begin preparations for a return to Rome.","courtShadow",4],
+	hispania:["mercy","Receive the men who have left Benedict XIII without reprisals.","exposure",5]
+};
+function seconderChance(S,key){
+	const own=collegeOf(S.playerId)===key;
+	const pact=S.flags.seconders||{};
+	const friends=Object.values(pact).filter(Boolean).length;
+	const bonus=S.flags.playerProgramme===TERMS1417[key][0]?22:0;
+	const odds=43+ID[S.playerId].papabile*1.7+bonus+(own?11:0)+friends*3+(S.metrics.trust-50)*.35;
+	return Math.round(clamp(odds,25,88));
+}
+function actionSeconder(S,key){
+	if(S.mode!=="open"||!S.flags.playerProgramme||!Object.hasOwn(TERMS1417,key)||Object.hasOwn(S.flags.seconders||{},key))return null;
+	if(!spendAP(S))return null;
+	const [,term,metric,cost]=TERMS1417[key];
+	const ok=unitFrom([S.seed,"seconder",S.playerId,key].join("|"))*100<seconderChance(S,key);
+	const pact=S.flags.seconders??={};
+	pact[key]=ok;
+	adjustMetric(S,metric,cost);
+	adjustMetric(S,"exposure",3);
+	const label=COLLEGE_KEY[key].label;
+	if(ok){
+		if(key==="anglia")S.flags.blocBroken=true;
+		strengthenLean(S,key,S.playerId,.8);
+		S.playerStats.deals++;
+	}
+	addLog(S,label+" · "+term+" "+(ok?"An elector there agrees to suggest your name. His colleagues still vote separately.":"They take your word but refuse to propose you.")+" "+Object.values(pact).filter(Boolean).length+" of six benches have a sponsor for you.",ok?"deal":"warn");
+	return {ok};
+}
+function recommendation1417(S,key){
+	const pact=S.flags.seconders;
+	if(S.mode!=="open"||!pact)return 1;
+	const n=Object.values(pact).filter(Boolean).length;
+	// A single bench can introduce an outsider. Only a coalition on both
+	// sides of the old dispute makes his name travel beyond its sponsors.
+	const breadth=n<3 ? .10*n : .30+(n-3)*.73;
+	return Math.exp(breadth+(pact[key] ? .67 : 0)+(n>=4&&pact.cardinals ? .25 : 0));
+}
 function actionProgramme(S,programmeKey){
 	const programme=PROGRAMMES.filter(function(entry){return entry.key===programmeKey})[0];
 	if(!programme)return failAction(S,"No such programme.");
-	if(S.flags.playerProgramme===programmeKey)return failAction(S,"You have already published that pledge.");
+	if(S.flags.playerProgramme)return failAction(S,"You have already published that pledge.");
 	if(!spendAP(S))return null;
 	S.flags.playerProgramme=programmeKey;
 	Object.keys(programme.mods).forEach(function(key){addProfileMod(S,S.playerId,key,programme.mods[key])});
@@ -2343,6 +2406,9 @@ function validateSavedState(data){
 	}))return false;
 	if(!savedRecord1417(data.intel)||!Object.entries(data.intel).every(function(entry){return ID[entry[0]]&&Number.isInteger(entry[1])&&entry[1]>=1&&entry[1]<=3}))return false;
 	if(!savedRecord1417(data.personalPressure)||!savedRecord1417(data.flags)||!savedRecord1417(data.playerStats)||!savedRecord1417(data.player))return false;
+	const seconds=data.flags.seconders;
+	if(seconds!==undefined&&(data.mode!=="open"||!savedRecord1417(seconds)||!PROGRAMMES.some(p=>p.key===data.flags.playerProgramme)||
+		!Object.entries(seconds).every(([key,v])=>Object.hasOwn(TERMS1417,key)&&typeof v==="boolean")))return false;
 	const joint=data.flags.jointAccession;
 	if(joint&&(data.mode!=="open"||data.over||data.ballotNo<1||data.pendingBallot||data.playerId===joint.target||!IDS.includes(joint.target)||!COLLEGES.some(c=>c.key===joint.college)))return false;
 	if(joint&&(joint.envoy!=null||joint.private!=null)&&(!IDS.includes(joint.envoy)||joint.envoy===joint.target||joint.envoy===data.playerId||
@@ -2646,6 +2712,9 @@ function renderActionBar(){
 	["actSound","actColloquy","actCaucus","actEmbassy","actProgramme","actPromote","actWall","actRetreat"].forEach(function(id){
 		$(id).disabled=busy||S.ap<=0;
 	});
+	$("actSponsors").hidden=S.mode!=="open";
+	$("actSponsors").disabled=busy||S.ap<=0||Object.keys(S.flags.seconders||{}).length===COLLEGES.length;
+	$("actSponsors").textContent="Seek a seconder"+(S.flags.seconders?" · "+Object.values(S.flags.seconders).filter(Boolean).length+"/6":"");
 	$("actProgramme").disabled=busy||S.ap<=0||!!S.flags.playerProgramme;
 	$("ballotBtn").disabled=busy;
 	$("ballotBtn").textContent=S.ballotNo+1>=MAX_SCRUTINIES ? "Proceed to the last scrutiny" : "Proceed to scrutiny "+roman(S.ballotNo+1);
@@ -3034,6 +3103,28 @@ function doEmbassy(){
 		body.appendChild(list);
 	});
 }
+function doSponsors(){
+	openModal("Who would put your name forward?",function(body){
+		body.appendChild(el("p","","The cardinals need sixteen voices. Each nation needs four. Even a deputy must win all six majorities. These private terms are imagined."));
+		if(!S.flags.playerProgramme){
+			body.appendChild(el("p","","First offer a programme. A bench whose terms match it is more likely to receive you."));
+			const offer=el("button","","Offer a programme");
+			offer.onclick=()=>{closeModal();doProgramme()};body.appendChild(offer);return;
+		}
+		body.appendChild(el("p","hint","Approach each bench once. Four or more sponsors can give an outsider a hearing across the hall. An English sponsor can split the instructed vote. Each promise costs one action and three exposure, even if refused."));
+		const list=el("div","picks");
+		for(const [key,[,term,metric,cost]] of Object.entries(TERMS1417)){
+			const answer=S.flags.seconders?.[key];
+			const status=answer==null?seconderChance(S,key)+"%":answer?"Sponsor":"Refused";
+			const button=el("button","",COLLEGE_KEY[key].label+" · "+status);
+			button.appendChild(el("small","",term+" "+METRIC_LABELS[metric]+" "+(cost>0?"+":"")+cost));
+			button.disabled=answer!=null;
+			button.onclick=()=>{closeModal();actionSeconder(S,key);saveState();renderAll()};
+			list.appendChild(button);
+		}
+		body.appendChild(list);
+	});
+}
 function doProgramme(){
 	openModal("Offer a programme",function(body){
 		body.appendChild(el("p","","Publish one pledge under your seal. It shapes how the hall reads you, once, and cannot be unsaid."));
@@ -3197,7 +3288,7 @@ function appendScrutinySummary(body,record){
 	const recordIndex=S.history.indexOf(record);
 	const previous=recordIndex>0 ? S.history[recordIndex-1] : null;
 	const previousCounts=previous ? (previous.counts&&Object.keys(previous.counts).length ? previous.counts : countVotes(previous.votes,previous.accessions||[])) : {};
-	body.appendChild(el("p","",winner
+	body.appendChild(el("p","",record.disputed?"Two names cleared all six thresholds on the papers. The simulation calls for a fresh scrutiny.":winner
 		? "All six thresholds are met for "+ID[winner].name+"."
 		: "No name has yet turned all six locks. The public accessio follows where the procedure permits it."));
 	const table=el("table","scrutiny-table");
@@ -3478,6 +3569,7 @@ function wire(){
 	$("actSound").addEventListener("click",doSound);
 	$("actColloquy").addEventListener("click",doColloquy);
 	$("actCaucus").addEventListener("click",doCaucus);
+	$("actSponsors").addEventListener("click",doSponsors);
 	$("actEmbassy").addEventListener("click",doEmbassy);
 	$("actProgramme").addEventListener("click",doProgramme);
 	$("actPromote").addEventListener("click",doPromote);
@@ -3525,6 +3617,7 @@ const CONSTANCE_1417_ENGINE={
 	makeSounding:makeSounding,forecastCounts:forecastCounts,forecastColleges:forecastColleges,
 	actionColloquy:actionColloquy,colloquySnapshot:colloquySnapshot,rankedPreferences:rankedPreferences,
 	galleryRequest:galleryRequest,answerGallery:answerGallery,
+	actionSeconder,actionProgramme,actionEmbassy,
 	thresholds:thresholds,thresholdFor:thresholdFor,electedNow:electedNow,collegeTallies:collegeTallies,
 	scoreGame:scoreGame,seriesScoreForVerdict:seriesScoreForVerdict,achievementsFor:achievementsFor,objectiveFor:objectiveFor,
 	papalNameForState:papalNameForState,regnalOptionsFor:regnalOptionsFor,feastName1417:feastName1417,

@@ -1,4 +1,16 @@
-# Extra Omnes · Choosing a cardinal
+# Extra Omnes · An outsider’s election
+
+In Open, try getting the French to vouch for a pope who promises to stay in Rome. Or ask three colleagues to speak about your work in the fortnight before the 2025 conclave. Each election has its own way of giving an outsider a hearing. Open **Game options** to change course. In 1492 the election is always open.
+
+* [Playtest results and a walk through May 2025](docs/open-elections.md)
+* [Hildebrand, Viterbo, Rome and Constance](docs/early-outsiders.md)
+* [The Renaissance elections and Borgia’s career](docs/renaissance-outsiders.md)
+* [A pope’s first audience in 1503](docs/1503.md)
+* [From Venice to the election of Leo XIV](docs/modern-elections.md)
+
+At Constance the public count now stops as soon as one man has every majority. In 1492 a member of the final committee cannot elect himself. The 1903 register corrects the ages of Gibbons, Kopp, Perraud, Steinhuber and Pierotti.
+
+## Choosing a cardinal
 
 [The Borgia campaign](borgia.html), [April 1378](april-1378.html) and [September 1503](1503.html) are complete. The stars beside each name now refer to the work involved in meeting your own aim. Your chances of becoming pope appear alongside them. [How the ratings work](docs/role-ratings.md)
 

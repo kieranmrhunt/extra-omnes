@@ -1264,15 +1264,53 @@ function fearOf(S, v, c){
   return d;
 }
 function hardship(S){ return clamp(S.stage*0.6 + S.rations*0.8 + S.exhaust*0.35, 0, 6); }
+// Counterfactual terms. Each undertaking is public even when its audience refuses it.
+const PEACE_TERMS={
+  angevin:["Friends of Charles","Promise to uphold Charles’s title in Sicily.",1],
+  imperial:["Opponents of Charles","Reserve disputes over imperial rights to the College.",-1],
+  orsini:["The Orsini","Offer their family a voice in Roman appointments.",1],
+  annibaldi:["The Annibaldi","Promise to consult them before naming a governor in Rome.",-1]
+};
+function termsOdds(S,key){
+  const me=byId[S.playerId], side=PEACE_TERMS[key][2];
+  return clamp(Math.round(40+3*me.papabile+side*me.ang*5+(me.bloc===key?14:0)+(S.integrity-60)*.18-S.blame*.3),14,88);
+}
+function canOfferTerms(S){
+  return !S.historicalMode&&!S.over&&!S.compact.formed&&!S.pendingScrutiny&&!S.scrutinyDone&&S.ap>0&&canVote(S,S.playerId);
+}
+function offerTerms(S,key){
+  if(!canOfferTerms(S)||!Object.hasOwn(PEACE_TERMS,key)||Object.hasOwn(S.flags.terms||{},key))return false;
+  const odds=termsOdds(S,key), roll=mulberry({rngA:hashSeed([S.seed,S.playerId,"peace",key].join("|"))});
+  const ok=roll*100<odds;
+  S.ap--;
+  S.blame=clamp(S.blame+4,0,100);
+  S.blameMax=Math.max(S.blameMax,S.blame);
+  S.integrity=clamp(S.integrity-2,0,100);
+  const pact=S.flags.terms??={};
+  pact[key]=ok;
+  log(S,PEACE_TERMS[key][0]+" · "+(ok?"A cardinal undertakes to put your name forward.":"They hear your pledge in silence. Nobody offers to propose you.")+" You have backing from "+Object.values(pact).filter(Boolean).length+" of four parties.","deal");
+  return true;
+}
+function peaceSupport(S,V){
+  const t=S.flags.terms;
+  if(!t||S.historicalMode)return 0;
+  const n=Object.values(t).filter(Boolean).length;
+  const backer=t[V.bloc]||t[V.ang>0?"angevin":"imperial"];
+  // Both Roman houses and both sides in the dispute over Charles must
+  // give their word before the strongest opponents will consider him.
+  return (backer?2:0)+(n===4?12:n===3?5:n);
+}
 function utility(S, v, c, opts){
   opts=opts||{};
   if(v===c) return -999;
   var cc=S.cards[c]; if(!canBeElected(S,c)) return -999;
   var V=byId[v], C=byId[c];
-  if(Math.abs(V.ang-C.ang)===4) return -999;         /* pole to pole: never */
+  var peace=c===S.playerId?peaceSupport(S,V):0;
+  if(Math.abs(V.ang-C.ang)===4&&peace<12) return -999;
   var u = 1.0*papabileEff(S,c)+(globalThis.window?.EOPolitics?.weight(S,v,c,C.bloc)||0);
   var dAng=Math.abs(V.ang-C.ang);
-  u += 1.3*(2-dAng);
+  if(peace>=12)dAng=Math.min(2.25,dAng);
+  u += 1.3*(2-dAng)+peace;
   u += 2.1*rel(S,v,c);
   if(V.bloc && V.bloc===C.bloc) u += (C.leader?1.9:1.0);
   if(S.cards[v].directive===c) u += 6;
@@ -1285,8 +1323,7 @@ function utility(S, v, c, opts){
     if(g){ var st=POWERS[p].stance[c]||0;
       var mult = (p==="charles" && S.kingsHere) ? 0.8 : 0.5;
       u += clamp(mult*g*st, -2.6, 2.6)*(S.counsel?.rules?.power===p?S.counsel.rules.pressure:1); } }
-  if(V.ang<=-1 && C.ang>=2) u -= 11;                  /* the deadlock itself */
-  if(V.ang>=2  && C.ang<=-2) u -= 11;
+  if((V.ang<=-1 && C.ang>=2)||(V.ang>=2 && C.ang<=-2)) u -= peace>=12?1:11;
   var dread=fearOf(S,v,c);
   if(opts.strategic){
     var hs=hardship(S);
@@ -2220,6 +2257,10 @@ function validateSavedState(raw,version){
     if(!plainObject(X[k])) saveError("invalid "+k);
   });
   if(X.historicalMode===undefined && version===1) X.historicalMode=false;
+  const terms=X.flags.terms;
+  if(terms!==undefined&&(X.historicalMode||!plainObject(terms)||
+    !Object.entries(terms).every(([key,ok])=>Object.hasOwn(PEACE_TERMS,key)&&typeof ok==="boolean")))
+    saveError("invalid election undertakings");
   const call=X.flags.sickCall;
   if(call&&(!plainObject(call)||call.turn!==X.turn||![call.sender,call.patient,call.heard].every(id=>X.ids.includes(id))||
       new Set([call.sender,call.patient,X.playerId]).size!==3||call.patient===call.heard||
@@ -2531,7 +2572,30 @@ function renderDaybtn(){
   if(!S.scrutinyDone) b.textContent="Call scrutiny "+roman(S.scrutinies.length+1)+" — "+turnLabel(S.turn);
   else b.textContent="☾ Let the weeks pass — on to "+(TURNS[S.turn+1]?turnLabel(S.turn+1):"the reckoning");
 }
+function openTerms(){
+  openModal(function(mo,close){
+    mo.appendChild(h("h3",null,"Stand for election on agreed terms"));
+    mo.appendChild(h("p",null,"Charles of Anjou holds Sicily. His opponents fear that he will choose the pope as well. In Rome, the Orsini and Annibaldi have their own rivalry. Can you persuade a man in each camp to propose you?"));
+    mo.appendChild(h("p",null,"Each public pledge costs 1 action and 2 integrity, and adds 4 blame. You can make each once. Only with all four sponsors will your bitterest opponents consider you."));
+    const grid=h("div",{class:"tgrid"});
+    Object.entries(PEACE_TERMS).forEach(([key,[label,line]])=>{
+      const result=S.flags.terms?.[key];
+      const status=result==null?termsOdds(S,key)+"%":result?"Agreed":"Refused";
+      const b=h("button",{onclick:()=>{if(offerTerms(S,key)){close();renderAll();}}},label+" · "+status,h("small",null,line));
+      b.disabled=result!=null||!canOfferTerms(S);
+      grid.appendChild(b);
+    });
+    mo.appendChild(grid);
+    mo.appendChild(h("button",{onclick:close},"Leave"));
+  });
+}
 function renderMotionButton(){
+  $("#a-terms")?.remove();
+  if(S.playerId&&!S.historicalMode&&!S.over&&!S.compact.formed){
+    const n=Object.values(S.flags.terms||{}).filter(Boolean).length;
+    const b=h("button",{id:"a-terms",onclick:openTerms},"Offer terms for your election"+(S.flags.terms?" · "+n+"/4":""));
+    $(".acts").appendChild(b);
+  }
   var old=$("#a-motion"); if(old) old.remove();
   if(canMotionCompromise(S) && !S.over){
     var btn=h("button",{id:"a-motion",class:"gold",onclick:actMotion},"⚖ Move the Via Compromissi");
@@ -2733,7 +2797,8 @@ function doSound(id){
   renderAll();
 }
 function doPress(id){
-  var viable=present(S).filter(function(x){return !S.cards[x].renounced && (x===S.playerId ? byId[x].papabile>=3 : (S.lastTally[x]||0)>0 || byId[x].papabile>=5);});
+  var viable=present(S).filter(function(x){return !S.cards[x].renounced && (x===S.playerId ? !S.historicalMode||byId[x].papabile>=3 : (S.lastTally[x]||0)>0 || byId[x].papabile>=5);});
+  if(!S.historicalMode)viable.sort((a,b)=>Number(b===S.playerId)-Number(a===S.playerId));
   openModal(function(mo,close){
     mo.appendChild(h("h3",null,"Press "+byId[id].short+" — for whom?"));
     var g=h("div",{class:"tgrid"});
@@ -4013,7 +4078,7 @@ window.__om = {
   achievementsOf:achievementsOf, histEval:histEval, roleVerdict:roleVerdict, seriesScoreForVerdict:seriesScoreForVerdict,
   present:present, canVote:canVote, canBeElected:canBeElected, votingToday:votingToday, threshold:threshold, utility:utility,
   chooseBallot:chooseBallot, beginScrutiny:beginScrutiny, playerAccede:playerAccede, npcAccessusPass:npcAccessusPass,
-  finalizeScrutiny:finalizeScrutiny, runNight:runNight, advanceTurn:advanceTurn,
+  finalizeScrutiny:finalizeScrutiny, runNight:runNight, advanceTurn:advanceTurn, offerTerms:offerTerms, termsOdds:termsOdds,
   answerSickCall:answerSickCall, repeatUntilChange:repeatUntilChange, sleepAtViterbo:sleepAtViterbo,
   attemptCompromise:attemptCompromise, formCompact:formCompact,
   committeeCandidates:committeeCandidates, finalTerms:finalTerms, signFinalLetter:signFinalLetter,

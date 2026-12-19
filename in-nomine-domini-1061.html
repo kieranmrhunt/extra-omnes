@@ -620,19 +620,19 @@ DATA.candidates = {
     fact:"D", elected_name:"Alexander II"
   },
   desiderius: {
-    id:"desiderius", name:"Desiderius of Monte Cassino", see:"Abbot, cardinal priest of S. Cecilia", tag:"The Norman's friend",
+    id:"desiderius", defence:"Ask Duke Godfrey to vouch for an abbot so close to the Normans. Write to him before Mantua.", name:"Desiderius of Monte Cassino", see:"Abbot, cardinal priest of S. Cecilia", tag:"The Norman's friend",
     stats:{ court:40, lombardy:38, rome:40, norman:78, sanctity:66 },
     pitch:"Beneventan blood, the great abbey's treasury behind him, and the trust of the Norman princes he has spent years managing. The court barely knows him; Lombardy does not fear him. A pope of the south — with everything that implies.",
     fact:"M", note:"Historically he refused consideration in 1061; he accepted the tiara only in 1086, as Victor III, and wept doing it.", elected_name:"Victor III"
   },
   damianus: {
-    id:"damianus", name:"Peter Damian", see:"Cardinal bishop of Ostia", tag:"The unwilling saint",
+    id:"damianus", defence:"Damian cannot testify as both elector and pope. Collect two sets of countersignatures from his fellow bishops.", name:"Peter Damian", see:"Cardinal bishop of Ostia", tag:"The unwilling saint",
     stats:{ court:55, lombardy:45, rome:52, norman:35, sanctity:92 },
     pitch:"The hermit of Fonte Avellana, the fiercest pen in Christendom, a man whose election no one could call ambition — least of all his own. He has begged to be released from Ostia; he will fight you for the privilege of refusing.",
     fact:"M", note:"Damian repeatedly sought release from office and never sought the tiara; electing him is a counterfactual against his recorded will.", elected_name:"Leo X"
   },
   hildebrandus: {
-    id:"hildebrandus", name:"Hildebrand", see:"Archdeacon of the Roman Church", tag:"Beno's whisper",
+    id:"hildebrandus", defence:"You would conduct your own election. Collect two sets of countersignatures and send a letter to the German bishops.", name:"Hildebrand", see:"Archdeacon of the Roman Church", tag:"Beno's whisper",
     stats:{ court:25, lombardy:20, rome:60, norman:55, sanctity:40 },
     pitch:"Yourself. The hostile cardinal Beno will one day write that the cardinals always knew what you wanted. Prove him right twelve years early — if you think the decree, the city, the Normans and your own conscience can bear the weight.",
     fact:"M", note:"Pure counterfactual: Hildebrand was not elected until 1073, as Gregory VII. Beno's hostile Gesta was written in the 1080s.", elected_name:"Gregory VII"
@@ -1803,6 +1803,21 @@ const ENGINE = (() => {
     if(!court)gaps.push({
       reason:"The royal court has no formal account from you.",remedy:"Write to the German bishops or the court.",weight:16
     });
+    // In Open these are possible objections to a different claimant. The
+    // defence uses the existing actions, so old campaign logs still replay.
+    if(S.mode==="open" && S.candidate){
+      const remedy=DATA.candidates[S.candidate].defence;
+      if(S.candidate==="damianus" && signatures<2)gaps.push({
+        reason:"Damian withdrew from the conference on his own candidacy. The bishops want independent witnesses.",remedy,weight:16-6*signatures
+      });
+      if(S.candidate==="desiderius" && !f.godfreyLetters && !S.lettersSent.includes("god"))gaps.push({
+        reason:"Desiderius has friends at Capua. No account of his election reached the duke who could speak for him at court.",remedy,weight:13
+      });
+      if(S.candidate==="hildebrandus"){
+        if(signatures<2)gaps.push({reason:"The archdeacon who organised the election now claims the see himself.",remedy,weight:18-7*signatures});
+        if(!S.lettersSent.includes("ger"))gaps.push({reason:"The German bishops have heard no direct defence of your claim.",remedy:signatures<2?"":"Write to the German bishops.",weight:11});
+      }
+    }
     // In open play the council cannot rely on the recorded exoneration.
     const loss=gaps.reduce((sum,g)=>sum+g.weight,0);
     return {gaps,loss:S.mode==="open"?Math.round(loss*1.22):loss};
@@ -2402,6 +2417,7 @@ const UI = (() => {
               <span class="cand-see">${esc(cd.see)}</span>
               <span class="cand-pitch">${esc(cd.pitch)}</span>
               <span class="cand-stats">${esc(candidatePositions(cd))}</span>
+              ${v.mode==="open"&&cd.defence?`<span class="cand-note">At Mantua · ${esc(cd.defence)}</span>`:""}
               ${cd.note?`<span class="cand-note">${esc(cd.note)}</span>`:""}
             </button>`).join("")}</div></details></div>`;
       }
@@ -2449,7 +2465,7 @@ const UI = (() => {
       <div class="panel"><div class="panel-h">The obediences <span class="ob-key"><span class="ob-a-key"></span> yours &middot; <span class="ob-h-key"></span> Cadalan</span></div>${obRows}</div>
       <div class="panel"><div class="panel-h">The record</div><div class="rec-scroll">${recRows}</div>
         <p class="panel-foot">${v.mantuaCase
-          ? v.mantuaCase.loss?"Objections at Mantua (−"+v.mantuaCase.loss+"). "+v.mantuaCase.gaps.map(g=>esc(c.act===2?g.remedy:g.reason)).join(" ")
+          ? v.mantuaCase.loss?"Objections at Mantua (−"+v.mantuaCase.loss+"). "+v.mantuaCase.gaps.map(g=>esc(c.act===2?g.remedy:g.reason)).filter(Boolean).join(" ")
             :"The bishops have your subscriptions and letters for Mantua."
           :"Burchard will read this. So will Mantua."}</p></div>
       <div class="panel"><div class="panel-h">Dossiers</div>

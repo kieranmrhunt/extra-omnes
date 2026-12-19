@@ -1208,7 +1208,7 @@ function initState(playerId, seed, mode, extraElectors){
   const extras = new Set(extraElectors || []);
   if(playerId && byId[playerId] && byId[playerId].optional) extras.add(playerId);
   const S = {
-    seed:String(seed), rng, rngState:rng.state, extraElectors:Array.from(extras), initialElectors:IDS.filter(id=>!byId[id].optional || extras.has(id)), playerId: playerId||null,
+    mode:"open", seed:String(seed), rng, rngState:rng.state, extraElectors:Array.from(extras), initialElectors:IDS.filter(id=>!byId[id].optional || extras.has(id)), playerId: playerId||null,
     day:1, phase:"day", ap:3, nightUsed:false,
     over:false, ending:null, electedId:null, regnal:null, terminalProcedure:null,
     cash: playerId? byId[playerId].cash : 0,
@@ -1445,6 +1445,7 @@ function utility(S, v, c, opts){
   if((c==="borgia"&&v==="giuliano")||(c==="giuliano"&&v==="borgia")) return -999;  // mutual & intractable (Pastor): neither ever votes the other
   const V=byId[v], C=byId[c];
   let u = 1.05*papabileEff(S,c)+(globalThis.window?.EOPolitics?.weight(S,v,c,C.bloc)||0);
+  if(c===S.playerId)u+=witnessWeight1492(S,v,C);
   u += 2.6*(1-Math.abs(V.ideo-C.ideo));
   u += 2.1*rel(S,v,c);
   if(V.bloc && V.bloc===C.bloc) u += (C.leader?1.8:0.9);
@@ -2151,8 +2152,8 @@ function settleChancery(S,decision){
 }
 
 function actAddress(S, theme){
-  if(!spendAP(S)) return {ok:false,msg:"No time remains today."};
   if(S.addressedThemes.includes(theme)) return {ok:false,msg:"You have already spoken on this. Repetition cheapens it."};
+  if(!spendAP(S)) return {ok:false,msg:"No time remains today."};
   S.addressedThemes.push(theme);
   const elo=byId[S.playerId].eloquence; const roll=S.rng()*5+elo;
   const moved=[];
@@ -2170,9 +2171,52 @@ function actAddress(S, theme){
   S.papBoost[S.playerId]=(S.papBoost[S.playerId]||0)+ (roll>6?0.5:0.2);
   return {ok:true, roll, moved, good:roll>6};
 }
+// Open course. A counterfactual guarantee of the capitulation. In return
+// for their names, two patrons get a say in the distribution of offices.
+const WITNESSES1492=[
+  ["carafa","costa","piccolomini","zeno"],
+  ["giuliano","sforza","borgia"]
+];
+function witnessOptions1492(S){
+  if(!S.playerId||S.over||S.day>2||S.pendingScrutiny||!S.oathSworn||S.flags.guaranteed)return [];
+  const list=S.flags.witnesses||[];
+  if(list.some(w=>!w.agreed))return [];
+  if(list.length===2)return S.day===2?["publish"]:[];
+  return WITNESSES1492[list.length].filter(id=>id!==S.playerId&&present(S).includes(id)&&
+    !S.cards[id].ill&&utility(S,id,S.playerId,{})>-900);
+}
+function witnessChance1492(S,id){
+  const me=byId[S.playerId];
+  const youth=me.age<=20?.16:me.age<=45?.05:0;
+  return clamp(.31+me.papabile*.043+rel(S,id,S.playerId)*.057-youth-S.heat*.005,.08,.78);
+}
+function seekWitness1492(S,id){
+  if(!witnessOptions1492(S).includes(id)||!spendAP(S))return false;
+  if(id==="publish"){
+    S.flags.guaranteed=true;
+    log(S,"The names of <b>"+S.flags.witnesses.map(w=>byId[w.id].short).join(" and ")+"</b> appear beside yours. They will answer for you at the first two scrutinies. An offer of office would discredit the agreement.","event");
+    return true;
+  }
+  const agreed=mulberry32(hashSeed(S.seed+":witness:"+S.playerId+":"+id))()<witnessChance1492(S,id);
+  (S.flags.witnesses||=[]).push({id,agreed});
+  log(S,"<b>"+byId[id].short+"</b> "+(agreed?"will put his name to the undertaking.":"declines. Without his name the proposal must be dropped."),"event");
+  return true;
+}
+function witnessWeight1492(S,v,C){
+  if(!S.flags.guaranteed||S.scrutinies.length>=2||S.promisesMade.length)return 0;
+  const friend=S.flags.witnesses.some(w=>w.id===v||rel(S,v,w.id)>.75||byId[v].bloc&&byId[v].bloc===byId[w.id].bloc);
+  // The guarantors undertake to govern with an inexperienced or infirm pope.
+  // Kinship with the late pope, enmities and the crowns still count.
+  const age=C.age>=80?6:C.age>=72?1:C.age<=20?13:C.age<=30?8:C.age<=45?4:0;
+  return 9.25-C.papabile*.92+age+(C.health<=2?2:0)+(friend?3.5:.7);
+}
 function actDevotions(S){
+  const repeated=S.flags.devotionsDay===S.day;
   if(!spendAP(S)) return {ok:false,msg:"No time remains today."};
-  S.integrity=Math.min(100,S.integrity+2); S.heat=Math.max(0,S.heat-5); reduceFatigue(S,S.playerId,0.45);
+  reduceFatigue(S,S.playerId,0.45);
+  if(repeated)return {ok:true,repeated};
+  S.flags.devotionsDay=S.day;
+  S.integrity=Math.min(100,S.integrity+2); S.heat=Math.max(0,S.heat-5);
   for(const t of present(S)){ if(byId[t].ideo>=0.6) S.R[t][S.playerId]+=0.15; }
   return {ok:true};
 }
@@ -2381,6 +2425,12 @@ function answerVisit(S,visit,answer){
   (S.flags.parleys??={})[kind]={...current,answer};
   return true;
 }
+function multipleNames1492(P){
+  const marks=Object.values(P.tally).reduce((sum,n)=>sum+n,0);
+  const electors=P.electors??Object.keys(P.votes).length;
+  if(marks<=electors)return "";
+  return marks+" names on "+electors+" papers. An elector could write up to three names. Sforza named both Borgia and Carafa on the same paper. The majority still depends on the number of electors.";
+}
 function scrutinyInsights(S, sc){
   const notes=[];
   if(!sc) return notes;
@@ -2551,15 +2601,25 @@ function recordCompromissum(S,committee,winner){
   S.terminalProcedure={type:"compromissum",electedId:winner,committee:committee.slice(),votes,unanimous:votes.length===committee.length};
   return winner;
 }
-function compromissum(S){
-  // Day-12 failure: the College delegates to three of its most upright members.
-  const committee = present(S).filter(id=>id!==S.playerId)
+function committee1492(S){
+  const college=present(S);
+  const committee=college.filter(id=>id!==S.playerId)
     .sort((a,b)=>byId[b].integrity-byId[a].integrity).slice(0,3);
-  const cands = present(S);
+  if(college.includes(S.playerId)&&S.integrity>=byId[committee[2]].integrity)committee[2]=S.playerId;
+  return committee;
+}
+function compromissum(S){
+  const committee=committee1492(S);
+  const deciding=committee.includes(S.playerId);
+  const cands=present(S).filter(c=>deciding?c!==S.playerId:!committee.includes(c));
   const score={};
-  for(const c of cands){ score[c]=0;
-    for(const m of committee){ let u=utility(S,m,c,{}); u+=fearOf(S,m,c)*0.5; // compromise softens fear
-      if(byId[c].age>=72) u+=2.5; score[c]+=u; } }
+  for(const c of cands){
+    // In the interactive choice the two colleagues defer to the player.
+    // An automatic player uses his own preferences and cannot name himself.
+    const voters=deciding?[S.playerId]:committee.filter(m=>m!==c);
+    score[c]=voters.reduce((sum,m)=>sum+utility(S,m,c,{})+fearOf(S,m,c)*.5,0)/voters.length;
+    if(byId[c].age>=72)score[c]+=2.5;
+  }
   let best=null,bv=-1e9; for(const c in score){ if(score[c]>bv){bv=score[c];best=c;} }
   return recordCompromissum(S,committee,best);
 }
@@ -2773,6 +2833,10 @@ function validateSavedState1492(obj){
   if(!Number.isFinite(obj.cash)||!Number.isFinite(obj.integrity)||obj.integrity<0||obj.integrity>100||!Number.isFinite(obj.heat)||obj.heat<0||!Number.isFinite(obj.influence))return false;
   if(!Array.isArray(obj.initialElectors)||!Array.isArray(obj.extraElectors)||new Set(obj.initialElectors).size!==obj.initialElectors.length||new Set(obj.extraElectors).size!==obj.extraElectors.length)return false;
   if(!obj.initialElectors.includes(obj.playerId)||obj.initialElectors.some(function(id){return !byId[id];})||obj.extraElectors.some(function(id){return !byId[id]||!byId[id].optional;}))return false;
+  const witnesses=obj.flags?.witnesses;
+  if(witnesses!==undefined&&(!Array.isArray(witnesses)||witnesses.length>2||!obj.oathSworn||
+    witnesses.some((w,i)=>!savedRecord1492(w)||!WITNESSES1492[i].includes(w.id)||w.id===obj.playerId||typeof w.agreed!=="boolean")))return false;
+  if(obj.flags?.guaranteed&&(!witnesses||witnesses.length!==2||!witnesses.every(w=>w.agreed)))return false;
   const retired=obj.flags?.priorPope;
   if(retired!==undefined&&(!["giuliano","carafa"].includes(retired)||obj.flags.careerStart!==obj.seed||
     obj.initialElectors.includes(retired)||obj.cards?.[retired]?.out!==true))return false;
@@ -2843,7 +2907,7 @@ const CONCLAVE_1492_ENGINE = {
   initState, present, votingToday, threshold, utility, papabileEff, viability, chanceryPledge, settleChancery, falteringCandidate, answerAppeal,
   beginScrutiny, npcAccessusPass, playerAccede, finalizeScrutiny, maxRunning, accessusCandidates,
   runNight, illnessCheck, advanceDay, doSforzaPivot, recordPromise, offerAcceptChance,
-  actSoundOut, actPressVote, actExchangeNames, actOffer, actAddress, actDevotions, actTend, actSwearOath, ballotSignals, crownsView, scareCandidate, actRota, actSpy, actRumor,
+  actSoundOut, actPressVote, actExchangeNames, actOffer, actAddress, actDevotions, multipleNames1492, witnessOptions1492, seekWitness1492, committee1492, actTend, actSwearOath, ballotSignals, crownsView, scareCandidate, actRota, actSpy, actRumor,
   computeEnding, compromissum, roleVerdict, seriesScoreForVerdict, runHeadless, topPreference, byId, IDS, rel, getStance, judgePlayerBallotPromises, scrutinyInsights, promiseForm, agentOf, channelRisk, marketOdds, consultBankers, actBorrowAtBanchi, actMoveMarket, actRotaChoice, rotaMessage, fatigueName, validateSavedState:validateSavedState1492
 };
 if (typeof module !== "undefined") module.exports = CONCLAVE_1492_ENGINE;
@@ -2927,7 +2991,7 @@ function renderSelect(){
     grid.appendChild(card);
   });
   const absent=$("#absentlist");absent.innerHTML="";
-  absent.appendChild(h("div",{html:"<b>Absent cardinals</b> · Invite any of these four to take part. The number of votes needed may change."}));
+  absent.appendChild(h("div",{html:"<b>1492 is always open.</b> Any cardinal can win. Tick an absent cardinal to add him to the College and play as him. The majority changes with attendance."}));
   const opts=h("div",{class:"absent-options"});
   ABSENT_CARDINALS.forEach(function(c){
     const why=(ABSENT.find(function(a){return a.id===c.id;})||{}).why||"absent in 1492";
@@ -3190,6 +3254,7 @@ function renderLog(){
 function renderActions(){
   const ph=S.flags.phase, can=ph==="actions"&&!S.over;
   ["a-coll","a-addr","a-dev","a-rota"].forEach(id=>$("#"+id).disabled=!can||S.ap<=0);
+  $("#a-dev").textContent=S.flags.devotionsDay===S.day?"Devotions · rest only":"Devotions";
   $("#a-den").disabled=!can||S.ap<=0||!knownBrokers().length;
   $("#a-tend").disabled = !can||S.ap<=0||!present(S).some(id=>S.cards[id].ill&&id!==S.playerId);
   $("#a-night").disabled = !(ph==="actions") || S.nightUsed || S.over;
@@ -3627,8 +3692,14 @@ function doAddress(){
     .filter(function(o){return !S.addressedThemes.includes(o[0]);})
     .map(function(o){return {label:o[1],sub:o[2],fn:function(){addr(o[0]);}};});
   if(!S.oathSworn)opts.push({label:"Swear publicly to the Capitulation",sub:"Once ever: the strict observance weighs your oath against your reputation",fn:doOath});
+  for(const id of witnessOptions1492(S)){
+    const publish=id==="publish";
+    opts.push({label:publish?"Publish the undertaking":"Ask "+byId[id].short+" to stand surety",
+      sub:publish?"Both men answer for you at the first two counts. Promising an office will break the agreement.":Math.round(witnessChance1492(S,id)*100)+"% · "+(S.flags.witnesses?"A rival must countersign.":"A senior witness must sign first.")+" A refusal ends the proposal.",
+      fn:()=>{seekWitness1492(S,id);done()}});
+  }
   if(!opts.length)return toast("You have spoken on every theme already.");
-  openModal("Address a Circle of Electors","<div class='howto'>A speech raises your weight as a candidate in every future ballot, and warms those the theme touches. Each theme works once; a high roll moves the whole chapel.</div><p class='dim'>After dinner the benches gather.</p>",opts);
+  openModal("Address a Circle of Electors","<div class='howto'>A speech raises your weight as a candidate in every future ballot, and warms those the theme touches. Each theme works once; a high roll moves the whole chapel.</div><p class='dim'>Before the first vote, swear to the capitulation, find two guarantors here and publish on day two. This imagined bargain gives even a young cardinal a hearing in return for sharing power.</p>",opts);
 }
 function addr(theme){
   const r=actAddress(S,theme);if(!r.ok)return toast(r.msg);
@@ -3791,6 +3862,7 @@ function doDenounce(){
   });
 }
 function doDevotions(){const r=actDevotions(S);if(!r.ok)return toast(r.msg);
+  if(r.repeated){log(S,"A second visit to the altar eases your fatigue. The other cardinals have gone back to their bargaining.","holy");return done()}
   log(S,"An hour at the altar rail. Whatever else is sold in this chapel, this hour was not. <span class='dim mono'>(integrity +2, the smell of simony fades a little, the strict observance warms to you)</span>","holy");done();}
 function doTend(){pickTarget("Tend the sick…",function(id){return S.cards[id].ill;},function(t){const r=actTend(S,t);if(!r.ok)return toast(r.msg);
   log(S,"You sit the night-watch at the cell of <b>"+byId[t].short+"</b> with broth and a psalter. The College observes. He will not forget.","holy");done();});}
@@ -4055,7 +4127,9 @@ function renderTallySummary(P){
   const ids=Array.from(new Set(Object.keys(P.tally||{}).concat(Object.keys(P.running||{})))).sort(function(a,b){return ((P.running&&P.running[b])||P.tally[b]||0)-((P.running&&P.running[a])||P.tally[a]||0);});
   const t=P.threshold||threshold(S);
   const currentIndex=S.scrutinies.indexOf(P),previous=currentIndex>0?S.scrutinies[currentIndex-1].final:{};
-  host.innerHTML="<table aria-label='Scrutiny tally table'><thead><tr><th>Candidate</th><th>Scrutiny</th><th>Accessus</th><th>Final</th><th>Change</th></tr></thead><tbody>"+
+  const explanation=multipleNames1492(P);
+  const first=explanation&&!S.scrutinies.slice(0,currentIndex).some(multipleNames1492);
+  host.innerHTML=(first?"<p class='howto'>"+explanation+"</p>":"")+"<table aria-label='Scrutiny tally table'><thead><tr><th>Candidate</th><th>Scrutiny</th><th>Accessus</th><th>Final</th><th>Change</th></tr></thead><tbody>"+
     ids.map(function(id){const acc=(P.accessions||[]).filter(function(a){return a.to===id;}).length; const final=(P.running&&P.running[id])||P.tally[id]||0;const delta=final-(previous[id]||0); return "<tr"+(final>=t?" class='over'":"")+"><td>"+byId[id].short+"</td><td class='n'>"+rn(P.tally[id]||0)+"</td><td class='n'>"+(acc?rn(acc):"–")+"</td><td class='n'>"+rn(final)+"</td><td class='n'>"+(currentIndex>0?(delta>0?"+":"")+delta:"—")+"</td></tr>";}).join("")+
     "</tbody></table>";
 }
@@ -4073,7 +4147,7 @@ function accessusChoreographyText(P){
     const first=present(S).filter(function(v){return v!==S.playerId&&!S.cards[v].accession&&accessusCandidates(S,v).includes(id)&&utility(S,v,id,{strategic:true})>=7;}).sort(function(a,b){return byId[b].cunning-byId[a].cunning;}).slice(0,2);
     return "<b>"+byId[id].short+"</b>: "+(first.length?first.map(function(v){return byId[v].short;}).join(", ")+" may move":"his camp waits for a first riser");
   });
-  return "<b>Coalition choreography:</b> "+camps.join(" · ")+(P.running[leader]>=th-2?" <span class='goldtx'>A single public rise may decide it.</span>":"");
+  return "<b>Who might rise?</b> "+camps.join(" · ")+(P.running[leader]>=th-2?" <span class='goldtx'>A single public rise may decide it.</span>":"");
 }
 function cerRecover(){
   try{ if(!S.scrutinies.length || (S.pendingScrutiny && S.scrutinies[S.scrutinies.length-1].n!==S.pendingScrutiny.n)) finalizeScrutiny(S); }catch(e){}
@@ -4099,7 +4173,7 @@ function accessusPhase(){
     if(!S.cards[S.playerId].accession && myOpts.length && !S.cards[S.playerId].ill){
       const body=h("div",null,h("p",{class:"dim"},"The accessus: any elector may now publicly add one name not on his ballot. The running count stands thus:"),
         h("p",{class:"mono",html:Object.entries(P.running).sort(function(a,b){return b[1]-a[1];}).map(function(e){return byId[e[0]].short+" "+rn(e[1]);}).join(" · ")+"  <span class='goldtx'>(needed: "+rn(threshold(S))+")</span>"}),
-        h("div",{class:"howto",html:accessusChoreographyText(P)}));
+        h("div",{class:"howto",html:(!S.scrutinies.some(multipleNames1492)&&multipleNames1492(P)?multipleNames1492(P)+"<br>":"")+accessusChoreographyText(P)}));
       const ch=myOpts.map(function(c){return {label:"Accedo domino Cardinali "+byId[c].short,sub:rn(P.running[c]||0)+" voices and rising",fn:function(){playerAccede(S,c);accLine(S.playerId,c,0);finishAccessus(maxRunning(S)>=threshold(S));}};});
       ch.push({label:"I keep my seat.",sub:"Accede to no man",fn:function(){finishAccessus();}});
       openModal("Will You Accede?",body,ch,{noClose:true});
@@ -4148,6 +4222,7 @@ function finishAccessus(skipSecondPass){
     }
     const electNote=sc.electors<23?(" of "+rn(sc.electors)+" electors; the threshold has fallen"):"";
     log(S,"<b>Scrutiny "+rn(sc.n)+".</b> "+Object.entries(sc.final).sort(function(a,b){return b[1]-a[1];}).slice(0,6).map(function(e){return byId[e[0]].short+" "+rn(e[1]);}).join(" · ")+" — needed "+rn(sc.threshold)+electNote+". "+(r.elected?"<b>ELECTION.</b>":"No election. The ballots burn black."),"scrut");
+    if(multipleNames1492(sc)&&!S.scrutinies.slice(0,-1).some(multipleNames1492))log(S,multipleNames1492(sc),"event");
     const why=scrutinyInsights(S,sc); if(why.length) log(S,"<b>Why it moved:</b> "+why.join(" · "),"event");
     const cc=$("#cer-controls");cc.innerHTML="";
     S.flags.finishingAccessus=false;
@@ -4293,11 +4368,9 @@ function endByCompromissum(){
   if(BUSY||S.over)return;
   BUSY=true;
   S.queue=[];
-  const committee=present(S).filter(function(id){return id!==S.playerId;})
-    .sort(function(a,b){return byId[b].integrity-byId[a].integrity;}).slice(0,3);
-  const playerOn = S.integrity >= byId[committee[2]].integrity;
-  if(playerOn){
-    const actualCommittee=committee.slice(0,2).concat([S.playerId]);
+  const committee=committee1492(S);
+  if(committee.includes(S.playerId)){
+    const actualCommittee=committee;
     const body=h("div",null,h("p",{html:"Twelve days, and no pope. By compromissum the election passes to <b>"+committee.slice(0,2).map(function(c){return byId[c].short;}).join(", ")+"</b> and you. Your colleagues defer to your judgement. If you choose one of them, he will stand aside from the vote. Name the pope."}));
     const grid=h("div",{class:"tgrid"});
     present(S).filter(function(id){return id!==S.playerId;}).forEach(function(id){

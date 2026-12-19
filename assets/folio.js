@@ -213,7 +213,7 @@ function write(s,manual=false){
 function startTracking(s,existing){
   game=s;finished=null;
   runId=existing?.id||makeId();timeline=existing?.timeline||[];checkpoints=existing?.checkpoints||[];
-  initial=existing?.initial||{rules:s.counsel?.rules||s.politics?.rules||window.EOOptions,player:playerOf(s),seed:s.seed,mode:s.mode||(s.historicalMode?"historical":"open"),extra:s.extraElectors||s.extra||[],goal:activeChallenge};
+  initial=existing?.initial||{rules:s.counsel?.rules||s.politics?.rules||window.EOOptions,player:playerOf(s),seed:s.seed,mode:s.mode||(y===2025?(s.open?"open":"historical"):(s.historicalMode?"historical":"open")),extra:s.extraElectors||s.extra||[],goal:activeChallenge};
   priorLog=0;signature="";stamp="";inputLabel="";
 }
 function restore(record){

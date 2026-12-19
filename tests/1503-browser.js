@@ -90,6 +90,37 @@ async function play(browser,url,compact){
             assert.ok(end.carried.promises.some(p=>p.kind==="italy"&&p.status==="kept"));
             await page.goto(root);await click("resume");
             assert.deepEqual(await read(),end);
+
+            // A pope cannot have named himself. Keep the first audience
+            // pending through reload and record the answer just once.
+            await page.goto(root+"?month=october&mode=open&player=soderini&seed=choir-4");
+            await page.selectOption("#role","soderini");
+            await page.selectOption("#initial","soderini");
+            await page.selectOption("#mode","open");
+            await click("start");
+            const visit=async (id,act)=>{
+                await click("college");
+                await page.locator('dialog [data-do="meet"][data-id="'+id+'"]').click();
+                await click("visit",act);
+            };
+            await choose(0,async()=>{await visit("carafa","pledge");await visit("grimani","pledge");});
+            await choose(0,async()=>{await click("reply","promise");await visit("carvajal","pledge");});
+            await choose(2,()=>visit("costa","plead"));
+            await choose(2,async()=>{
+                await click("reply","promise");await visit("cibo2","plead");await visit("pallavicini","plead");
+            });
+            await seal("amboise");
+            await choose(2,()=>visit("carafa","plead"));
+            await seal("amboise");
+            const own=await checkWin("soderini");
+            assert.deepEqual(own.rounds.map(r=>r.counts.soderini),[19,28]);
+            await page.goto(root+"?resume=1");
+            await click("settle","honour");
+            await page.goto(root+"?resume=1");
+            assert.equal((await read()).settlement,"honour");
+            assert.equal(await button("settle").count(),0);
+            assert.match(await page.innerText(".review"),/Household aim met/i);
+            await fits();
         }else{
             await page.goto(root+"?month=october&seed=1503&secret=1");
             assert.equal(await page.evaluate(()=>window.EOSandbox.roster.length),38);

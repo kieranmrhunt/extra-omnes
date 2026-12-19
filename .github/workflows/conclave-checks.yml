@@ -60,3 +60,5 @@ jobs:
         run: node tests/harness.js --seeds=1 --full --timeout-ms=1800000
       - name: Run representative players across twenty seeds
         run: node tests/harness.js --seeds=20
+      - name: Replay a winning Open election for each seat
+        run: npm run test:outsiders

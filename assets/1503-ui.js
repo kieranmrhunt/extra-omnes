@@ -124,6 +124,8 @@ function memo() {
     return '<div class="notebook"><div class="rubric">Your household</div><h2>'+name(s.player)+'</h2>'+p(aim(s))+(s.phase==="ballot"?"":terms())+
         '<dl><div><dt>Ducats</dt><dd>'+s.money+'</dd></div><div><dt>Favours</dt><dd>'+s.credit+'</dd></div><div><dt>Needed</dt><dd>'+E.goal(s)+'/'+s.ids.length+'</dd></div></dl>'+
         (s.phase==="scene"||s.phase==="audience"?'<label for="sponsor">Canvass for</label>'+picker(s,"sponsor"):'<p>Canvassing for <b>'+name(s.sponsor)+'</b></p>')+
+        (s.sponsor===s.player?note("A man cannot put his own name on his paper. Seek allies in several circles. Once a man has pleaded your case, speak to somebody else."+
+            (s.player!=="sforza"||!s.ids.includes("amboise")?" If elected, you can hear your allies’ petition in place of naming yourself. The other terms still stand.":"")):"")+
         '<div class="buttons">'+btn("college","The College")+btn("book","Your papers")+'</div>'+
         (s.promises.some(q=>!q.status&&q.kind==="paper")?subhead("On your next paper",stringList(s.promises.filter(q=>!q.status&&q.kind==="paper").map(q=>name(q.id)+(q.id===q.to?"":" for "+name(q.to))))):"")+
         (s.history.length&&s.history.at(-1)!==notice?'<div class="dispatch"><b>Last report</b>'+p(escape(s.history.at(-1)))+'</div>':"")+
@@ -243,8 +245,19 @@ function reckoning() {
     else if(!yours&&w!==s.player)line=name(w)+" was elected without your vote.";
     else line="The winner had "+(lead?lead+" more than the required "+r.threshold+" papers.":"exactly the required "+r.threshold+" papers.");
     if(s.secret&&support.length)line+=" You had "+support.length+(support.length===1?" pledge":" pledges")+" for him. The signatures cannot be checked.";
-    if(confirmed.length)line+=" "+join(confirmed)+(confirmed.length===1?" kept his word.":" kept their word.");
+    if(!s.secret&&confirmed.length)line+=" "+join(confirmed)+(confirmed.length===1?" kept his word.":" kept their word.");
     return note(escape(line));
+}
+function audienceInOffice() {
+    if(!s.settlement&&!E.needsSettlement(s))return "";
+    const envoy=({soderini:"The Florentine envoy asks you to confirm the terms offered to France.",
+        sforza:"Your Milanese friends ask for a hearing before you receive the French embassy.",
+        grimani:"The Venetian ambassador wants you to hear the republic’s claims.",
+        medici:"Your family asks you to hear its case for a return to Florence."})[s.player];
+    if(s.settlement)return note(envoy+" "+(s.settlement==="honour"?"You received the deputation.":"You sent the petition back unopened."));
+    return '<h3>Your first audience</h3>'+p(envoy)+
+        p("You could hardly have named yourself on your paper. Hearing the petition will count in its place. You must still have met the other terms.")+
+        '<div class="buttons">'+btn("settle","Hear the petition","honour","primary")+btn("settle","Send it back","refuse")+'</div>';
 }
 function verdict() {
     const win=s.winner,correct=win===E.historicalWinner(s.month);
@@ -257,9 +270,9 @@ function verdict() {
     const result=win&&s.promises.some(p=>p.status==="due")?"The new pope’s secretary has asked for a list of the favours still to be granted.":
         win===s.mandate?"Your first candidate has the keys.":"Your first undertaking was to "+name(s.mandate)+".";
     return '<article class="verdict"><div class="ending">'+crest+head(monthLabel(s.month)+" 1503 · "+s.rounds.length+" "+(s.rounds.length===1?"scrutiny":"scrutinies"),title)+p(ending)+
-        '</div><div class="review">'+tag(win===s.mandate?"Candidate elected":"Candidate missed",win===s.mandate?"green":"")+" "+tag(score?"Household aim met":"Household aim missed",score?"green":"")+
-        p(escape(aim(s))+" "+result)+reckoning()+
-        (isSep()&&win?btn("continue","Continue to October →","","primary full")+
+        '</div><div class="review">'+tag(win===s.mandate?"Candidate elected":"Candidate missed",win===s.mandate?"green":"")+" "+tag(E.needsSettlement(s)?"Household waiting":score?"Household aim met":"Household aim missed",score?"green":"")+
+        p(escape(aim(s))+" "+result)+audienceInOffice()+reckoning()+
+        (isSep()&&win&&!E.needsSettlement(s)?btn("continue","Continue to October →","","primary full")+
             '<small>'+(correct?"Take your allies, enemies and unspent money with you.":"For this continuation we imagine another vacancy on 18 October. "+name(win)+" will not attend.")+'</small>':"")+
         '<div class="row"><select id="replay" aria-label="Return to a decision">'+checkpoints.map((c,i)=>selectOption(i,c.title)).join("")+'</select>'+
         btn("replay","Replay from here")+'</div><div class="buttons">'+btn("book","Your papers")+btn("new","New game")+'</div></div></article>'+
@@ -271,7 +284,7 @@ function render(start=true) {
     $("#tools").innerHTML=btn("new","New game");
     if(s.phase==="end"){
         app.innerHTML=verdict();
-        window.EOFolio?.recordAutumn?.(s);
+        if(!E.needsSettlement(s))window.EOFolio?.recordAutumn?.(s);
         window.EOAnalysis?.mount($("#eo-after"),{rounds:s.rounds,year:monthLabel(s.month)+" 1503",winner:s.winner,player:s.player,names,
             decisions:s.decisions,promises:s.promises.map(E.promiseText),historical:$("#historical").textContent});
     } else {
@@ -332,6 +345,7 @@ function act(action,id) {
     }
     if(action==="seal")return change(()=>E.vote(s,paper));
     if(action==="next")return change(()=>E.next(s));
+    if(action==="settle")return change(()=>E.settle(s,id));
     if(action==="continue"){
         s=E.october(s);checkpoints=[];notice="";checkpoint(E.current(s).date);save();render();return;
     }

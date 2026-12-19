@@ -1101,12 +1101,12 @@ function runTargetedChecks(variant, api) {
 		assert(JSON.stringify(pauses) === JSON.stringify([13, 20, 27, 34]), `May 2025: pause sequence was ${pauses.join(", ")}`);
 		assert(state.runoff && api.threshNow() === 88 && state.session === "am", "May 2025: runoff did not begin after the fourth pause with an 88-vote threshold");
 
-		const impossible = api.ELECTORS.filter((cardinal) => !api.theoreticalPlayerWin(cardinal.id));
-		assert(impossible.length === 0, `May 2025: ${impossible.length} selectable cardinals cannot theoretically win`);
+		// Full legal election paths for all 133 players live in may-outsiders.js.
+		assert(api.ELECTORS.length===133 && new Set(api.ELECTORS.map(e=>e.key)).size===133, "May 2025: selectable roster");
 		const calibration = Array.from({ length: 24 }, (_, index) => api.runHeadless(`2025-calibration-${index}`, "prevost"));
 		assert(calibration.filter((result) => result.winner === "prevost").length >= 12 && calibration.every((result) => result.ballots >= 1 && result.ballots <= 12), "May 2025: passive historical calibration has lost the documented shape");
 		assert(calibration.every((result) => Number.isFinite(result.score.total) && result.score.grade && result.score.seriesScore === result.score.total && result.score.seriesScore >= 0 && result.score.seriesScore <= 100), "May 2025: end score is invalid");
-		return ["data-audit", "full-portrait-coverage", "portrait-links", "portrait-attribution", "portrait-payload-budget", "chronology", "pause-law", "player-ballot-preserved", "terminal-guard", "acceptance-before-smoke", "uncertain-soundings", "exact-save-replay", "strict-save", "unread-void", "runoff-threshold", "all-player-viability", "historical-calibration", "end-score"];
+		return ["data-audit", "full-portrait-coverage", "portrait-links", "portrait-attribution", "portrait-payload-budget", "chronology", "pause-law", "player-ballot-preserved", "terminal-guard", "acceptance-before-smoke", "uncertain-soundings", "exact-save-replay", "strict-save", "unread-void", "runoff-threshold", "selectable-roster", "historical-calibration", "end-score"];
 	}
 	if (variant.label === "venice-1800") {
 		assert(typeof api.initState === "function" && typeof api.conductBallot === "function" && typeof api.getState === "function" && typeof api.activeElectors === "function" && typeof api.makeSounding === "function" && typeof api.resolveNetworkAction === "function" && typeof api.privateIntention === "function" && typeof api.resolveColloquy === "function" && typeof api.leverageFor === "function" && typeof api.resolveLeverage === "function" && typeof api.resolveHerzanTreatment === "function" && typeof api.alignmentWithPlayer === "function" && typeof api.supportBriefCandidates === "function" && typeof api.positionMetricDetail === "function", "Venice: targeted-test API is not exported");

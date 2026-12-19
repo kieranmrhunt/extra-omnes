@@ -541,9 +541,16 @@ function chapterAhead(s,v,due){
   const c=chapters[due];
   return c.contenders.find(id=>id!==v&&id!==chapter(s).actual&&!s.results.some(r=>r.winner===id))||c.actual;
 }
+function pledgeTally(r,id){
+  const promised=Object.keys(r.pledges||{}).filter(v=>r.pledges[v]===id);
+  const kept=promised.filter(v=>r.roll[v]===id);
+  const lost=promised.filter(v=>r.roll[v]!==id);
+  const total=r.counts[id]||0;
+  return {kept,lost,total,short:Math.max(0,r.threshold-total),decisive:total>=r.threshold&&total-kept.length<r.threshold};
+}
 function decisiveSupport(r,won){
   if(!won||r.roll.borgia!==won)return false;
-  const kept=Object.entries(r.pledges).filter(([v,id])=>id===won&&r.roll[v]===id).length;
+  const kept=pledgeTally(r,won).kept.length;
   return kept>0&&kept+1>r.counts[won]-r.threshold;
 }
 function cast(s,pick){
@@ -742,7 +749,7 @@ function valid(s){
      !s.visited.every(id=>id!=="borgia"&&roll.includes(id))||!validMeetings(roll,ids,s.instructions,s.rumours))return false;
   return s.stage!=="caller"||s.hours===2&&roll.includes(s.caller)&&s.caller!=="borgia"&&ids.includes(s.debts[s.caller]);
 }
-const engine={chapters,names,chapter,create,possible,open,neutral,answer,action,cast,prices,lastOffers,compromise,advance,score,key,valid,
+const engine={chapters,names,chapter,create,pledgeTally,possible,open,neutral,answer,action,cast,prices,lastOffers,compromise,advance,score,key,valid,
   upgrade,interlude,archive,decide,receipts,annual,offices,assessment,axes,canPact,patron,sources,interests};
 if(typeof module!=="undefined")module.exports=engine;else host.Borgia=engine;
 })(globalThis);

@@ -201,9 +201,24 @@ function deadlock(r){
     ${offers.map(o=>`<button class="option" data-go="settle" data-kind="${o.kind}">${esc(o.label)}<span>${esc(o.price)}</span></button>`).join("")}
     <p class="note">Or keep your income and leave the election unresolved. This last offer is an invention for the short campaign.</p></div>`;
 }
+function finalPaper(r){
+  if(r.long||r.year!==1492)return "";
+  const paper=r.rounds.at(-1),t=B.pledgeTally(paper,"borgia");
+  const lines=["Your last ballot brought you "+t.total+" votes. You needed "+paper.threshold+"."];
+  const previous=r.rounds.at(-2);
+  if(previous&&t.total>=paper.threshold){
+    const moved=Object.keys(paper.roll).filter(v=>previous.roll[v]!=="borgia"&&paper.roll[v]==="borgia");
+    if(moved.length>t.total-paper.threshold)lines.push("The men who put you over two thirds on this count were "+people(moved)+".");
+  }
+  if(t.kept.length)lines.push("Promises kept by "+people(t.kept)+".");
+  if(t.lost.length)lines.push("You lost the promised support of "+people(t.lost)+".");
+  if(t.decisive)lines.push("Without those promised votes you would have fallen short.");
+  if(t.short===1)lines.push("One more elector would have done it. You could never supply that last vote yourself.");
+  return '<p class="lineage">'+lines.join(" ")+"</p>";
+}
 function verdict(c){
   const r=s.results.at(-1);
-  return `${deadlock(r)}<p>${r.winner===c.actual?"The historical choice, "+c.pope+".":"The historical choice was "+idName(c.actual)+", "+c.pope+"."}
+  return `${deadlock(r)}${finalPaper(r)}<p>${r.winner===c.actual?"The historical choice, "+c.pope+".":"The historical choice was "+idName(c.actual)+", "+c.pope+"."}
     ${r.broker?r.long?"You helped make the pope in the full election.":"Without you and the men you brought with you, he’d have fallen short of two thirds.":""}
     ${!s.vc&&s.index===0?"Rouen has given Avignon your office. Your income will fall.":""}${s.index===2&&s.abbey?"The new pope grants you Subiaco. Its revenues will help pay for your next election.":""}</p>
     ${s.index<4?`<p class="lineage">${esc(B.patron(s).note)}${r.winner?" He’ll contribute "+money(B.patron(s).grant)+" towards projects that interest him.":""}</p>

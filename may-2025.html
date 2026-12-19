@@ -306,6 +306,10 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<div class="edition-title"><h1>The College of Strangers</h1><span>Rome · May 2025</span></div>
 		<p>There are 133 electors from 70 countries. It takes 89 votes to succeed Francis. You have until 7 May to get to know your colleagues.</p>
 	</div>
+  <div class="start-date" data-eo-options><label for="modeSelect">Election</label>
+    <select id="modeSelect"><option value="historical">Historical pressure</option><option value="open">Open</option></select>
+    <small>In Open you can ask three colleagues to speak about your work. Start on 22 April for time to win their confidence.</small>
+  </div>
   <label class="start-date" for="startDate">Start
     <select id="startDate">
       <option value="22">22 April · Full fortnight</option>
@@ -808,11 +812,11 @@ function keyedUnit(seed,label){return hashSeed(String(seed)+"|"+String(label))/4
 /* ---------- state ---------- */
 let G = null;
 
-function newGame(playerKey, seedStr){
-  G=createGame(playerKey,seedStr);
+function newGame(playerKey, seedStr, mode){
+  G=createGame(playerKey,seedStr,mode);
   return G;
 }
-function createGame(playerKey,seedStr){
+function createGame(playerKey,seedStr,mode){
   const electors = buildElectors();
   const byKey = {}; electors.forEach(e=>byKey[e.key]=e);
   if(!byKey[playerKey]) throw new Error("Unknown elector: "+playerKey);
@@ -829,6 +833,7 @@ function createGame(playerKey,seedStr){
     rngN=n;
   };
   const st = {
+    open:mode==="open",accounts:[],hearing:null,press:null,
     seed: seedStr||"habemus",
     rng,
     electors, byKey,
@@ -889,6 +894,7 @@ function createGame(playerKey,seedStr){
     if(me.syn&&e.syn&&rng()<0.4)k=1;
     if(k){st.met[e.ix]=1; if(rng()<0.7)st.read[e.ix]=1; st.trust[e.ix]=0.6+rng()*0.6;}
   });
+  if(st.open){st.pactActive=false;for(let i=0;i<st.C.length;i++)st.C[i]*=.35}
   notes2025?.begin(st);
   return st;
 }
@@ -1074,7 +1080,19 @@ function runScrutiny(playerVote){
 function afterBallotEffects(b){
   const st=G, bn=b.n;
   const leader=b.top[0], erdo=st.byKey.erdo.ix, prev=st.byKey.prevost.ix;
-  const history=st.politics?.rules.history??1;
+  const history=(st.politics?.rules.history??1)*(st.open ? .25 : 1);
+  if(st.hearing&&!st.marks.refused){
+    const {ballots,strength}=st.hearing,age=bn-ballots;
+    if(age===1||age===2){
+      const votes=b.counts[st.player];
+      const share=(age===1 ? .34 : .24)*(votes>=8 ? 1 : votes>=2 ? .9 : .68);
+      for(const e of st.electors)if(e.ix!==st.player){
+        const interest=st.accounts.some(a=>e.tags.includes(a.topic));
+        st.C[e.ix*N+st.player]+=strength*share*(interest?1.11:.89);
+      }
+      logCard("mod","The story travels",votes+" votes for you. "+(votes>=8?"Those who heard the account at supper are repeating it in the corridors.":"Your name has reached a few more tables. Some of the men there doubt you can gather a majority."));
+    }
+  }
   // momentum into consideration
   for(let j=0;j<N;j++){ if(b.counts[j]>0){ const add=0.35*(b.counts[j]/N); for(let i=0;i<N;i++) st.C[i*N+j]+=add; } }
   // Ballot 1: the scrutineer's voice
@@ -1453,9 +1471,10 @@ function meetElector(ix,depth){
   st.trust[ix]=Math.min(3,st.trust[ix]+(depth?0.5:0.2));
   notes2025?.remember(st,st.electors[ix].key,depth?"discreet":"met");
 }
-function actIntervene(topic){
+function actIntervene(topic,prepared=false){
   const st=G;
   const me=st.electors[st.player];
+  if(st.phase!=="act1"||DAYS[st.day-1].scene!=="gc"||st.slot>=st.slots||!Object.hasOwn(TAG_NAMES,topic)||(!prepared&&(st.interventions[topic]||0)>=.8))return false;
   const reach = me.it?1:0.6;
   st.sal[topic]=Math.min(1,(st.sal[topic]||0)+0.14*reach);
   st.gravBonus+=0.3; st.electors[st.player].grav=Math.min(10,me.grav+0.3);
@@ -1529,17 +1548,163 @@ function actAdvance(candIx){
 }
 function actDiscourage(candIx){
   const st=G;
-  for(let i=0;i<N;i++){ if(st.met[i]&&(st.trust[i]||0)>0.4) st.C[i*N+candIx]-=0.28*(st.trust[i]); }
+  if(st.phase!=="act1"||st.slot>=st.slots||DAYS[st.day-1].scene!=="free"||!Number.isInteger(candIx))return false;
+  const listeners=freshAudience(candIx);
+  if(!listeners.length)return false;
+  for(const i of listeners)st.C[i*N+candIx]-=.28*st.trust[i];
+  (st.audiences[st.electors[candIx].key]??=[]).push(...listeners);
   st.communion=clamp(st.communion-3,0,100); st.energy=Math.max(0,st.energy-1);
   if(st.rng()<0.25){ st.ambition=Math.min(10,st.ambition+1); logCard("player","A doubt, planted — and traced","You murmur your reservations about "+cardName(st.electors[candIx])+". By the time the story comes back to you, it includes your name.");}
   else logCard("player","A doubt, planted","‘Of course, you know him better than I do.’ By the evening your reservations about "+cardName(st.electors[candIx])+" are circulating quite happily without your help.");
   spendSlot();
+  return true;
+}
+// Open election. Three independent accounts of a man's work can give an
+// obscure name a hearing. No elector is pledged and the ballot is unchanged.
+const CONSTITUTION_2025="https://www.vatican.va/content/john-paul-ii/en/apost_constitutions/documents/hf_jp-ii_apc_22021996_universi-dominici-gregis.html";
+function atTable(st){
+  return st.phase==="conclave"&&!st.over&&st.electedIx==null&&!st.runoff&&!st.marks.refused&&st.slot<st.slots&&["dinner","lunch","am"].includes(st.session);
+}
+function canIntroduce(st){
+  return st.open&&!st.hearing&&st.accounts.length<3&&st.slot<st.slots&&
+    ((st.phase==="act1"&&DAYS[st.day-1].scene==="gc")||(st.marks.lateEntry&&atTable(st)));
+}
+function witnesses(st){
+  const taken=st.accounts.map(a=>st.electors[a.ix].bloc);
+  return st.electors.filter(e=>e.ix!==st.player&&!taken.includes(e.bloc)&&
+    (!st.marks.lateEntry||st.met[e.ix])).flatMap(e=>e.tags.filter(t=>!st.accounts.some(a=>a.topic===t)).map(topic=>{
+      const known=st.met[e.ix]&&st.trust[e.ix]>=(st.marks.lateEntry ? .55 : 1.3);
+      const heard=st.marks.lateEntry||!!st.interventions[topic];
+      return {ix:e.ix,topic,known:!!known,heard,ready:!!known&&heard};
+    }));
+}
+function introduce(ix,topic){
+  const st=G;
+  if(!canIntroduce(st)||!witnesses(st).some(a=>a.ix===ix&&a.topic===topic&&a.ready))return false;
+  const host=st.electors[ix];
+  st.accounts.push({ix,topic});
+  spendSlot();
+  logCard("mod","A witness from "+REGION_NAMES[host.bloc],host.surname+" will explain your work on "+TAG_NAMES[topic]+" to his colleagues. He has made no promise about his vote.");
+  return true;
+}
+function broadHearing(st){
+  const views=st.accounts.map(a=>st.electors[a.ix].lean);
+  return Math.max(...views)-Math.min(...views)>=1.6;
+}
+function shareAccounts(ix){
+  const st=G;
+  if(!st.open||st.hearing||!atTable(st)||st.accounts.length!==3||!st.accounts.some(a=>a.ix===ix))return false;
+  const host=st.electors[ix];
+  const broad=broadHearing(st), calm=st.ambition<4&&st.communion>=65;
+  const familiar=st.accounts.filter(a=>st.trust[a.ix]>=1.8).length;
+  // Some Colleges are much more willing to listen to an unfamiliar voice.
+  // The reception of a particular candidate is fixed before play. The host
+  // influences who listens. Changing tables cannot reroll the College.
+  const mood=keyedUnit(st.seed,"outside-candidate|"+st.electors[st.player].key);
+  const reach=.36+.38*Number(broad)+.22*Number(calm)+.08*familiar;
+  const strength=reach*(.40+2.85*Math.pow(mood,5))*(st.marks.lateEntry ? .90 : 1);
+  const ballots=totalValidBallots();
+  let listeners=0;
+  for(const voter of st.electors){
+    if(voter.ix===st.player)continue;
+    const nearby=st.accounts.some(a=>st.electors[a.ix].bloc===voter.bloc);
+    const interest=st.accounts.some(a=>voter.tags.includes(a.topic));
+    const confidence=(nearby ? .15 : 0)+(interest ? .16 : 0)+Math.max(0,.27-.15*Math.abs(voter.lean-host.lean));
+    // A sceptical listener can reconsider an unfamiliar name without changing
+    // his own views. The differences in age, experience and programme remain.
+    // In a very receptive College a respected host can answer objections
+    // to a retired colleague or to a colleague far from the listener's views.
+    const candidate=st.electors[st.player];
+    const objections=.52*Number(candidate.role==="R")+.33*Math.max(0,Math.abs(candidate.lean-voter.lean)-1.1);
+    const bridge=broad&&calm&&familiar===3?Math.pow(mood,32)*objections:0;
+    const gain=strength*(.55+confidence);
+    if(gain>1.3)listeners++;
+    // A report must travel beyond the first table. Most of its effect waits
+    // until the result of the next valid scrutiny is known.
+    st.C[voter.ix*N+st.player]+=gain*.42+bridge;
+  }
+  st.hearing={ix,ballots,listeners,strength};
+  spendSlot();
+  logCard("mod",host.surname+" speaks after the meal",
+    (broad?"Men who rarely agree speak up for you. ":"Your witnesses agree with each other too readily. ")+
+    (calm?"":"The campaigning has made some of the table uneasy. ")+
+    (listeners>60?"Other tables are asking about your work.":listeners>12?"A few more tables listen in.":"The conversation soon returns to the favourites.")+
+    " Nobody has promised you a vote.");
+  return true;
+}
+function accountPanel(){
+  const st=G;
+  const items=st.accounts.map(a=>st.electors[a.ix].surname+" · "+TAG_NAMES[a.topic]);
+  if(st.hearing){
+    const k=st.hearing.ballots,counts=st.ballots.filter(b=>!b.void);
+    const path=counts.slice(Math.max(0,k-1)).map(b=>b.counts[st.player]).join(" → ");
+    const label=k?"Votes before and after":"Votes since the conversation";
+    return '<p class="small"><b>After '+esc(st.electors[st.hearing.ix].surname)+' spoke</b> · '+(path?label+" · "+path+".":"The first vote is still to come.")+' These conversations are imagined. The electors’ actual votes are secret.</p>';
+  }
+  if(!st.open||st.over||st.awaitAccept||st.marks.refused)return "";
+  if(st.phase==="conclave"&&!st.marks.lateEntry&&st.accounts.length<3)return "";
+  const how=st.accounts.length===3?(broadHearing(st)?"Your witnesses cross the usual divisions.":"Your witnesses are close in outlook. A wider range would have helped.")+" Ask one of them to speak at a meal.":
+    st.marks.lateEntry?"At meals, ask three colleagues you know about different subjects. Choose three regions.":"Speak on a subject in the hall and seek out a colleague who cares about it. Ask him to describe your work. Find three regions and three subjects. Men of different views carry more weight.";
+  return '<div class="small"><b>Who will vouch for you? · '+items.length+' of 3</b><br>'+esc(items.join(" / "))+(items.length?"<br>":"")+how+
+    ' <a href="'+CONSTITUTION_2025+'" target="_blank" rel="noopener noreferrer">Rule 81</a> allows discussion but forbids binding promises of votes. This meeting is imagined.</div>';
+}
+function chooseWitness(){
+  const st=G;
+  if(st.accounts.length===3){
+    openModal('<h2>Whose account will the doubtful men hear?</h2><p>Choose one speaker. A colleague whose views are close to theirs has the best chance. Overt campaigning can undo his work.</p><div class="pickerlist">'+st.accounts.map(a=>{
+      const e=st.electors[a.ix];
+      return '<button data-host="'+e.ix+'">'+esc(e.name)+' · '+esc(REGION_NAMES[e.bloc])+' · '+esc(TAG_NAMES[a.topic])+'</button>';
+    }).join("")+'</div>');
+    document.querySelectorAll("#modalcontent [data-host]").forEach(b=>b.onclick=()=>{if(shareAccounts(+b.dataset.host)){closeModal();renderAll()}});
+    return;
+  }
+  const options=witnesses(st).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.heard)-Number(a.heard));
+  openModal('<h2>Ask a colleague to speak for you</h2>'+accountPanel()+
+    '<p class="small">A second visit can turn an acquaintance into a friend. Look for men who know you well and disagree with one another. Each request costs one action. Regions and subjects already covered are left out.</p>'+
+    '<input type="search" id="account-search" placeholder="Name, region or issue" aria-label="Find a witness"><div class="pickerlist" id="accounts"></div>');
+  const refresh=()=>{
+    const q=$("#account-search").value.toLowerCase();
+    $("#accounts").innerHTML=options.map(a=>{
+      const e=st.electors[a.ix],name=e.name+" · "+REGION_NAMES[e.bloc]+" · "+TAG_NAMES[a.topic];
+      if(!name.toLowerCase().includes(q))return "";
+      const views=st.accounts.map(w=>st.electors[w.ix].lean).concat(e.lean);
+      const wider=st.accounts.length&&Math.max(...views)-Math.min(...views)>=1.6;
+      const detail=[wider?"Crosses the usual divisions":"",st.trust[e.ix]>=1.8?"Knows you well":"",!a.known?"Spend time with him first":"",!a.heard?"Raise this in the hall first":""].filter(Boolean).join(" · ");
+      return '<button data-person="'+a.ix+'" data-topic="'+a.topic+'" '+(a.ready?"":"disabled")+'>'+esc(name)+'<span class="mt">'+(detail||"Ask him to speak")+'</span></button>';
+    }).join("")||"<p>No matching colleagues.</p>";
+  };
+  $("#account-search").oninput=refresh;
+  $("#accounts").onclick=ev=>{
+    const b=ev.target.closest("[data-person]");
+    if(b&&introduce(+b.dataset.person,b.dataset.topic)){closeModal();renderAll()}
+  };
+  refresh();
+}
+function accountAction(){
+  if(canIntroduce(G))return actBtn("account","Ask a witness",G.accounts.length+" of 3 · Find a colleague from another region who can speak about your work.","1 action");
+  if(G.open&&!G.hearing&&G.accounts.length===3&&atTable(G))return actBtn("account","Let your witnesses speak","Choose who will tell the rest of the College. You have one opportunity.","1 action");
+  return "";
+}
+function speeches(st){return Math.round(Object.values(st.interventions).reduce((a,b)=>a+b,0)/.4)}
+function pressAvailable(st){
+  return st.phase==="act1"&&DAYS[st.day-1].scene==="free"&&st.slot<st.slots&&
+    (!st.press||!st.press.follow&&st.press.day<st.day&&speeches(st)>st.press.speeches);
 }
 function actInterview(){
-  const st=G; const me=st.electors[st.player];
-  me.pap=Math.min(100,me.pap+9); st.ambition=Math.min(10,st.ambition+2);
-  logCard("player","You give an interview","Tomorrow morning your name will be in all the papers your colleagues say they never read. They may suspect you wouldn’t refuse.");
-  spendSlot();
+  const st=G;
+  if(!pressAvailable(st))return false;
+  const me=st.electors[st.player];
+  if(!st.press){
+    st.press={day:st.day,speeches:speeches(st),follow:false};
+    me.pap=Math.min(100,me.pap+9);
+    logCard("mod","The reporters outside the hall","Your name will be in the papers tomorrow."+(st.day===9?" If you speak again in the hall, the reporters will want a follow-up on Sunday.":""));
+  }else{
+    st.press.follow=true;
+    const topic=Object.keys(st.interventions).at(-1);
+    me.pap=Math.min(100,me.pap+3);
+    logCard("mod","The Sunday interview","A reporter asks what you would change on "+TAG_NAMES[topic]+". You give an answer about your own diocese. Nothing said in the hall is yours to disclose.");
+  }
+  st.ambition=Math.min(10,st.ambition+2);spendSlot();return true;
 }
 function actPray(){
   const st=G;
@@ -1724,7 +1889,7 @@ function peaceVisit(step,index){
   if(step!=="peaceReply"||st.day!==14||!guest||![0,1].includes(index))return false;
   if(index===0){
     if(st.energy<1)return false;
-    actIntervene("dip");
+    actIntervene("dip",true);
     st.sal.dip=Math.min(1,st.sal.dip+.08);
     logCard("player","A public appeal","You repeat the argument for a ceasefire without naming "+guest.surname+". Your preparation adds up to eight points of attention to diplomacy.");
   }else{
@@ -1776,7 +1941,7 @@ function takeBrief(step,index){
   const topic=brief.topic;
   if(index===0){
     if(st.energy<1)return false;
-    actIntervene(topic);
+    actIntervene(topic,true);
     st.sal[topic]=Math.min(1,st.sal[topic]+0.10);
     logCard("player","At the microphone",brief.question+" Three days of preparation give the issue another ten points of attention, up to 100.");
   }else{
@@ -1912,6 +2077,7 @@ function cloneData(value){return value==null?value:JSON.parse(JSON.stringify(val
 function sparseFloat32(values){const out=[];for(let i=0;i<values.length;i++)if(values[i]!==0)out.push([i,values[i]]);return out;}
 function serializeGame(st=G){
   return {
+    open:st.open,accounts:cloneData(st.accounts),hearing:cloneData(st.hearing),press:cloneData(st.press),
     version:SAVE_VERSION,seed:st.seed,player:st.electors[st.player].key,rngCount:st.rng.count(),
     phase:st.phase,day:st.day,slot:st.slot,slots:st.slots,cDay:st.cDay,session:st.session,sessionQueue:cloneData(st.sessionQueue),
     energy:st.energy,ambition:st.ambition,communion:st.communion,impact:st.impact,gravBonus:st.gravBonus,papBonus:st.papBonus,
@@ -2073,6 +2239,19 @@ function validateSavedState(o){
       }
     }
     if(o.marks.lateEntry&&o.day!==DAYS.length)return false;
+    if(o.open!==undefined&&typeof o.open!=="boolean")return false;
+    const accounts=o.accounts===undefined?[]:o.accounts;
+    if(!Array.isArray(accounts)||accounts.length>3||(!o.open&&accounts.length))return false;
+    for(const a of accounts){
+      if(!saveRecord(a)||!saveInt(a.ix,0,N-1)||!o.met[a.ix]||ELECTORS[a.ix].key===o.player||
+        !ELECTORS[a.ix].tags.includes(a.topic)||(!o.marks.lateEntry&&!o.interventions?.[a.topic]))return false;
+    }
+    if(new Set(accounts.map(a=>a.topic)).size!==accounts.length||
+      new Set(accounts.map(a=>ELECTORS[a.ix].bloc)).size!==accounts.length)return false;
+    if(o.hearing!=null&&(o.phase==="act1"||accounts.length!==3||!accounts.some(a=>a.ix===o.hearing.ix)||
+      !saveInt(o.hearing.ballots,0,o.ballots.length)||!saveInt(o.hearing.listeners,0,N-1)||!Number.isFinite(o.hearing.strength)||o.hearing.strength<0||o.hearing.strength>4))return false;
+    if(o.press!=null&&(![9,12].includes(o.press.day)||o.press.day>o.day||
+      !saveInt(o.press.speeches,0,43)||typeof o.press.follow!=="boolean"||o.press.follow&&o.day<12))return false;
     if(o.choices!==undefined){
       if(!saveRecord(o.choices)||!saveRecord(o.advocacy)||!saveRecord(o.interventions))return false;
       for(const [id,i] of Object.entries(o.choices)){
@@ -2097,7 +2276,8 @@ function decodeGame(code){
   if(!saveText(code,MAX_SAVE_CODE_LENGTH))throw new Error("Saved conclave is too large");
   const o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
   if(!validateSavedState(o))throw new Error("Saved conclave is invalid or from another version");
-  const st=createGame(o.player,o.seed);
+  const st=createGame(o.player,o.seed,o.open?"open":"historical");
+  st.accounts=o.accounts||[];st.hearing=o.hearing||null;st.press=o.press||null;
   const fields=["politics","releases","lunchTable","legacyRolls","phase","day","slot","slots","cDay","session","energy","ambition","communion","impact","gravBonus","papBonus",
     "pactActive","voidUsed","avelineDone","lunchDone","runoff","exhortations","pauseHandled","pauseDue","pendingRunoff","marks","sal","votedFor",
     "pope","popeName","electedIx","electedBallot","awaitAccept","over","log","chron","knownVotes","smoke","choices","advocacy","interventions","audiences",
@@ -2187,17 +2367,6 @@ function runHeadless(seed="habemus",playerKey="prevost"){
   return {winner:st.electors[st.pope].key,electedId:st.electors[st.pope].key,electedName:st.popeName,
     ballots:history.length,history,score:cloneData(st.score),voidAttempts:st.ballots.filter(b=>b.void).length,over:true};
 }
-function theoreticalPlayerWin(playerKey){
-  const previous=G;
-  try{
-    const st=newGame(playerKey,"2025-viability-"+playerKey),target=st.player;
-    st.phase="conclave";st.cDay=1;st.session="eve1";
-    for(let i=0;i<N;i++)if(i!==target)st.C[i*N+target]+=24;
-    const other=target===0?1:0;
-    const b=runScrutiny(other);
-    return b.counts[target]>=THRESHOLD;
-  }finally{G=previous;}
-}
 
 /* ---------- test API ---------- */
 window.__EO2025 = {
@@ -2205,7 +2374,7 @@ window.__EO2025 = {
   lunchHosts, lunchOffer, negotiateLunch, releaseOutcome, releaseReport, actRelease,
   tally, threshNow, saveCode, loadCode, serializeGame, validateSavedState, applyFx, fireDayEvents, startDay, endDay, buildElectors,
   baseUtility, alignmentWithPlayer, totalValidBallots, sessionBallotsLeft, handleElection, acceptElection, chronicleText, makeSounding, resumeAfterPause,
-  runHeadless, validateData, theoreticalPlayerWin, assertBallotRecord,
+  runHeadless, validateData, assertBallotRecord,
   ELECTORS, ELECTOR_ROWS, DAYS, EVENTS_ACT1, EVENTS_CONCLAVE, THRESHOLD, SAVE_VERSION, PAUSE_BALLOTS
 };
 window.__om=window.__EO2025;
@@ -2272,7 +2441,7 @@ function renderCover(){
 function beginGame(key){
   const seed=($("#seed").value||"").trim()||("hp-"+Math.floor(Math.random()*1e6));
   $("#seed").value=seed;
-  newGame(key,seed);
+  newGame(key,seed,$("#modeSelect").value);
   document.body.classList.add("playing");
   window.scrollTo(0,0);
   startDay();
@@ -2295,6 +2464,7 @@ function renderStage(){
   const st=G;
   const notebook=$("#notebook");
   notebook.innerHTML=st.phase==="act1"?((st.day>=10&&st.day<=13?briefHTML(st):"")+peaceHTML(st)):"";
+  if(st.open&&!st.over)notebook.insertAdjacentHTML("afterbegin",accountPanel());
   notebook.querySelectorAll("[data-brief]").forEach(button=>button.addEventListener("click",()=>{
     const step=button.dataset.brief;
     const decide=step.startsWith("peace")?peaceVisit:takeBrief;
@@ -2327,13 +2497,14 @@ function renderAct1Actions(D){
   } else if(left<=0){
     out.push(actBtn("endday","End the day","Compline, and whatever sleep the mattresses of Rome allow.",""));
   } else {
-    if(D.scene==="gc") out.push(actBtn("intervene","Speak in the aula","Five minutes at the microphone. Choose the theme you raise before the whole College.","1 action · −energy"));
+    if(D.scene==="gc"&&Object.keys(TAG_NAMES).some(t=>!(st.interventions[t]>=.8))) out.push(actBtn("intervene","Speak in the aula","Five minutes at the microphone. Choose the theme you raise before the whole College.","1 action · −energy"));
     out.push(actBtn("coffee","Work the coffee bar","Meet up to three cardinals you haven’t spoken to yet.","1 action"));
     out.push(actBtn("seek","Seek out a cardinal","Get to know one elector better, or introduce yourself.","1 action"));
     if(D.scene!=="funeral") out.push(actBtn("dinnerb","Dine with a bloc","Choose whose table to join. You can get to know two electors over dinner.","1 action · −energy"));
     if(D.scene!=="funeral") out.push(actBtn("advance","Advance a name","Speak to colleagues who trust you. Each will hear a case for the same man only once.","1 action · spends trust"));
-    if(D.scene==="free") out.push(actBtn("discourage","Plant a doubt","Express a reservation about a rival. You lose communion and someone may repeat it.","1 action · risk"));
-    if(D.scene==="free") out.push(actBtn("interview","Give an interview","Raise your profile in tomorrow's papers. The College notices ambition.","1 action · +profile"));
+    if(D.scene==="free") out.push(actBtn("discourage","Plant a doubt","Only new listeners will hear your doubts about a rival. Someone may repeat them.","1 action · risk"));
+    if(pressAvailable(st))out.push(actBtn("interview",st.press?"Answer a follow-up":"Give an interview","A little publicity can help. Too much makes your colleagues uneasy.","1 action · +profile"));
+    if(canIntroduce(st))out.push(accountAction());
     out.push(actBtn("pray","Keep silence","Pray at the tomb of Francis. You recover some energy and seem a little less ambitious.","1 action · +energy"));
     out.push(actBtn("endday","End the day","Let the rest of the day pass.",""));
   }
@@ -2400,6 +2571,7 @@ function renderConclaveStage(){
   $("#sceneTitle").textContent=title;
   $("#sceneDesc").textContent=desc;
   $("#slotchip").innerHTML=`Scrutinies held: <b>${totalValidBallots()}</b> · Threshold <b>${threshNow()}</b>`;
+  const witness=accountAction();if(witness)acts.unshift(witness);
   $("#actionsBox").innerHTML=acts.join("");
   wireActions();
 }
@@ -2419,7 +2591,8 @@ function doAction(a){
     case "seek": pickElector({title:"Seek out whom?",all:true},ix=>{actSeek(ix);renderAll();}); return;
     case "dinnerb": pickBloc(bl=>{actDinner(bl);renderAll();}); return;
     case "advance": pickElector({title:"Advance which name?",cands:true,appeal:true},ix=>{actAdvance(ix);renderAll();}); return;
-    case "discourage": pickElector({title:"Plant a doubt about whom?",cands:true},ix=>{actDiscourage(ix);renderAll();}); return;
+    case "discourage": pickElector({title:"Plant a doubt about whom?",cands:true,appeal:true},ix=>{actDiscourage(ix);renderAll();}); return;
+    case "account": chooseWitness(); return;
     case "interview": actInterview(); break;
     case "pray": actPray(); break;
     case "votenow": st.eve1Asked=true; collegeEveVote(true); break;
@@ -2543,8 +2716,8 @@ function trapModalKey(event){
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
 }
 function pickTopic(cb){
-  openModal(`<h2>Raise which theme?</h2><p class="small">What you make the College talk about shapes whom the College can imagine.</p>
-   <div class="pickerlist">${Object.keys(TAG_NAMES).map(t=>`<button data-t="${t}"><span class="nm">${TAG_NAMES[t]}</span><span class="mt">salience ${(G.sal[t]*100|0)}</span></button>`).join("")}</div>`);
+  openModal(`<h2>Raise which theme?</h2><p class="small">You can speak twice on each subject. You have five minutes each time.</p>
+   <div class="pickerlist">${Object.keys(TAG_NAMES).map(t=>`<button data-t="${t}" ${(G.interventions[t]||0)>=.8?"disabled":""}><span class="nm">${TAG_NAMES[t]}</span><span class="mt">salience ${(G.sal[t]*100|0)}</span></button>`).join("")}</div>`);
   document.querySelectorAll("#modalcontent [data-t]").forEach(b=>b.addEventListener("click",()=>{closeModal();cb(b.dataset.t);}));
 }
 function pickBloc(cb){
@@ -2784,6 +2957,7 @@ function renderFinale(){
    <p class="latin">${latin}</p></div></div>
    <p style="margin:12px 0 18px">${first}</p>
    ${briefHTML(st)}
+   ${accountPanel()}
    ${releaseReportHTML(st)}
    <div class="panelbox" style="margin-bottom:14px">
      <h3>Your conclave — ${esc(st.electors[st.player].name)}</h3>
@@ -2966,7 +3140,7 @@ if(typeof window!=="undefined")window.EOBinding={
   safe:()=>!G.awaitAccept&&!UI.modalMandatory&&G.electedIx==null,
   serialise:()=>saveCode(),
   restore:()=>{const candidate=decodeGame(window.EOBinding.source);G=candidate;if(!G.awaitAccept&&!G.over&&["eve1","am","pm"].includes(G.session)&&(G.electedIx!=null||G.pauseDue!=null||sessionBallotsLeft()<=0))endSession();renderAll();document.body.classList.add("playing");document.body.classList.toggle("finished",G.over);window.scrollTo(0,0)},
-  launch:(id,extra,mode)=>{beginGame(id)}
+  launch:(id,extra,mode)=>{$("#modeSelect").value=mode==="open"?"open":"historical";beginGame(id)}
 };
 </script>
 <script src="./assets/analysis.js"></script>

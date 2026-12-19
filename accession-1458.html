@@ -292,6 +292,7 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 			</div>
 			<div class="seed"><input id="seedinput" placeholder="Seed (optional)" aria-label="Seed"></div>
 		</div>
+		<p class="subnote">Historical follows the surviving counts while your choices allow it. In Open every paper can change from the start. Two sponsors can put your name before the College.</p>
 		<div class="filterrow">
 			<input id="searchbox" placeholder="Search by name or see…" aria-label="Search cardinals">
 			<div class="segment" role="group" aria-label="Faction filter">
@@ -1676,12 +1677,35 @@ const ACTIONS=[
 	{id:"physic",label:"Physic and prayers",cost:1,line:"Tend to your own fever and send the physicians round the cells."}
 ];
 
+// A counterfactual use of Articles 1 and 3. An Italian guarantor wants
+// the Curia kept in Italy. A second household needs the promised expedition.
+function sponsors1458(S){
+	const backers=S.flags.sponsors||[];
+	return backers.length===2&&backers.every(x=>x.accepted);
+}
+function invite1458(S,target){
+	if(S.mode!=="open"||S.ballotNo||S.pending||S.over||S.ap<1||!IDS.includes(target)||target===S.playerId)return false;
+	const group=ID[target].faction==="italian"?"rome":"fleet";
+	const backers=S.flags.sponsors||[];
+	if(backers.some(x=>x.group===group))return false;
+	const favoured=group==="rome"?S.flags.capitChoice==="transfer":S.flags.capitChoice==="crusade";
+	const obstacle=ID[S.playerId].faction==="catalan"||ID[S.playerId].faction==="french"||S.playerId==="jaime";
+	const chance=clamp(.43+(favoured ? .17 : 0)+(S.trust[target]-50)/100-(obstacle ? .21 : 0),.08,.83);
+	const accepted=pureRand([S.seed,"sponsor",S.playerId,target].join("|"))<chance;
+	S.ap--;S.actionSerial++;
+	S.flags.sponsors=backers.concat({id:target,group,accepted});
+	const term=group==="rome"?"Article 3, reserving a transfer of the Curia to the College":"Article 1, the expedition against the Turks";
+	addLog(S,esc(shortName(target))+(accepted?" will propose you at dawn if you honour ":" refuses to put your name forward even on the strength of ")+term+". "+(accepted?"His own vote remains secret.":"The other households have heard of the refusal."),"action");
+	return true;
+}
 function performAction(S,id,extra){
 	if(S.over)throw new Error("The conclave is over");
 	if(S.pending)throw new Error("A matter is before the College");
 	if(S.accession&&S.accession.phase==="live")throw new Error("The floor belongs to the accession");
 	const act=ACTIONS.find(function(a){return a.id===id});
 	if(!act)throw new Error("Unknown action");
+	if(id==="rally"&&S.mode==="open"&&S.flags.lastRally===S.ballotNo)
+		throw new Error("They have heard you. Wait for a new count or approach one man in private.");
 	if(S.ap<act.cost)throw new Error("You have spent this interval");
 	extra=extra||{};
 	if(id==="promise"){
@@ -1716,6 +1740,7 @@ function performAction(S,id,extra){
 		case "rally":{
 			S.playerStats.rallies++;
 			const line=playerLine(S);
+			if(S.mode==="open")S.flags.lastRally=S.ballotNo;
 			const kin=IDS.filter(function(x){return x!==S.playerId&&ID[x].faction===me.faction});
 			kin.forEach(function(k){
 				S.lean[k][line]=(S.lean[k][line]||0)+1.1;
@@ -1882,6 +1907,9 @@ function decisionSpec(S){
 				]};
 		}
 		case "counterplot":{
+			if(sponsors1458(S))return {key:"counterplot",title:"Two men will speak for you",
+				body:"<b>"+S.flags.sponsors.map(x=>esc(shortName(x.id))).join(" and ")+"</b> offer to put your name to the Dean. You must undertake to consult the College before moving the Curia and to commit ships to the expedition. The articles are historical. This meeting is imagined.",
+				options:[{id:"proposal",label:"Accept both conditions and stand"},{id:"apart",label:"Decline. Let the Italians find another name"}]};
 			if(me.faction==="italian"||me.faction==="avis"||S.playerId==="mila"||S.playerId==="mella")return {key:"counterplot",title:"The Dean's cell, before dawn",
 				body:"By first light the counter-meeting is assembling in old <b>Fieschi's</b> cell — Barbo going door to door, the Italians gathering, the arithmetic laid out on the bed like a corpse: Rouen claims eleven; twelve elects; one Italian bloc, held together for one morning, is the only wall left. The bloc needs a single name to hold. Whose?",
 				options:[
@@ -2152,12 +2180,27 @@ function resolveMidnight(S,choiceId){
 
 function resolveCounterplot(S,choiceId){
 	const me=ID[S.playerId];
+	if(choiceId==="proposal"){
+		S.flags.italianBloc=S.flags.playerLine=S.playerId;
+		S.flags.covenant=true;
+		adjustMetric(S,"secrecy",-6);
+		for(const x of IDS){
+			if(x===S.playerId)continue;
+			const sponsor=S.flags.sponsors.some(m=>m.id===x);
+			const sympathetic=ID[x].faction==="italian"||ID[x].faction==="greek"||ID[x].faction==="avis";
+			if(sponsor||sympathetic)S.oath[x]=null;
+			S.lean[x][S.playerId]=(S.lean[x][S.playerId]||0)+(sponsor?5:sympathetic?3.0:1.5);
+		}
+		S.momentum[S.playerId]+=2.25;
+		addLog(S,"The two sponsors name you. The Italians have their guarantee against another Avignon. The Greeks want ships. A man who will not name you on his paper may yet stand for you at the accession.","action");
+		return;
+	}
 	if(choiceId==="siena"||choiceId==="bologna"||choiceId==="self"||choiceId==="italians"){
 		const target=choiceId==="siena"?"piccolomini":choiceId==="bologna"?"calandrini":choiceId==="self"?S.playerId:"piccolomini";
 		S.flags.italianBloc=target;
 		if(choiceId==="self"){
 			S.flags.playerLine=S.playerId;S.conscience.namedSelf=true;
-			const backing=Math.round(S.metrics.standing/18);
+			const backing=Math.round(S.metrics.standing/18)-(S.mode==="open"&&pureRand(S.seed+"|cell|"+S.playerId)<.7?1:0);
 			addLog(S,"Someone must be named, and you name yourself, into a silence with edges. "+(backing>=3?"To your surprise, the cell does not laugh; heads turn to the Dean, and the Dean does not say no. The bloc forms behind you — thinner than it would be behind Siena, but yours.":"The silence stretches a beat too long, and Barbo mends it smoothly by putting Siena's name beside yours. The bloc forms; your share of it is smaller than your hopes."),"event");
 			if(backing<3)S.flags.italianBloc="piccolomini";
 		}else{
@@ -2379,6 +2422,10 @@ function validateSavedState(S){
 	arrays.forEach(function(key){if(!Array.isArray(S[key]))throw new Error("Invalid saved-game "+key)});
 	if(!Number.isInteger(S.ballotNo)||S.ballotNo<0||S.ballotNo>MAX_SCRUTINIES)throw new Error("Invalid saved-game ballot");
 	if(S.electedId!==null&&!ID[S.electedId])throw new Error("Invalid saved-game winner");
+	if(S.flags.sponsors!==undefined){
+		const a=S.flags.sponsors;
+		if(S.mode!=="open"||!Array.isArray(a)||a.length>2||a.some(x=>!x||!IDS.includes(x.id)||x.id===S.playerId||x.group!==(ID[x.id].faction==="italian"?"rome":"fleet")||typeof x.accepted!=="boolean")||new Set(a.map(x=>x.group)).size!==a.length)throw new Error("Invalid proposers");
+	}
 	// Older saves assigned the written pact's oaths even to an informal canvass.
 	if(S.playerId==="estouteville"&&S.flags.pactWritten===false){
 		PACT_CORE.forEach(id=>{if(S.oath[id]==="rouen"||S.oath[id]==="broken")S.oath[id]=null});
@@ -2700,9 +2747,15 @@ function renderCentre(S){
 	/* the interval: actions + the paper */
 	const a=el("div","actions");
 	a.innerHTML="<div class='panel-title'>The interval · "+S.ap+" of 2 acts remain</div>"+actionResultHtml(S);
+	if(S.mode==="open"&&!S.ballotNo){
+		const messages=(S.flags.sponsors||[]).map(x=>shortName(x.id)+(x.accepted?" agrees":" declines"));
+		a.appendChild(el("div","subnote","To stand at dawn, ask one Italian and one other cardinal to propose you in a quiet colloquy before the first vote. Each group hears you once. "+messages.join(". ")));
+	}
 	ACTIONS.forEach(function(act){
 		const row=el("div","act-row");
-		const b=el("button","btn act-btn"+(S.ap<act.cost?" off":""),act.label);
+		const spent=act.id==="rally"&&S.mode==="open"&&S.flags.lastRally===S.ballotNo;
+		const b=el("button","btn act-btn"+(spent||S.ap<act.cost?" off":""),act.label);
+		b.disabled=spent;
 		b.onclick=function(){
 			if(S.ap<act.cost){toast("You have spent this interval.");return}
 			if(act.id==="promise"){UI.promiseOpen=!UI.promiseOpen;UI.colloquyOpen=false;renderAll();return}
@@ -2714,7 +2767,7 @@ function renderCentre(S){
 			renderAll();
 		};
 		row.appendChild(b);
-		row.appendChild(el("span","act-line",act.line));
+		row.appendChild(el("span","act-line",spent?"Wait for a new count before asking again.":act.id==="colloquy"&&S.mode==="open"&&!S.ballotNo?"Ask an Italian and a foreign cardinal to propose you. You have time for one of each.":act.line));
 		a.appendChild(row);
 		if(act.id==="promise"&&UI.promiseOpen)a.appendChild(promisePicker(S));
 		if(act.id==="colloquy"&&UI.colloquyOpen)a.appendChild(colloquyPicker(S));
@@ -2802,6 +2855,23 @@ function colloquyPicker(S){
 	};
 	const note=el("div","subnote","You will argue for <b>"+esc(shortName(line))+"</b>; this meeting changes the elector's inclination, not your chosen line.");
 	box.appendChild(ts);box.appendChild(go);box.appendChild(note);
+	if(S.mode==="open"&&!S.ballotNo){
+		const ask=el("button","btn","Ask him to propose you");
+		const terms=el("div","subnote","");
+		ts.onchange=function(){
+			const italian=ID[ts.value].faction==="italian";
+			ask.disabled=(S.flags.sponsors||[]).some(x=>x.group===(italian?"rome":"fleet"));
+			terms.textContent=(italian?"Guarantee a vote on moving the Curia (Article 3).":"Guarantee ships for the expedition (Article 1).")+" Your earlier defence of the article and his trust help. An approach costs one act.";
+		};
+		ts.onchange();
+		ask.onclick=()=>{
+			const before=S.log.length;
+			if(!invite1458(S,ts.value))return;
+			rememberActionResult(S,{id:"sponsor",label:"A possible proposer"},before);
+			UI.colloquyOpen=false;renderAll();
+		};
+		box.appendChild(terms);box.appendChild(ask);
+	}
 	return box;
 }
 function renderCounteroffer(S,offer){
@@ -2956,7 +3026,7 @@ const ACCESSION_1458_ENGINE={
 	hashSeed:hashSeed,nextRand:nextRand,pureRand:pureRand,clamp:clamp,
 	initState:initState,queueDecision:queueDecision,decisionSpec:decisionSpec,resolveDecision:resolveDecision,
 	autoChoiceFor:autoChoiceFor,performAction:performAction,ACTIONS:ACTIONS,
-	beginScrutiny:beginScrutiny,validatePlayerPicks:validatePlayerPicks,
+	invite1458,sponsors1458,beginScrutiny:beginScrutiny,validatePlayerPicks:validatePlayerPicks,
 	startAccession:startAccession,stepAccession:stepAccession,stageAccessionChoice:stageAccessionChoice,
 	accessionTargets:accessionTargets,accessionEligible:accessionEligible,accessionUrge:accessionUrge,autoAccessionChoice:autoAccessionChoice,
 	accessionCounteroffer:accessionCounteroffer,answerCounteroffer:answerCounteroffer,
@@ -2984,7 +3054,7 @@ if(typeof window!=="undefined")window.EOBinding={
   safe:()=>!UI.modalTimer,
   serialise:()=>JSON.stringify(UI.state),
   restore:()=>{document.getElementById("continuebtn").click()},
-  launch:(id,extra,mode)=>{UI.selected=id;document.getElementById("startbtn").click()}
+  launch:(id,extra,mode)=>{UI.selected=id;if(mode==="open"||mode==="historical")UI.mode=mode;document.getElementById("startbtn").click()}
 };
 </script>
 <script src="./assets/analysis.js"></script>

@@ -6,7 +6,7 @@ Play thirteen historical papal elections in your browser. Start with [1492 as Ol
 
 [What if…](https://kieranmrhunt.github.io/extra-omnes/sandbox.html) lets you watch individual elections or repeat a batch with one change. Try sending Mendoza to Rome in 1492. He was archbishop of Toledo and [one of the absentees](https://www.csun.edu/~hcfll004/SV1492.html).
 
-[Sources and experiments](docs/experiments.md) · [The Borgia household](docs/borgia.md) · [Role ratings](docs/role-ratings.md) · [Rome in 1503](docs/1503.md) · [The modern elections](docs/modern-elections.md)
+[Can an outsider win?](docs/open-elections.md) · [Sources and experiments](docs/experiments.md) · [The Borgia household](docs/borgia.md) · [Role ratings](docs/role-ratings.md) · [Rome in 1503](docs/1503.md) · [The modern elections](docs/modern-elections.md)
 
 ## Variant Status
 
@@ -46,6 +46,8 @@ Run the quick checks with Node 22. These include the two-seed engine pass, the s
 ```bash
 npm test
 ```
+
+Run `npm run test:outsiders` to replay an Open win for every selectable seat, plus the two fixed campaigns. The [playtest notes](docs/open-elections.md) include near misses and samples on consecutive seeds. Weekly and manual runs include the full set. A shorter selection runs on every push.
 
 Run `npm run test:balance` to compare three approaches to October 1978 over the same 20 seeds. Villot always votes for Benelli. He either passes, tries to promote Benelli three times or canvasses different groups across the first two scrutinies. `npm test` includes a shorter version.
 

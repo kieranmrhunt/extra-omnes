@@ -385,6 +385,11 @@ body{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
 		<label class="sr-only" for="regionFilter">Filter by region</label><select id="regionFilter" aria-label="Filter by region"><option value="">All regions</option></select>
 		<label class="seedrow" for="seedin">Seed <input id="seedin" aria-label="Game seed" placeholder="providence"></label>
 	</div>
+	<div class="edition-mode" data-eo-options>
+		<label for="modeSelect">Election</label>
+		<select id="modeSelect"><option value="historical">Historical pressure</option><option value="open">Open conclave</option></select>
+		<p id="modeExplanation">Historical play favours the Italian contest and Wojtyła’s late rise. Open gives a third name at Sunday supper a better hearing. The conversations and individual votes are conjecture.</p>
+	</div>
 	<div class="grid-cards" id="selgrid"></div>
 	<div class="startbar">
 		<button id="startbtn" class="primary" disabled>Choose a cardinal</button>
@@ -735,7 +740,7 @@ function profileWithMods(id){const base={...ID[id].profile};const mod=S.candidat
 function initState(playerId, seed, opts={}){
 	const rng = mulberry32(hashSeed(seed));
 	const destiny = {}; ELECTORS.forEach(e=>{destiny[e.id]=rng()});
-	S = {schemaVersion:SAVE_SCHEMA,seed:String(seed),rng,playerId,headless:!!opts.headless,neutralCalibration:!!opts.neutral,ballotNo:0,ap:3,phase:"actions",over:false,electedId:null,papalName:null,log:[],history:[],lastCounts:{},lastRoll:null,
+	S = {schemaVersion:SAVE_SCHEMA,seed:String(seed),rng,playerId,mode:opts.mode==="open"?"open":"historical",headless:!!opts.headless,neutralCalibration:!!opts.neutral,ballotNo:0,ap:3,phase:"actions",over:false,electedId:null,papalName:null,log:[],history:[],lastCounts:{},lastRoll:null,
 		candidateMods:{},visibility:{},momentum:{},relationships:{},intel:{},soundings:{},networkWork:{},transfers:{},flags:{},destiny,
 		metrics:{stature:42,trust:54,discretion:66,exposure:8,fatigue:7,italianLock:78,nonItalian:14,curiaConfidence:55,conciliarConfidence:52,doctrinalConfidence:53,coldWarRisk:28,worldChurch:38},
 		player:{withdrawn:false,withdrawnAtBallot:null,transferTo:null,assurances:{},objective:objectiveFor(ID[playerId])}
@@ -831,7 +836,7 @@ function workNetwork(network, assuranceKey, candidateId){
 function historicalBonus(id, voter){
 	const b = utilityBallotNo();
 	const phase = HISTORICAL_PHASES[Math.min(b, HISTORICAL_PHASES.length-1)] || {};
-	const historical=S.politics?.rules.history??1;
+	const historical=(S.politics?.rules.history??1)*(S.mode==="open"?.94:1);
 	// Strengthening the reconstruction should deepen the early deadlock.
 	// Doubling the Italian leaders' individual scores would instead allow
 	// Benelli to sweep to a majority before the opening for a third name.
@@ -848,6 +853,11 @@ function historicalBonus(id, voter){
 		// baseUtility already prices in visibility. Only changes in standing count here.
 		x += (S.metrics.stature-42)*.09 + (S.metrics.trust-54)*.08 - (S.metrics.exposure-8)*.055;
 		if(S.player.withdrawn)x-=20;
+	}
+	if(S.mode==="open"&&b>=5&&S.flags.supper?.id===id){
+		const breadth=clamp(audiences1978(id).length-3,0,4);
+		// Only a name already heard in several circles can travel beyond the table.
+		x+=breadth*(.14+Math.max(0,S.destiny[id]-.9)*5)*(S.flags.supper.follow==="press"?1.35:1);
 	}
 	// The opening for an outsider depends on the count, regardless of who is playing.
 	if(id==="wojtyla" && b>=5 && historical>0){
@@ -1199,6 +1209,7 @@ function nextPressurePoint(hist){
 	const leader=entries[0];
 	if(leader[1]>=THRESHOLD)return "The doors open. You can inspect the simulated papers after the announcement.";
 	if(hist.ballot===2&&S.flags.visit)return ID[S.flags.visit.visitor].short+" wants a word with you over lunch. You can check his account with a colleague before you answer.";
+	if(hist.ballot===4&&!S.flags.supper&&S.mode==="open")return "Every pope since Adrian VI died in 1523 has been Italian. Who could break the deadlock? Try a third name at supper. A hearing in four or more circles will help.";
 	if(hist.ballot===4&&!S.flags.supper)return "Use one conversation at Sunday supper to see if a third name can break through on Monday.";
 	if(hist.ballot===5&&S.flags.supper&&!S.flags.supper.follow)return "Compare the two counts for your supper candidate. You can still make a public case or draw back before VI.";
 	if(S.metrics.exposure>60)return "Your exposure is high. Rest, transfer, or work through another network rather than pushing your own name openly.";
@@ -1630,6 +1641,7 @@ function savedSoundingIsValid(id,report,ballotNo){
 	return ID[id]&&isRecord(report)&&Number.isInteger(report.ballot)&&report.ballot>=0&&report.ballot<=ballotNo&&Number.isInteger(report.depth)&&report.depth>=1&&report.depth<=3&&["low","moderate","fairly clear"].includes(report.confidence)&&Array.isArray(report.candidates)&&report.candidates.length===(report.depth===1?3:2)&&new Set(report.candidates).size===report.candidates.length&&report.candidates.every(candidate=>ID[candidate]&&candidate!==id);
 }
 function validateSavedState(data){
+	if(data?.mode!==undefined&&!["historical","open"].includes(data.mode))return false;
 	if(notes1978&&!notes1978.valid(data?.politics))return false;
 	const ids=ELECTORS.map(e=>e.id),metricKeys=Object.keys(METRIC_LABELS);
 	if(!isRecord(data)||data.schemaVersion!==SAVE_SCHEMA||typeof data.seed!=="string"||!data.seed||!ID[data.playerId])return false;
@@ -1696,6 +1708,7 @@ function loadGame(){
 	const rng=mulberry32(hashSeed(data.seed));
 	rng.set(data.rngState);
 	data.rng=rng;delete data.rngState;
+	data.mode??="historical";
 	data.player.objective=objectiveFor(ID[data.playerId]);
 	return data;
 }
@@ -1720,7 +1733,7 @@ function runNeutralHeadless(seed,maxBallots=20){
 	while(!S.over&&S.ballotNo<maxBallots)runBallot(topPreference(S.playerId));
 	return {seed:S.seed,winner:S.electedId,papalName:S.papalName,ballots:S.ballotNo,history:S.history.map(h=>({ballot:h.ballot,roll:{...h.roll},counts:{...h.counts}})),over:S.over,neutral:true};
 }
-function startGame(){if(!pickedId)return;initState(pickedId,$("#seedin").value.trim()||Math.floor(Math.random()*1e9));$("#screen-select").classList.add("hidden");$("#screen-game").classList.remove("hidden");renderAll();if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo({top:0,left:0})}
+function startGame(){if(!pickedId)return;initState(pickedId,$("#seedin").value.trim()||Math.floor(Math.random()*1e9),{mode:$("#modeSelect").value});$("#screen-select").classList.add("hidden");$("#screen-game").classList.remove("hidden");renderAll();if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo({top:0,left:0})}
 function boot(){renderSelect();$("#startbtn").onclick=startGame;$("#resumeBtn").onclick=resumeGame;if(hasSave())$("#resumeBtn").classList.remove("hidden");$("#helpSelect").onclick=openManual;$("#manualBtn").onclick=openManual;$("#saveBtn").onclick=saveGame;$("#actSound").onclick=doSound;$("#actNetwork").onclick=doNetwork;$("#actFloat").onclick=doFloat;$("#actDiscourage").onclick=doDiscourage;$("#actRest").onclick=doRest;$("#actTransfer").onclick=doTransfer;$("#worldBtn").onclick=showWorld;$("#ballotBtn").onclick=runBallotModal;$("#rosterSearch").addEventListener("input",renderRoster);$("#again").onclick=()=>location.reload();$("#exportLog").onclick=exportChronicle;}
 const OCTOBER_1978_ENGINE={ELECTORS,ID,THRESHOLD,initState,runBallot,runHeadless,runNeutralHeadless,topPreference,voterUtility,baseUtility,ballotScore,legalCandidateFor,papalNameForState,feastName1978,validateSavedState,makeSounding,answerVisit1978,playerNetworks,sharedNetworks,profileAlignment,currentProgrammeFit,networkAccess,workNetwork,promoteName1978,promotion1978,sortedCountEntries,portraitFor,scoreGame,seriesScoreForVerdict,axisPosition,selectionHook1978,activeCandidatePool1978,getState:()=>S};
 if(typeof module!=="undefined")module.exports=OCTOBER_1978_ENGINE;
@@ -1782,7 +1795,7 @@ if(typeof window!=="undefined")window.EOBinding={
   safe:()=>true,
   serialise:()=>JSON.stringify({...S,schemaVersion:SAVE_SCHEMA,savedAt:Date.now(),rngState:S.rng.state,rng:undefined}),
   restore:()=>{resumeGame()},
-  launch:(id,extra,mode)=>{pickedId=id;startGame()}
+  launch:(id,extra,mode)=>{pickedId=id;$("#modeSelect").value=mode==="open"?"open":"historical";startGame()}
 };
 </script>
 <script src="./assets/analysis.js"></script>
